@@ -1,0 +1,28 @@
+# Node.js
+node_modules/
+dist/
+build/
+
+# Next.js
+.next/
+out/
+
+# Environment files
+.env
+.env.local
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Upload storage
+storage/uploads/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db

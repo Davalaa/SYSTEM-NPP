@@ -1,0 +1,96 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateVendorDto } from './dto/create-vendor.dto';
+import { UpdateVendorDto } from './dto/update-vendor.dto';
+
+@Injectable()
+export class VendorsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAll() {
+    return this.prisma.vendor.findMany({
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+
+  async findOne(id: string) {
+    const vendor = await this.prisma.vendor.findUnique({
+      where: { id },
+    });
+
+    if (!vendor) {
+      throw new NotFoundException('Vendor tidak ditemukan');
+    }
+
+    return vendor;
+  }
+
+  async create(dto: CreateVendorDto) {
+    const existingVendor = await this.prisma.vendor.findUnique({
+      where: {
+        code: dto.code,
+      },
+    });
+
+    if (existingVendor) {
+      throw new ConflictException('Kode vendor sudah digunakan');
+    }
+
+    return this.prisma.vendor.create({
+      data: {
+        code: dto.code,
+        name: dto.name,
+        phone: dto.phone,
+        email: dto.email,
+        address: dto.address,
+        city: dto.city,
+        npwp: dto.npwp,
+        rating: dto.rating,
+      },
+    });
+  }
+
+  async update(id: string, dto: UpdateVendorDto) {
+    await this.findOne(id);
+
+    if (dto.code) {
+      const existingVendor = await this.prisma.vendor.findUnique({
+        where: {
+          code: dto.code,
+        },
+      });
+
+      if (existingVendor && existingVendor.id !== id) {
+        throw new ConflictException('Kode vendor sudah digunakan');
+      }
+    }
+
+    return this.prisma.vendor.update({
+      where: { id },
+      data: {
+        code: dto.code,
+        name: dto.name,
+        phone: dto.phone,
+        email: dto.email,
+        address: dto.address,
+        city: dto.city,
+        npwp: dto.npwp,
+        rating: dto.rating,
+      },
+    });
+  }
+
+  async remove(id: string) {
+    await this.findOne(id);
+
+    return this.prisma.vendor.delete({
+      where: { id },
+    });
+  }
+}
