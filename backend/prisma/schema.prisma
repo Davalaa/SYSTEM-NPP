@@ -18,6 +18,74 @@ enum StockMovementType {
   ADJUSTMENT
 }
 
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ApprovalAction {
+  APPROVE
+  REJECT
+}
+
+enum QuotationStatus {
+  DRAFT
+  WAITING_APPROVAL
+  APPROVED
+  REJECTED
+  CONVERTED
+  CANCELLED
+}
+
+enum SalesOrderStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+enum PurchaseRequestStatus {
+  DRAFT
+  WAITING_APPROVAL
+  APPROVED
+  REJECTED
+  CONVERTED
+  CANCELLED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ORDERED
+  RECEIVED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  GIRO
+  OTHER
+}
+
+enum VendorBillStatus {
+  UNPAID
+  PAID
+  CANCELLED
+}
+
+enum VendorPaymentMethod {
+  CASH
+  BANK_TRANSFER
+  GIRO
+  OTHER
+}
+
 model Role {
   id          String   @id @default(uuid())
   name        String   @unique
@@ -40,6 +108,11 @@ model User {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
+  quotations       Quotation[]
+  salesOrders      SalesOrder[]
+  purchaseRequests PurchaseRequest[]
+  purchaseOrders   PurchaseOrder[]
+
   @@map("users")
 }
 
@@ -56,6 +129,11 @@ model Customer {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  quotations  Quotation[]
+  salesOrders SalesOrder[]
+  invoices    Invoice[]
+  payments    Payment[]
+
   @@map("customers")
 }
 
@@ -71,6 +149,10 @@ model Vendor {
   rating    Float?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  purchaseOrders PurchaseOrder[]
+  vendorBills    VendorBill[]
+  vendorPayments VendorPayment[]
 
   @@map("vendors")
 }
@@ -98,8 +180,12 @@ model Product {
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
-  stockBalances  StockBalance[]
-  stockMovements StockMovement[]
+  stockBalances        StockBalance[]
+  stockMovements       StockMovement[]
+  quotationItems       QuotationItem[]
+  salesOrderItems      SalesOrderItem[]
+  purchaseRequestItems PurchaseRequestItem[]
+  purchaseOrderItems   PurchaseOrderItem[]
 
   @@map("products")
 }
@@ -147,36 +233,262 @@ model StockMovement {
 }
 
 model ApprovalRequest {
-  id            Int            @id @default(autoincrement())
+  id            String         @id @default(uuid())
   module        String
-  referenceId   Int
-  requestedById Int?
+  referenceId   String
+  requestedById String?
   status        ApprovalStatus @default(PENDING)
-  note          String?
+  note          String?        @db.Text
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
-  logs          ApprovalLog[]
+  logs ApprovalLog[]
+
+  @@map("approval_requests")
 }
 
 model ApprovalLog {
-  id                Int            @id @default(autoincrement())
-  approvalRequestId Int
-  approverId        Int?
+  id                String         @id @default(uuid())
+  approvalRequestId String
+  approverId        String?
   action            ApprovalAction
-  note              String?
+  note              String?        @db.Text
   createdAt         DateTime       @default(now())
 
-  approvalRequest   ApprovalRequest @relation(fields: [approvalRequestId], references: [id])
+  approvalRequest ApprovalRequest @relation(fields: [approvalRequestId], references: [id], onDelete: Cascade)
+
+  @@map("approval_logs")
 }
 
-enum ApprovalStatus {
-  PENDING
-  APPROVED
-  REJECTED
+model Quotation {
+  id            String          @id @default(uuid())
+  quotationNo   String          @unique
+  customerId    String
+  salesId       String?
+  status        QuotationStatus @default(DRAFT)
+  quotationDate DateTime        @default(now())
+  validUntil    DateTime?
+  subtotal      Decimal         @default(0) @db.Decimal(18, 2)
+  discount      Decimal         @default(0) @db.Decimal(18, 2)
+  tax           Decimal         @default(0) @db.Decimal(18, 2)
+  grandTotal    Decimal         @default(0) @db.Decimal(18, 2)
+  note          String?         @db.Text
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  customer    Customer        @relation(fields: [customerId], references: [id])
+  sales       User?           @relation(fields: [salesId], references: [id])
+  items       QuotationItem[]
+  salesOrders SalesOrder[]
+
+  @@map("quotations")
 }
 
-enum ApprovalAction {
-  APPROVE
-  REJECT
+model QuotationItem {
+  id          String  @id @default(uuid())
+  quotationId String
+  productId   String
+  quantity    Int
+  price       Decimal @db.Decimal(18, 2)
+  discount    Decimal @default(0) @db.Decimal(18, 2)
+  total       Decimal @db.Decimal(18, 2)
+
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id])
+
+  @@map("quotation_items")
+}
+
+model SalesOrder {
+  id           String           @id @default(uuid())
+  salesOrderNo String           @unique
+  quotationId  String?
+  customerId   String
+  salesId      String?
+  status       SalesOrderStatus @default(DRAFT)
+  orderDate    DateTime         @default(now())
+  subtotal     Decimal          @default(0) @db.Decimal(18, 2)
+  discount     Decimal          @default(0) @db.Decimal(18, 2)
+  tax          Decimal          @default(0) @db.Decimal(18, 2)
+  grandTotal   Decimal          @default(0) @db.Decimal(18, 2)
+  note         String?          @db.Text
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  quotation Quotation?       @relation(fields: [quotationId], references: [id])
+  customer  Customer         @relation(fields: [customerId], references: [id])
+  sales     User?            @relation(fields: [salesId], references: [id])
+  items     SalesOrderItem[]
+  invoices  Invoice[]
+
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id           String  @id @default(uuid())
+  salesOrderId String
+  productId    String
+  quantity     Int
+  price        Decimal @db.Decimal(18, 2)
+  discount     Decimal @default(0) @db.Decimal(18, 2)
+  total        Decimal @db.Decimal(18, 2)
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  product    Product    @relation(fields: [productId], references: [id])
+
+  @@map("sales_order_items")
+}
+
+model PurchaseRequest {
+  id            String                @id @default(uuid())
+  requestNo     String                @unique
+  requestedById String?
+  status        PurchaseRequestStatus @default(DRAFT)
+  requestDate   DateTime              @default(now())
+  note          String?               @db.Text
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  requestedBy    User?                 @relation(fields: [requestedById], references: [id])
+  items          PurchaseRequestItem[]
+  purchaseOrders PurchaseOrder[]
+
+  @@map("purchase_requests")
+}
+
+model PurchaseRequestItem {
+  id                String  @id @default(uuid())
+  purchaseRequestId String
+  productId         String
+  quantity          Int
+  note              String? @db.Text
+
+  purchaseRequest PurchaseRequest @relation(fields: [purchaseRequestId], references: [id], onDelete: Cascade)
+  product         Product         @relation(fields: [productId], references: [id])
+
+  @@map("purchase_request_items")
+}
+
+model PurchaseOrder {
+  id                String              @id @default(uuid())
+  purchaseOrderNo   String              @unique
+  purchaseRequestId String?
+  vendorId          String
+  buyerId           String?
+  status            PurchaseOrderStatus @default(DRAFT)
+  orderDate         DateTime            @default(now())
+  subtotal          Decimal             @default(0) @db.Decimal(18, 2)
+  discount          Decimal             @default(0) @db.Decimal(18, 2)
+  tax               Decimal             @default(0) @db.Decimal(18, 2)
+  grandTotal        Decimal             @default(0) @db.Decimal(18, 2)
+  note              String?             @db.Text
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  purchaseRequest PurchaseRequest?    @relation(fields: [purchaseRequestId], references: [id])
+  vendor          Vendor              @relation(fields: [vendorId], references: [id])
+  buyer           User?               @relation(fields: [buyerId], references: [id])
+  items           PurchaseOrderItem[]
+  vendorBills     VendorBill[]
+
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id              String  @id @default(uuid())
+  purchaseOrderId String
+  productId       String
+  quantity        Int
+  price           Decimal @db.Decimal(18, 2)
+  discount        Decimal @default(0) @db.Decimal(18, 2)
+  total           Decimal @db.Decimal(18, 2)
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
+
+  @@map("purchase_order_items")
+}
+
+model Invoice {
+  id           String        @id @default(uuid())
+  invoiceNo    String        @unique
+  salesOrderId String
+  customerId   String
+  status       InvoiceStatus @default(UNPAID)
+  invoiceDate  DateTime      @default(now())
+  dueDate      DateTime?
+  subtotal     Decimal       @default(0) @db.Decimal(18, 2)
+  discount     Decimal       @default(0) @db.Decimal(18, 2)
+  tax          Decimal       @default(0) @db.Decimal(18, 2)
+  grandTotal   Decimal       @default(0) @db.Decimal(18, 2)
+  paidAt       DateTime?
+  note         String?       @db.Text
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id])
+  customer   Customer   @relation(fields: [customerId], references: [id])
+  payments   Payment[]
+
+  @@map("invoices")
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  paymentNo   String        @unique
+  invoiceId   String
+  customerId  String
+  paymentDate DateTime      @default(now())
+  amount      Decimal       @db.Decimal(18, 2)
+  method      PaymentMethod @default(BANK_TRANSFER)
+  note        String?       @db.Text
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  invoice  Invoice  @relation(fields: [invoiceId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@map("payments")
+}
+
+model VendorBill {
+  id              String           @id @default(uuid())
+  vendorBillNo    String           @unique
+  purchaseOrderId String
+  vendorId        String
+  status          VendorBillStatus @default(UNPAID)
+  billDate        DateTime         @default(now())
+  dueDate         DateTime?
+  subtotal        Decimal          @default(0) @db.Decimal(18, 2)
+  discount        Decimal          @default(0) @db.Decimal(18, 2)
+  tax             Decimal          @default(0) @db.Decimal(18, 2)
+  grandTotal      Decimal          @default(0) @db.Decimal(18, 2)
+  paidAt          DateTime?
+  note            String?          @db.Text
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  purchaseOrder  PurchaseOrder   @relation(fields: [purchaseOrderId], references: [id])
+  vendor         Vendor          @relation(fields: [vendorId], references: [id])
+  vendorPayments VendorPayment[]
+
+  @@map("vendor_bills")
+}
+
+model VendorPayment {
+  id              String              @id @default(uuid())
+  vendorPaymentNo String              @unique
+  vendorBillId    String
+  vendorId        String
+  paymentDate     DateTime            @default(now())
+  amount          Decimal             @db.Decimal(18, 2)
+  method          VendorPaymentMethod @default(BANK_TRANSFER)
+  note            String?             @db.Text
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  vendorBill VendorBill @relation(fields: [vendorBillId], references: [id])
+  vendor     Vendor     @relation(fields: [vendorId], references: [id])
+
+  @@map("vendor_payments")
 }

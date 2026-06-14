@@ -11,6 +11,15 @@ import { AuthModule } from './modules/auth/auth.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { ApprovalsModule } from './modules/approvals/approvals.module';
+import { QuotationsModule } from './modules/quotations/quotations.module';
+import { SalesOrdersModule } from './modules/sales-orders/sales-orders.module';
+import { PurchaseRequestsModule } from './modules/purchase-requests/purchase-requests.module';
+import { PurchaseOrdersModule } from './modules/purchase-orders/purchase-orders.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { InvoicesModule } from './modules/invoices/invoices.module';
+import { PaymentsModule } from './modules/payments/payments.module';
+import { VendorBillsModule } from './modules/vendor-bills/vendor-bills.module';
+import { VendorPaymentsModule } from './modules/vendor-payments/vendor-payments.module';
 
 
 @Module({
@@ -25,7 +34,16 @@ import { ApprovalsModule } from './modules/approvals/approvals.module';
     WarehousesModule,
     InventoryModule,
     AuthModule,
-    ApprovalsModule
+    ApprovalsModule,
+    QuotationsModule,
+    SalesOrdersModule,
+    PurchaseRequestsModule,
+    PurchaseOrdersModule,
+    DashboardModule,
+    InvoicesModule,
+    PaymentsModule,
+    VendorBillsModule,
+    VendorPaymentsModule
   ],
   controllers: [],
   providers: [

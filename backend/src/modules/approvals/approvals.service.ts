@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ApprovalAction, ApprovalStatus } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class ApprovalsService {
@@ -17,7 +17,7 @@ export class ApprovalsService {
     });
   }
 
-  async findOne(id: number) {
+  async findOne(id: string) {
     const approval = await this.prisma.approvalRequest.findUnique({
       where: { id },
       include: {
@@ -34,8 +34,8 @@ export class ApprovalsService {
 
   async create(data: {
     module: string;
-    referenceId: number;
-    requestedById?: number;
+    referenceId: string;
+    requestedById?: string;
     note?: string;
   }) {
     return this.prisma.approvalRequest.create({
@@ -49,7 +49,7 @@ export class ApprovalsService {
     });
   }
 
-  async approve(id: number, approverId?: number, note?: string) {
+  async approve(id: string, approverId?: string, note?: string) {
     const approval = await this.findOne(id);
 
     if (approval.status !== ApprovalStatus.PENDING) {
@@ -77,7 +77,7 @@ export class ApprovalsService {
     });
   }
 
-  async reject(id: number, approverId?: number, note?: string) {
+  async reject(id: string, approverId?: string, note?: string) {
     const approval = await this.findOne(id);
 
     if (approval.status !== ApprovalStatus.PENDING) {

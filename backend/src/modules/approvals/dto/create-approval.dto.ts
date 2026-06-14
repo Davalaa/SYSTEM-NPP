@@ -1,27 +1,34 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString } from 'class-validator';
 
 export class CreateApprovalDto {
   @ApiProperty({
     example: 'QUOTATION',
     description: 'Nama modul yang membutuhkan approval',
   })
+  @IsString()
   module: string;
 
   @ApiProperty({
-    example: 1,
+    example: 'quotation-uuid-here',
     description: 'ID data/transaksi yang diajukan approval',
   })
-  referenceId: number;
+  @IsString()
+  referenceId: string;
 
   @ApiPropertyOptional({
-    example: 1,
+    example: 'user-uuid-here',
     description: 'ID user yang mengajukan approval',
   })
-  requestedById?: number;
+  @IsOptional()
+  @IsString()
+  requestedById?: string;
 
   @ApiPropertyOptional({
     example: 'Approval percobaan untuk quotation',
     description: 'Catatan approval',
   })
+  @IsOptional()
+  @IsString()
   note?: string;
 }

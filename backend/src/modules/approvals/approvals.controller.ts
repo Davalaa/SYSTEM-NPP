@@ -1,10 +1,11 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ApprovalsService } from './approvals.service';
-import { CreateApprovalDto } from './dto/create-approval.dto';
 import { ApprovalActionDto } from './dto/approval-action.dto';
+import { CreateApprovalDto } from './dto/create-approval.dto';
 
 @ApiTags('Approvals')
+@ApiBearerAuth()
 @Controller('approvals')
 export class ApprovalsController {
   constructor(private readonly approvalsService: ApprovalsService) {}
@@ -16,7 +17,7 @@ export class ApprovalsController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.approvalsService.findOne(Number(id));
+    return this.approvalsService.findOne(id);
   }
 
   @Post()
@@ -26,11 +27,11 @@ export class ApprovalsController {
 
   @Post(':id/approve')
   approve(@Param('id') id: string, @Body() body: ApprovalActionDto) {
-    return this.approvalsService.approve(Number(id), body.approverId, body.note);
+    return this.approvalsService.approve(id, body.approverId, body.note);
   }
 
   @Post(':id/reject')
   reject(@Param('id') id: string, @Body() body: ApprovalActionDto) {
-    return this.approvalsService.reject(Number(id), body.approverId, body.note);
+    return this.approvalsService.reject(id, body.approverId, body.note);
   }
 }
