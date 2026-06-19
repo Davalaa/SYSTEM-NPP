@@ -222,11 +222,7 @@ export class PurchaseRequestsService {
       await this.approvalsService.create({
         module: 'PURCHASE_REQUEST',
         referenceId: id,
-<<<<<<< HEAD
         requestedById,
-=======
-        requestedById: requestedById ?? purchaseRequest.requestedById,
->>>>>>> e6d33d8 (add new files and folders)
         note: `Approval untuk purchase request ${purchaseRequest.requestNo}`,
       });
 

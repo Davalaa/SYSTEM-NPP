@@ -1,16 +1,4 @@
-<<<<<<< HEAD
 import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
-=======
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-} from '@nestjs/common';
->>>>>>> e6d33d8 (add new files and folders)
 import { ApiBearerAuth, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 import { CreateQuotationDto } from './dto/create-quotation.dto';
@@ -52,14 +40,6 @@ export class QuotationsController {
     return this.quotationsService.update(id, dto);
   }
 
-<<<<<<< HEAD
-=======
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.quotationsService.remove(id);
-  }
-
->>>>>>> e6d33d8 (add new files and folders)
   @Post(':id/submit-approval')
   submitApproval(
     @Param('id') id: string,

@@ -70,11 +70,7 @@ export class ApprovalsService {
     return this.attachRequestedByMany(approvals);
   }
 
-<<<<<<< HEAD
   async findOne(id: string) {
-=======
-  async findOne(id: string | number) {
->>>>>>> e6d33d8 (add new files and folders)
     const approval = await this.prisma.approvalRequest.findUnique({
       where: {
         id: this.toStringId(id),
@@ -97,13 +93,8 @@ export class ApprovalsService {
 
   async create(data: {
     module: string;
-<<<<<<< HEAD
     referenceId: string;
     requestedById?: string;
-=======
-    referenceId: string | number;
-    requestedById?: string | number | null;
->>>>>>> e6d33d8 (add new files and folders)
     note?: string;
   }) {
     return this.prisma.approvalRequest.create({
@@ -117,15 +108,7 @@ export class ApprovalsService {
     });
   }
 
-<<<<<<< HEAD
   async approve(id: string, approverId?: string, note?: string) {
-=======
-  async approve(
-    id: string | number,
-    approverId?: string | number | null,
-    note?: string,
-  ) {
->>>>>>> e6d33d8 (add new files and folders)
     const approval = await this.findOne(id);
 
     if (approval.status !== ApprovalStatus.PENDING) {
@@ -155,15 +138,7 @@ export class ApprovalsService {
     });
   }
 
-<<<<<<< HEAD
   async reject(id: string, approverId?: string, note?: string) {
-=======
-  async reject(
-    id: string | number,
-    approverId?: string | number | null,
-    note?: string,
-  ) {
->>>>>>> e6d33d8 (add new files and folders)
     const approval = await this.findOne(id);
 
     if (approval.status !== ApprovalStatus.PENDING) {

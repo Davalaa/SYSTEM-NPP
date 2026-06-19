@@ -22,47 +22,19 @@ export class QuotationsService {
 
   private calculateTotals(items: any[], discount = 0, tax = 0) {
     const calculatedItems = items.map((item) => {
-<<<<<<< HEAD
       const itemDiscount = item.discount || 0;
       const total = item.quantity * item.price - itemDiscount;
 
       return {
         ...item,
-=======
-      const itemDiscount = Number(item.discount || 0);
-      const quantity = Number(item.quantity || 0);
-      const price = Number(item.price || 0);
-
-      const grossTotal = quantity * price;
-
-      // Diskon item dianggap sebagai persen
-      // Contoh: discount = 10 berarti diskon 10%
-      const total = grossTotal * (1 - itemDiscount / 100);
-
-      return {
-        ...item,
-        quantity,
-        price,
->>>>>>> e6d33d8 (add new files and folders)
         discount: itemDiscount,
         total,
       };
     });
 
-<<<<<<< HEAD
     const subtotal = calculatedItems.reduce((sum, item) => sum + item.total, 0);
     const afterDiscount = subtotal - discount;
     const taxAmount = afterDiscount * (tax / 100);
-=======
-    const subtotal = calculatedItems.reduce((sum, item) => {
-      return sum + item.total;
-    }, 0);
-
-    // Discount header/global tetap dianggap nominal
-    const afterDiscount = subtotal - Number(discount || 0);
-
-    const taxAmount = afterDiscount * (Number(tax || 0) / 100);
->>>>>>> e6d33d8 (add new files and folders)
     const grandTotal = afterDiscount + taxAmount;
 
     return {
@@ -101,13 +73,7 @@ export class QuotationsService {
       });
 
       if (!product) {
-<<<<<<< HEAD
         throw new BadRequestException(`Product tidak ditemukan: ${item.productId}`);
-=======
-        throw new BadRequestException(
-          `Product tidak ditemukan: ${item.productId}`,
-        );
->>>>>>> e6d33d8 (add new files and folders)
       }
     }
 
@@ -225,13 +191,7 @@ export class QuotationsService {
         });
 
         if (!product) {
-<<<<<<< HEAD
           throw new BadRequestException(`Product tidak ditemukan: ${item.productId}`);
-=======
-          throw new BadRequestException(
-            `Product tidak ditemukan: ${item.productId}`,
-          );
->>>>>>> e6d33d8 (add new files and folders)
         }
       }
 
@@ -251,13 +211,7 @@ export class QuotationsService {
           data: {
             customerId: dto.customerId,
             salesId: dto.salesId,
-<<<<<<< HEAD
             validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
-=======
-            validUntil: dto.validUntil
-              ? new Date(dto.validUntil)
-              : undefined,
->>>>>>> e6d33d8 (add new files and folders)
             discount: dto.discount || 0,
             tax: dto.tax || 0,
             subtotal,
@@ -328,11 +282,7 @@ export class QuotationsService {
       await this.approvalsService.create({
         module: 'QUOTATION',
         referenceId: id,
-<<<<<<< HEAD
         requestedById,
-=======
-        requestedById: requestedById ?? quotation.salesId,
->>>>>>> e6d33d8 (add new files and folders)
         note: `Approval untuk quotation ${quotation.quotationNo}`,
       });
 
@@ -391,27 +341,4 @@ export class QuotationsService {
       },
     });
   }
-<<<<<<< HEAD
-=======
-
-  async remove(id: string) {
-    const quotation = await this.findOne(id);
-
-    if (quotation.status !== QuotationStatus.DRAFT) {
-      throw new BadRequestException(
-        'Quotation hanya bisa dihapus saat status DRAFT',
-      );
-    }
-
-    return this.prisma.$transaction(async (tx) => {
-      await tx.quotationItem.deleteMany({
-        where: { quotationId: id },
-      });
-
-      return tx.quotation.delete({
-        where: { id },
-      });
-    });
-  }
->>>>>>> e6d33d8 (add new files and folders)
 }
