@@ -27,11 +27,27 @@ export class ApprovalsController {
 
   @Post(':id/approve')
   approve(@Param('id') id: string, @Body() body: ApprovalActionDto) {
+<<<<<<< HEAD
     return this.approvalsService.approve(id, body.approverId, body.note);
+=======
+    return this.approvalsService.approve(
+      id,
+      body?.approverId,
+      body?.note,
+    );
+>>>>>>> e6d33d8 (add new files and folders)
   }
 
   @Post(':id/reject')
   reject(@Param('id') id: string, @Body() body: ApprovalActionDto) {
+<<<<<<< HEAD
     return this.approvalsService.reject(id, body.approverId, body.note);
+=======
+    return this.approvalsService.reject(
+      id,
+      body?.approverId,
+      body?.note,
+    );
+>>>>>>> e6d33d8 (add new files and folders)
   }
 }

@@ -1,0 +1,328 @@
+export interface Customer {
+  id: string;
+  code: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  creditLimit: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface Vendor {
+  id: string;
+  code: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  rating: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface ProductCategory {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface Product {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  categoryId: string;
+  category: ProductCategory;
+  unit: string;
+  purchasePrice: number;
+  sellingPrice: number;
+  minimumStock: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface Warehouse {
+  id: string;
+  code: string;
+  name: string;
+  address: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface StockBalance {
+  id: string;
+  product: Product;
+  warehouse: Warehouse;
+  quantity: number;
+  updatedAt: string;
+}
+
+export interface StockMovement {
+  id: string;
+  product: Product;
+  warehouse: Warehouse;
+  type: 'IN' | 'OUT' | 'ADJUSTMENT';
+  quantity: number;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  description: string | null;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  roleId: string;
+  role: Role;
+  createdAt: string;
+}
+
+export type QuotationStatus =
+  | 'DRAFT'
+  | 'SENT'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'EXPIRED'
+  | 'CONVERTED';
+
+export interface QuotationItem {
+  id: string;
+  productId: string;
+  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+  subtotal: number;
+  notes: string | null;
+}
+export type QuotationStatus =
+  | 'DRAFT'
+  | 'WAITING_APPROVAL'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'CONVERTED';
+
+export interface QuotationItem {
+  id: string;
+  productId: string;
+  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  quantity: number;
+  price: number;
+  discount: number;
+  total: number;
+}
+
+export interface Quotation {
+  id: string;
+  quotationNo: string;
+  customerId: string;
+  customer: Pick<Customer, 'id' | 'name' | 'code'>;
+  salesId: string | null;
+  sales: Pick<User, 'id' | 'name'> | null;
+  validUntil: string | null;
+  status: QuotationStatus;
+  note: string | null;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  grandTotal: number;
+  items: QuotationItem[];
+  createdAt: string;
+}
+
+export type SalesOrderStatus = 'DRAFT' | 'CONFIRMED' | 'CANCELLED';
+
+export interface SalesOrderItem {
+  id: string;
+  productId: string;
+  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  quantity: number;
+  price: number;
+  discount: number;
+  total: number;
+  notes: string | null;
+}
+
+export interface SalesOrder {
+  id: string;
+  salesOrderNo: string;
+  quotationId: string | null;
+  quotation: Pick<Quotation, 'id' | 'quotationNo'> | null;
+  customerId: string;
+  customer: Pick<Customer, 'id' | 'name' | 'code'>;
+  salesId: string | null;
+  sales: Pick<User, 'id' | 'name'> | null;
+  status: SalesOrderStatus;
+  note: string | null;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  grandTotal: number;
+  items: SalesOrderItem[];
+  createdAt: string;
+}
+
+export type InvoiceStatus = 'UNPAID' | 'PAID' | 'CANCELLED';
+
+export interface Invoice {
+  id: string;
+  invoiceNo: string;
+  salesOrderId: string;
+  salesOrder: Pick<SalesOrder, 'id' | 'salesOrderNo' | 'items'>;
+  customerId: string;
+  customer: Pick<Customer, 'id' | 'name' | 'code'>;
+  status: InvoiceStatus;
+  dueDate: string | null;
+  paidAt: string | null;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  grandTotal: number;
+  note: string | null;
+  createdAt: string;
+}
+
+export type PRStatus =
+  | 'DRAFT'
+  | 'WAITING_APPROVAL'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'CONVERTED'
+  | 'CANCELLED';
+
+export interface PRItem {
+  id: string;
+  productId: string;
+  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  quantity: number;
+  note: string | null;
+}
+
+export interface PurchaseRequest {
+  id: string;
+  requestNo: string;
+  requestedById: string | null;
+  requestedBy: Pick<User, 'id' | 'name'> | null;
+  status: PRStatus;
+  note: string | null;
+  items: PRItem[];
+  purchaseOrders: { id: string; purchaseOrderNo: string }[];
+  createdAt: string;
+}
+
+export type POStatus = 'DRAFT' | 'ORDERED' | 'RECEIVED' | 'CANCELLED';
+
+export interface POItem {
+  id: string;
+  productId: string;
+  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  quantity: number;
+  price: number;
+  discount: number;
+  total: number;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  purchaseOrderNo: string;
+  purchaseRequestId: string | null;
+  purchaseRequest: { id: string; requestNo: string } | null;
+  vendorId: string;
+  vendor: Pick<Vendor, 'id' | 'name' | 'code'>;
+  buyerId: string | null;
+  buyer: Pick<User, 'id' | 'name'> | null;
+  status: POStatus;
+  note: string | null;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  grandTotal: number;
+  items: POItem[];
+  createdAt: string;
+}
+
+export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'GIRO' | 'OTHER';
+
+export interface Payment {
+  id: string;
+  paymentNo: string;
+  invoiceId: string;
+  invoice: Pick<Invoice, 'id' | 'invoiceNo' | 'salesOrder'>;
+  customerId: string;
+  customer: Pick<Customer, 'id' | 'name'>;
+  paymentDate: string;
+  amount: number;
+  method: PaymentMethod;
+  note: string | null;
+  createdAt: string;
+}
+
+export type VendorBillStatus = 'UNPAID' | 'PAID' | 'CANCELLED';
+
+export interface VendorBill {
+  id: string;
+  vendorBillNo: string;
+  purchaseOrderId: string;
+  purchaseOrder: Pick<PurchaseOrder, 'id' | 'purchaseOrderNo' | 'items'>;
+  vendorId: string;
+  vendor: Pick<Vendor, 'id' | 'name' | 'code'>;
+  status: VendorBillStatus;
+  dueDate: string | null;
+  paidAt: string | null;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  grandTotal: number;
+  note: string | null;
+  createdAt: string;
+}
+
+export type VendorPaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'GIRO' | 'OTHER';
+
+export interface VendorPayment {
+  id: string;
+  vendorPaymentNo: string;
+  vendorBillId: string;
+  vendorBill: Pick<VendorBill, 'id' | 'vendorBillNo' | 'purchaseOrder'>;
+  vendorId: string;
+  vendor: Pick<Vendor, 'id' | 'name'>;
+  paymentDate: string;
+  amount: number;
+  method: VendorPaymentMethod;
+  note: string | null;
+  createdAt: string;
+}
+
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface ApprovalLog {
+  id: string;
+  approverId: string | null;
+  action: 'APPROVE' | 'REJECT';
+  note: string | null;
+  createdAt: string;
+}
+
+export interface Approval {
+  id: string;
+  module: string;
+  referenceId: string;
+  requestedById: string | null;
+  requestedBy: Pick<User, 'id' | 'name' | 'email'> | null;
+  status: ApprovalStatus;
+  note: string | null;
+  logs: ApprovalLog[];
+  createdAt: string;
+}

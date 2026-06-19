@@ -1,0 +1,164 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import api from '@/lib/api';
+import type { User, Role } from '@/lib/types';
+
+interface Props {
+  initial?: User | null;
+  onSubmit: () => void;
+  onCancel: () => void;
+}
+
+export default function UserForm({ initial, onSubmit, onCancel }: Props) {
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    roleId: '',
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api.get('/users/roles').then((res) => setRoles(res.data));
+  }, []);
+
+  useEffect(() => {
+    if (initial) {
+      setForm({
+        name: initial.name ?? '',
+        email: initial.email ?? '',
+        password: '',
+        roleId: initial.roleId ?? '',
+      });
+    }
+  }, [initial]);
+
+  const set = (field: string, value: string) =>
+    setForm((prev) => ({ ...prev, [field]: value }));
+
+  const handleSubmit = async () => {
+    setError('');
+    if (!form.name.trim()) return setError('Nama wajib diisi');
+    if (!form.email.trim()) return setError('Email wajib diisi');
+    if (!initial && !form.password.trim()) return setError('Password wajib diisi');
+    if (!form.roleId) return setError('Role wajib dipilih');
+
+    setLoading(true);
+    try {
+      // Kalau edit dan password dikosongkan, jangan kirim field password
+      const payload: any = {
+        name: form.name,
+        email: form.email,
+        roleId: form.roleId,
+      };
+      if (form.password.trim()) {
+        payload.password = form.password;
+      }
+
+      if (initial) {
+        await api.put(`/users/${initial.id}`, payload);
+      } else {
+        await api.post('/users', payload);
+      }
+      onSubmit();
+    } catch (err: any) {
+      setError(err.response?.data?.message ?? 'Terjadi kesalahan');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+        <h3 className="mb-4 text-lg font-semibold text-gray-900">
+          {initial ? 'Edit User' : 'Tambah User'}
+        </h3>
+
+        {error && (
+          <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Nama Lengkap*
+            </label>
+            <input
+              type="text"
+              value={form.name}
+              onChange={(e) => set('name', e.target.value)}
+              placeholder="Budi Santoso"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Email*
+            </label>
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => set('email', e.target.value)}
+              placeholder="budi@npp.co.id"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              {initial ? 'Password Baru (kosongkan jika tidak diubah)' : 'Password*'}
+            </label>
+            <input
+              type="password"
+              value={form.password}
+              onChange={(e) => set('password', e.target.value)}
+              placeholder="Min. 8 karakter"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Role*
+            </label>
+            <select
+              value={form.roleId}
+              onChange={(e) => set('roleId', e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            >
+              <option value="">-- Pilih Role --</option>
+              {roles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name} {r.description ? `— ${r.description}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            onClick={onCancel}
+            className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+          >
+            Batal
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {loading ? 'Menyimpan...' : 'Simpan'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

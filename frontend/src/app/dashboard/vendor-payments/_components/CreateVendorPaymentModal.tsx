@@ -1,0 +1,118 @@
+'use client';
+
+import { useState } from 'react';
+import api from '@/lib/api';
+import type { VendorBill, VendorPaymentMethod } from '@/lib/types';
+
+interface Props {
+  bill: VendorBill;
+  onDone: () => void;
+  onCancel: () => void;
+}
+
+const methods: { value: VendorPaymentMethod; label: string }[] = [
+  { value: 'BANK_TRANSFER', label: 'Transfer Bank' },
+  { value: 'CASH', label: 'Tunai' },
+  { value: 'GIRO', label: 'Giro' },
+  { value: 'OTHER', label: 'Lainnya' },
+];
+
+export default function CreateVendorPaymentModal({ bill, onDone, onCancel }: Props) {
+  const [method, setMethod] = useState<VendorPaymentMethod>('BANK_TRANSFER');
+  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
+  const [note, setNote] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      await api.post(`/vendor-payments/from-vendor-bill/${bill.id}`, {
+        method,
+        paymentDate,
+        note: note || undefined,
+      });
+      onDone();
+    } catch (err: any) {
+      setError(err.response?.data?.message ?? 'Terjadi kesalahan');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+        <h3 className="mb-1 text-lg font-semibold text-gray-900">Bayar Vendor Bill</h3>
+        <p className="mb-4 text-xs text-gray-400">Bill: {bill.vendorBillNo}</p>
+
+        <div className="mb-4 rounded-lg bg-gray-50 p-3 text-sm">
+          <div className="flex justify-between text-gray-600">
+            <span>Vendor</span>
+            <span className="font-medium text-gray-900">{bill.vendor.name}</span>
+          </div>
+          <div className="mt-2 flex justify-between border-t border-gray-200 pt-2 font-semibold text-gray-900">
+            <span>Jumlah yang Dibayar</span>
+            <span className="text-red-700">
+              {Number(bill.grandTotal).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}
+            </span>
+          </div>
+        </div>
+
+        {error && (
+          <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+        )}
+
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Metode Pembayaran</label>
+            <select
+              value={method}
+              onChange={(e) => setMethod(e.target.value as VendorPaymentMethod)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            >
+              {methods.map((m) => (
+                <option key={m.value} value={m.value}>{m.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Tanggal Pembayaran</label>
+            <input
+              type="date"
+              value={paymentDate}
+              onChange={(e) => setPaymentDate(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Catatan</label>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Catatan pembayaran (opsional)"
+              rows={2}
+              className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-end gap-3">
+          <button onClick={onCancel} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+            Batal
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+          >
+            {loading ? 'Memproses...' : 'Bayar Vendor'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

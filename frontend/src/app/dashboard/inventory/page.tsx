@@ -1,0 +1,130 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import Header from '@/components/Header';
+import StockBalanceTable from './_components/StockBalanceTable';
+import StockMovementTable from './_components/StockMovementTable';
+import StockForm from './_components/StockForm';
+import api from '@/lib/api';
+import type { StockBalance, StockMovement } from '@/lib/types';
+
+type StockFormType = 'IN' | 'OUT' | 'ADJUSTMENT';
+
+export default function InventoryPage() {
+  const [balances, setBalances] = useState<StockBalance[]>([]);
+  const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'balance' | 'movement'>('balance');
+  const [showForm, setShowForm] = useState<StockFormType | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [bRes, mRes] = await Promise.all([
+        api.get('/inventory/stock-balances'),
+        api.get('/inventory/stock-movements'),
+      ]);
+      setBalances(bRes.data);
+      setMovements(mRes.data);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleFormSubmit = () => {
+    setShowForm(null);
+    fetchData();
+  };
+
+  const lowStockCount = balances.filter(
+    (b) => b.quantity <= b.product.minimumStock
+  ).length;
+
+  return (
+    <div>
+      <Header title="Inventory & Stok" />
+      <div className="p-6">
+
+        {/* Alert stok rendah */}
+        {lowStockCount > 0 && (
+          <div className="mb-4 flex items-center gap-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            <span className="text-lg">⚠️</span>
+            <span>
+              <span className="font-semibold">{lowStockCount} produk</span>{' '}
+              memiliki stok di bawah batas minimum.
+            </span>
+          </div>
+        )}
+
+        {/* Tombol aksi */}
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex gap-2">
+            <button
+              onClick={() => setActiveTab('balance')}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === 'balance'
+                  ? 'bg-gray-900 text-white'
+                  : 'bg-white text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              Saldo Stok
+            </button>
+            <button
+              onClick={() => setActiveTab('movement')}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === 'movement'
+                  ? 'bg-gray-900 text-white'
+                  : 'bg-white text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              Riwayat Pergerakan
+            </button>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowForm('IN')}
+              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
+            >
+              + Stock In
+            </button>
+            <button
+              onClick={() => setShowForm('OUT')}
+              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+            >
+              − Stock Out
+            </button>
+            <button
+              onClick={() => setShowForm('ADJUSTMENT')}
+              className="rounded-lg bg-yellow-500 px-4 py-2 text-sm font-medium text-white hover:bg-yellow-600"
+            >
+              ⚖ Adjustment
+            </button>
+          </div>
+        </div>
+
+        {/* Konten tab */}
+        {loading ? (
+          <div className="py-16 text-center text-sm text-gray-400">Memuat data...</div>
+        ) : activeTab === 'balance' ? (
+          <StockBalanceTable balances={balances} />
+        ) : (
+          <StockMovementTable movements={movements} />
+        )}
+      </div>
+
+      {/* Modal form */}
+      {showForm && (
+        <StockForm
+          type={showForm}
+          onSubmit={handleFormSubmit}
+          onCancel={() => setShowForm(null)}
+        />
+      )}
+    </div>
+  );
+}

@@ -42,19 +42,31 @@ export class ProductCategoriesService {
   }
 
   async create(dto: CreateProductCategoryDto) {
-    const existingCategory = await this.prisma.productCategory.findUnique({
+    const existingByCode = await this.prisma.productCategory.findUnique({
+      where: {
+        code: dto.code,
+      },
+    });
+
+    if (existingByCode) {
+      throw new ConflictException('Kode kategori sudah digunakan');
+    }
+
+    const existingByName = await this.prisma.productCategory.findUnique({
       where: {
         name: dto.name,
       },
     });
 
-    if (existingCategory) {
+    if (existingByName) {
       throw new ConflictException('Nama kategori sudah digunakan');
     }
 
     return this.prisma.productCategory.create({
       data: {
+        code: dto.code,
         name: dto.name,
+        description: dto.description,
       },
     });
   }
@@ -62,14 +74,26 @@ export class ProductCategoriesService {
   async update(id: string, dto: UpdateProductCategoryDto) {
     await this.findOne(id);
 
+    if (dto.code) {
+      const existingByCode = await this.prisma.productCategory.findUnique({
+        where: {
+          code: dto.code,
+        },
+      });
+
+      if (existingByCode && existingByCode.id !== id) {
+        throw new ConflictException('Kode kategori sudah digunakan');
+      }
+    }
+
     if (dto.name) {
-      const existingCategory = await this.prisma.productCategory.findUnique({
+      const existingByName = await this.prisma.productCategory.findUnique({
         where: {
           name: dto.name,
         },
       });
 
-      if (existingCategory && existingCategory.id !== id) {
+      if (existingByName && existingByName.id !== id) {
         throw new ConflictException('Nama kategori sudah digunakan');
       }
     }
@@ -77,7 +101,9 @@ export class ProductCategoriesService {
     return this.prisma.productCategory.update({
       where: { id },
       data: {
+        code: dto.code,
         name: dto.name,
+        description: dto.description,
       },
     });
   }

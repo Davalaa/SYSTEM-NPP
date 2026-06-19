@@ -1,0 +1,126 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import Header from '@/components/Header';
+import ProductForm from './_components/ProductForm';
+import ProductTable from './_components/ProductTable';
+import api from '@/lib/api';
+import type { Product } from '@/lib/types';
+
+export default function ProductsPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editTarget, setEditTarget] = useState<Product | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const fetchProducts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/products');
+      setProducts(res.data);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+
+  const handleSubmit = async (data: Partial<Product>) => {
+    if (editTarget) {
+      await api.put(`/products/${editTarget.id}`, data);
+    } else {
+      await api.post('/products', data);
+    }
+    setShowForm(false);
+    setEditTarget(null);
+    fetchProducts();
+  };
+
+  const handleEdit = (product: Product) => {
+    setEditTarget(product);
+    setShowForm(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    try {
+      await api.delete(`/products/${deleteTarget.id}`);
+      setDeleteTarget(null);
+      fetchProducts();
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  return (
+    <div>
+      <Header title="Master Produk" />
+      <div className="p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-sm text-gray-500">
+            Total:{' '}
+            <span className="font-medium text-gray-800">{products.length}</span>{' '}
+            produk
+          </p>
+          <button
+            onClick={() => { setEditTarget(null); setShowForm(true); }}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            + Tambah Produk
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="py-16 text-center text-sm text-gray-400">Memuat data...</div>
+        ) : (
+          <ProductTable
+            products={products}
+            onEdit={handleEdit}
+            onDelete={setDeleteTarget}
+          />
+        )}
+      </div>
+
+      {showForm && (
+        <ProductForm
+          initial={editTarget}
+          onSubmit={handleSubmit}
+          onCancel={() => { setShowForm(false); setEditTarget(null); }}
+        />
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-gray-900">Hapus Produk</h3>
+            <p className="mt-2 text-sm text-gray-600">
+              Yakin ingin menghapus{' '}
+              <span className="font-medium">{deleteTarget.name}</span>?
+              Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleDeleteConfirm}
+                disabled={deleteLoading}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {deleteLoading ? 'Menghapus...' : 'Hapus'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

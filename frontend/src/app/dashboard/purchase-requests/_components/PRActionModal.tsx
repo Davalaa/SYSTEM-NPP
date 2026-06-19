@@ -1,0 +1,116 @@
+'use client';
+
+import { useState } from 'react';
+import api from '@/lib/api';
+import type { PurchaseRequest, PRStatus } from '@/lib/types';
+
+interface Props {
+  pr: PurchaseRequest;
+  onDone: () => void;
+  onCancel: () => void;
+}
+
+const actionConfig: Partial<Record<PRStatus, {
+  actions: { value: string; label: string; endpoint: string; color: string }[]
+}>> = {
+  DRAFT: {
+    actions: [
+      { value: 'submit', label: 'Ajukan Approval', endpoint: 'submit-approval', color: 'bg-blue-600 hover:bg-blue-700' },
+      { value: 'cancel', label: 'Batalkan PR', endpoint: 'cancel', color: 'bg-red-600 hover:bg-red-700' },
+    ],
+  },
+  WAITING_APPROVAL: {
+    actions: [
+      { value: 'approve', label: '✓ Setujui PR', endpoint: 'approve', color: 'bg-green-600 hover:bg-green-700' },
+      { value: 'reject', label: '✕ Tolak PR', endpoint: 'reject', color: 'bg-red-600 hover:bg-red-700' },
+    ],
+  },
+};
+
+export default function PRActionModal({ pr, onDone, onCancel }: Props) {
+  const config = actionConfig[pr.status];
+  const actions = config?.actions ?? [];
+  const [selected, setSelected] = useState(actions[0]?.value ?? '');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  if (actions.length === 0) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+          <p className="text-sm text-gray-600">Tidak ada aksi yang tersedia.</p>
+          <div className="mt-4 flex justify-end">
+            <button onClick={onCancel} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+              Tutup
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const handleSubmit = async () => {
+    const action = actions.find((a) => a.value === selected);
+    if (!action) return;
+    setLoading(true);
+    setError('');
+    try {
+      await api.post(`/purchase-requests/${pr.id}/${action.endpoint}`, {});
+      onDone();
+    } catch (err: any) {
+      setError(err.response?.data?.message ?? 'Terjadi kesalahan');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectedAction = actions.find((a) => a.value === selected);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+        <h3 className="mb-1 text-lg font-semibold text-gray-900">Aksi Purchase Request</h3>
+        <p className="mb-4 text-xs text-gray-400">{pr.requestNo}</p>
+
+        {error && (
+          <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+        )}
+
+        <div className="space-y-2">
+          {actions.map((action) => (
+            <label
+              key={action.value}
+              className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors ${
+                selected === action.value
+                  ? 'border-blue-500 bg-blue-50'
+                  : 'border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              <input
+                type="radio"
+                value={action.value}
+                checked={selected === action.value}
+                onChange={() => setSelected(action.value)}
+                className="accent-blue-600"
+              />
+              <span className="text-sm font-medium text-gray-800">{action.label}</span>
+            </label>
+          ))}
+        </div>
+
+        <div className="mt-6 flex justify-end gap-3">
+          <button onClick={onCancel} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+            Batal
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className={`rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${selectedAction?.color ?? 'bg-blue-600'}`}
+          >
+            {loading ? 'Memproses...' : 'Konfirmasi'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
