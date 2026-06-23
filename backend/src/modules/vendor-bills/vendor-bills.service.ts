@@ -18,6 +18,7 @@ export class VendorBillsService {
       },
       include: {
         vendor: true,
+        createdBy: true,
         purchaseOrder: {
           include: {
             items: {
@@ -38,6 +39,7 @@ export class VendorBillsService {
       },
       include: {
         vendor: true,
+        createdBy: true,
         purchaseOrder: {
           include: {
             vendor: true,
@@ -63,6 +65,7 @@ export class VendorBillsService {
   async createFromPurchaseOrder(
     purchaseOrderId: string,
     dto: CreateVendorBillFromPurchaseOrderDto,
+    createdById: string,
   ) {
     const purchaseOrder = await this.prisma.purchaseOrder.findUnique({
       where: {
@@ -118,9 +121,11 @@ export class VendorBillsService {
         tax: purchaseOrder.tax,
         grandTotal: purchaseOrder.grandTotal,
         note: dto.note,
+        createdById,
       },
       include: {
         vendor: true,
+        createdBy: true,
         purchaseOrder: {
           include: {
             items: {
@@ -158,6 +163,7 @@ export class VendorBillsService {
       },
       include: {
         vendor: true,
+        createdBy: true,
         purchaseOrder: {
           include: {
             items: {
@@ -198,6 +204,7 @@ export class VendorBillsService {
       },
       include: {
         vendor: true,
+        createdBy: true,
         purchaseOrder: {
           include: {
             items: {

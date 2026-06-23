@@ -2,12 +2,20 @@ import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CreateInvoiceFromSalesOrderDto } from './dto/create-invoice-from-sales-order.dto';
 import { InvoicesService } from './invoices.service';
+import type { AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { PdfService } from '../pdf/pdf.service';
+import { buildInvoicePdf } from '../pdf/templates/invoice-template';
 
 @ApiTags('Invoices')
 @ApiBearerAuth()
 @Controller('invoices')
 export class InvoicesController {
-  constructor(private readonly invoicesService: InvoicesService) {}
+  constructor(private readonly invoicesService: InvoicesService, 
+  private readonly pdfService: PdfService,
+) {}
 
   @Get()
   findAll() {
@@ -23,8 +31,9 @@ export class InvoicesController {
   createFromSalesOrder(
     @Param('salesOrderId') salesOrderId: string,
     @Body() dto: CreateInvoiceFromSalesOrderDto,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.invoicesService.createFromSalesOrder(salesOrderId, dto);
+    return this.invoicesService.createFromSalesOrder(salesOrderId, dto, user.id);
   }
 
   @Post(':id/mark-paid')
@@ -36,4 +45,19 @@ export class InvoicesController {
   cancel(@Param('id') id: string) {
     return this.invoicesService.cancel(id);
   }
+
+  @Get(':id/pdf')
+async downloadPdf(@Param('id') id: string, @Res() res: Response) {
+  const invoice = await this.invoicesService.findOne(id);
+  const docDefinition = buildInvoicePdf(invoice as any);
+  const pdfBuffer = await this.pdfService.generate(docDefinition);
+
+  res.set({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `attachment; filename="${invoice.invoiceNo}.pdf"`,
+    'Content-Length': pdfBuffer.length,
+  });
+
+  res.end(pdfBuffer);
+}
 }

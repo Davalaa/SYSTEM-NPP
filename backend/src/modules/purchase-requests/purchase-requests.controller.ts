@@ -4,6 +4,8 @@ import { IsOptional, IsString } from 'class-validator';
 import { CreatePurchaseRequestDto } from './dto/create-purchase-request.dto';
 import { UpdatePurchaseRequestDto } from './dto/update-purchase-request.dto';
 import { PurchaseRequestsService } from './purchase-requests.service';
+import type { AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 class SubmitPurchaseRequestApprovalDto {
   @ApiPropertyOptional({
@@ -51,13 +53,15 @@ export class PurchaseRequestsController {
   }
 
   @Post(':id/approve')
-  approve(@Param('id') id: string) {
-    return this.purchaseRequestsService.approve(id);
+  approve(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,) {
+    return this.purchaseRequestsService.approve(id, user.id);
   }
 
   @Post(':id/reject')
-  reject(@Param('id') id: string) {
-    return this.purchaseRequestsService.reject(id);
+  reject(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.purchaseRequestsService.approve(id, user.id);
   }
 
   @Post(':id/cancel')

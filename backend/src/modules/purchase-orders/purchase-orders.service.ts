@@ -25,6 +25,7 @@ export class PurchaseOrdersService {
         vendor: true,
         buyer: true,
         purchaseRequest: true,
+        createdBy: true,
         items: {
           include: {
             product: true,
@@ -43,6 +44,7 @@ export class PurchaseOrdersService {
         vendor: true,
         buyer: true,
         purchaseRequest: true,
+        createdBy: true,
         items: {
           include: {
             product: true,
@@ -61,6 +63,7 @@ export class PurchaseOrdersService {
   async createFromPurchaseRequest(
     purchaseRequestId: string,
     dto: CreatePurchaseOrderFromPrDto,
+    buyerId: string,
   ) {
     const vendor = await this.prisma.vendor.findUnique({
       where: {
@@ -141,6 +144,8 @@ export class PurchaseOrdersService {
           purchaseOrderNo,
           purchaseRequestId,
           vendorId: dto.vendorId,
+          buyerId,
+          createdById: buyerId,
           status: PurchaseOrderStatus.DRAFT,
           subtotal,
           discount,
@@ -154,6 +159,7 @@ export class PurchaseOrdersService {
         include: {
           vendor: true,
           buyer: true,
+          createdBy: true,
           purchaseRequest: true,
           items: {
             include: {
@@ -199,6 +205,7 @@ export class PurchaseOrdersService {
         vendor: true,
         buyer: true,
         purchaseRequest: true,
+        createdBy: true,
         items: {
           include: {
             product: true,
@@ -208,7 +215,7 @@ export class PurchaseOrdersService {
     });
   }
 
-    async receive(id: string, dto: ReceivePurchaseOrderDto) {
+    async receive(id: string, dto: ReceivePurchaseOrderDto, receivedById: string) {
     const purchaseOrder = await this.prisma.purchaseOrder.findUnique({
       where: {
         id,
@@ -270,6 +277,7 @@ export class PurchaseOrdersService {
             type: StockMovementType.IN,
             quantity: item.quantity,
             referenceNo: purchaseOrder.purchaseOrderNo,
+            createdById: receivedById,
             note:
               dto.note ??
               `Barang masuk dari purchase order ${purchaseOrder.purchaseOrderNo}`,

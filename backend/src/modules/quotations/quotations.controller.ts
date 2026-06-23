@@ -4,6 +4,12 @@ import { IsOptional, IsString } from 'class-validator';
 import { CreateQuotationDto } from './dto/create-quotation.dto';
 import { UpdateQuotationDto } from './dto/update-quotation.dto';
 import { QuotationsService } from './quotations.service';
+import type { AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { PdfService } from '../pdf/pdf.service';
+import { buildQuotationPdf } from '../pdf/templates/quotation-template';
 
 class SubmitQuotationApprovalDto {
   @ApiPropertyOptional({
@@ -18,11 +24,13 @@ class SubmitQuotationApprovalDto {
 @ApiBearerAuth()
 @Controller('quotations')
 export class QuotationsController {
-  constructor(private readonly quotationsService: QuotationsService) {}
+  constructor(private readonly quotationsService: QuotationsService,
+    private readonly pdfService: PdfService,
+  ) {}
 
   @Post()
-  create(@Body() dto: CreateQuotationDto) {
-    return this.quotationsService.create(dto);
+  create(@Body() dto: CreateQuotationDto, @CurrentUser() user: AuthUser) {
+    return this.quotationsService.create(dto, user.id);
   }
 
   @Get()
@@ -49,12 +57,27 @@ export class QuotationsController {
   }
 
   @Post(':id/approve')
-  approve(@Param('id') id: string) {
-    return this.quotationsService.approve(id);
+  approve(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.quotationsService.approve(id, user.id);
   }
 
   @Post(':id/reject')
   reject(@Param('id') id: string) {
     return this.quotationsService.reject(id);
   }
+
+  @Get(':id/pdf')
+async downloadPdf(@Param('id') id: string, @Res() res: Response) {
+  const quotation = await this.quotationsService.findOne(id);
+  const docDefinition = buildQuotationPdf(quotation as any);
+  const pdfBuffer = await this.pdfService.generate(docDefinition);
+
+  res.set({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `attachment; filename="${quotation.quotationNo}.pdf"`,
+    'Content-Length': pdfBuffer.length,
+  });
+
+  res.end(pdfBuffer);
+}
 }

@@ -18,6 +18,7 @@ export class InvoicesService {
       },
       include: {
         customer: true,
+        createdBy: true,
         salesOrder: {
           include: {
             items: {
@@ -38,6 +39,7 @@ export class InvoicesService {
       },
       include: {
         customer: true,
+        createdBy: true,
         salesOrder: {
           include: {
             customer: true,
@@ -62,6 +64,7 @@ export class InvoicesService {
   async createFromSalesOrder(
     salesOrderId: string,
     dto: CreateInvoiceFromSalesOrderDto,
+    createdById: string,
   ) {
     const salesOrder = await this.prisma.salesOrder.findUnique({
       where: {
@@ -69,6 +72,7 @@ export class InvoicesService {
       },
       include: {
         customer: true,
+        createdBy: true,
         items: {
           include: {
             product: true,
@@ -117,9 +121,11 @@ export class InvoicesService {
         tax: salesOrder.tax,
         grandTotal: salesOrder.grandTotal,
         note: dto.note,
+        createdById,
       },
       include: {
         customer: true,
+        createdBy: true,
         salesOrder: {
           include: {
             items: {
@@ -157,6 +163,7 @@ export class InvoicesService {
       },
       include: {
         customer: true,
+        createdBy: true,
         salesOrder: {
           include: {
             items: {
@@ -197,6 +204,7 @@ export class InvoicesService {
       },
       include: {
         customer: true,
+        createdBy: true,
         salesOrder: {
           include: {
             items: {

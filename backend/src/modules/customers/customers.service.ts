@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
+import { BadRequestException } from '@nestjs/common/exceptions';
 
 @Injectable()
 export class CustomersService {
@@ -87,7 +88,20 @@ export class CustomersService {
   }
 
   async remove(id: string) {
-    await this.findOne(id);
+    const customer = await this.findOne(id);
+
+    const unpaidInvoiceCount = await this.prisma.invoice.count({
+      where: {
+        customerId: id,
+        status: 'UNPAID',
+      },
+    });
+
+    if (unpaidInvoiceCount > 0) {
+      throw new BadRequestException(
+        `Customer tidak bisa dihapus karena masih memiliki ${unpaidInvoiceCount} invoice yang belum lunas`,
+      );
+    }
 
     return this.prisma.customer.delete({
       where: { id },

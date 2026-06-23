@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -121,7 +122,20 @@ export class ProductsService {
   }
 
   async remove(id: string) {
-    await this.findOne(id);
+    const product = await this.findOne(id);
+
+    const activeUsageCount = await this.prisma.stockBalance.count({
+      where: {
+        productId: id,
+        quantity: { gt: 0 },
+      },
+    });
+
+    if (activeUsageCount > 0) {
+      throw new BadRequestException(
+        'Produk tidak bisa dihapus karena masih memiliki stok di gudang',
+      );
+    }
 
     return this.prisma.product.delete({
       where: { id },

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -87,7 +88,20 @@ export class VendorsService {
   }
 
   async remove(id: string) {
-    await this.findOne(id);
+    const vendor = await this.findOne(id);
+
+    const activePoCount = await this.prisma.purchaseOrder.count({
+      where: {
+        vendorId: id,
+        status: { in: ['DRAFT', 'ORDERED'] },
+      },
+    });
+
+    if (activePoCount > 0) {
+      throw new BadRequestException(
+        `Vendor tidak bisa dihapus karena masih memiliki ${activePoCount} purchase order yang masih aktif`,
+      );
+    }
 
     return this.prisma.vendor.delete({
       where: { id },

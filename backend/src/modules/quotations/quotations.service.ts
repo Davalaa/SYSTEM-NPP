@@ -44,7 +44,7 @@ export class QuotationsService {
     };
   }
 
-  async create(dto: CreateQuotationDto) {
+  async create(dto: CreateQuotationDto, createdById: string) {
     if (!dto.items || dto.items.length === 0) {
       throw new BadRequestException('Item quotation tidak boleh kosong');
     }
@@ -95,6 +95,7 @@ export class QuotationsService {
         grandTotal,
         note: dto.note,
         status: QuotationStatus.DRAFT,
+        createdById,
         items: {
           create: calculatedItems.map((item) => ({
             productId: item.productId,
@@ -108,6 +109,7 @@ export class QuotationsService {
       include: {
         customer: true,
         sales: true,
+        createdBy: true,
         items: {
           include: {
             product: true,
@@ -122,6 +124,8 @@ export class QuotationsService {
       include: {
         customer: true,
         sales: true,
+        createdBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
@@ -140,6 +144,8 @@ export class QuotationsService {
       include: {
         customer: true,
         sales: true,
+        createdBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
@@ -230,6 +236,8 @@ export class QuotationsService {
           include: {
             customer: true,
             sales: true,
+            createdBy: true,
+            approvedBy: true,
             items: {
               include: {
                 product: true,
@@ -290,7 +298,7 @@ export class QuotationsService {
     });
   }
 
-  async approve(id: string) {
+  async approve(id: string, approvedById: string) {
     const quotation = await this.findOne(id);
 
     if (quotation.status !== QuotationStatus.WAITING_APPROVAL) {
@@ -303,10 +311,14 @@ export class QuotationsService {
       where: { id },
       data: {
         status: QuotationStatus.APPROVED,
+        approvedById,
+        approvedAt: new Date(),
       },
       include: {
         customer: true,
         sales: true,
+        createdBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
@@ -333,6 +345,8 @@ export class QuotationsService {
       include: {
         customer: true,
         sales: true,
+        createdBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,

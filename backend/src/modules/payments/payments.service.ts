@@ -18,6 +18,7 @@ export class PaymentsService {
       },
       include: {
         customer: true,
+        createdBy: true,
         invoice: {
           include: {
             salesOrder: true,
@@ -34,6 +35,7 @@ export class PaymentsService {
       },
       include: {
         customer: true,
+        createdBy: true,
         invoice: {
           include: {
             customer: true,
@@ -53,6 +55,7 @@ export class PaymentsService {
   async createFromInvoice(
     invoiceId: string,
     dto: CreatePaymentFromInvoiceDto,
+    createdById: string,
   ) {
     const invoice = await this.prisma.invoice.findUnique({
       where: {
@@ -94,9 +97,11 @@ export class PaymentsService {
           amount,
           method: dto.method ?? PaymentMethod.BANK_TRANSFER,
           note: dto.note,
+          createdById,
         },
         include: {
           customer: true,
+          createdBy: true,
           invoice: {
             include: {
               salesOrder: true,

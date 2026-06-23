@@ -113,6 +113,19 @@ model User {
   purchaseRequests PurchaseRequest[]
   purchaseOrders   PurchaseOrder[]
 
+  // Audit trail relations
+  createdQuotations      Quotation[]       @relation("QuotationCreatedBy")
+  approvedQuotations     Quotation[]       @relation("QuotationApprovedBy")
+  createdSalesOrders     SalesOrder[]      @relation("SalesOrderCreatedBy")
+  confirmedSalesOrders   SalesOrder[]      @relation("SalesOrderConfirmedBy")
+  createdInvoices        Invoice[]         @relation("InvoiceCreatedBy")
+  createdPayments        Payment[]         @relation("PaymentCreatedBy")
+  approvedPRs            PurchaseRequest[] @relation("PRApprovedBy")
+  createdPOs             PurchaseOrder[]   @relation("POCreatedBy")
+  createdVendorBills     VendorBill[]      @relation("VendorBillCreatedBy")
+  createdVendorPayments  VendorPayment[]   @relation("VendorPaymentCreatedBy")
+  createdStockMovements  StockMovement[]   @relation("StockMovementCreatedBy")
+
   @@map("users")
 }
 
@@ -230,6 +243,8 @@ model StockMovement {
   note        String?           @db.Text
   product     Product           @relation(fields: [productId], references: [id])
   warehouse   Warehouse         @relation(fields: [warehouseId], references: [id])
+  createdById String?
+  createdBy   User?             @relation("StockMovementCreatedBy", fields: [createdById], references: [id])
   createdAt   DateTime          @default(now())
 
   @@map("stock_movements")
@@ -284,6 +299,12 @@ model Quotation {
   items       QuotationItem[]
   salesOrders SalesOrder[]
 
+  createdById   String?
+  createdBy     User?    @relation("QuotationCreatedBy", fields: [createdById], references: [id])
+  approvedById  String?
+  approvedBy    User?    @relation("QuotationApprovedBy", fields: [approvedById], references: [id])
+  approvedAt    DateTime?
+
   @@map("quotations")
 }
 
@@ -324,6 +345,12 @@ model SalesOrder {
   items     SalesOrderItem[]
   invoices  Invoice[]
 
+  createdById   String?
+  createdBy     User?    @relation("SalesOrderCreatedBy", fields: [createdById], references: [id])
+  confirmedById String?
+  confirmedBy   User?    @relation("SalesOrderConfirmedBy", fields: [confirmedById], references: [id])
+  confirmedAt   DateTime?
+
   @@map("sales_orders")
 }
 
@@ -353,6 +380,9 @@ model PurchaseRequest {
   updatedAt     DateTime              @updatedAt
 
   requestedBy    User?                 @relation(fields: [requestedById], references: [id])
+  approvedById   String?
+  approvedBy     User?                 @relation("PRApprovedBy", fields: [approvedById], references: [id])
+  approvedAt     DateTime?
   items          PurchaseRequestItem[]
   purchaseOrders PurchaseOrder[]
 
@@ -391,6 +421,8 @@ model PurchaseOrder {
   purchaseRequest PurchaseRequest?    @relation(fields: [purchaseRequestId], references: [id])
   vendor          Vendor              @relation(fields: [vendorId], references: [id])
   buyer           User?               @relation(fields: [buyerId], references: [id])
+  createdById     String?
+  createdBy       User?               @relation("POCreatedBy", fields: [createdById], references: [id])
   items           PurchaseOrderItem[]
   vendorBills     VendorBill[]
 
@@ -429,9 +461,11 @@ model Invoice {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
-  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id])
-  customer   Customer   @relation(fields: [customerId], references: [id])
-  payments   Payment[]
+  salesOrder  SalesOrder @relation(fields: [salesOrderId], references: [id])
+  customer    Customer   @relation(fields: [customerId], references: [id])
+  createdById String?
+  createdBy   User?      @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
+  payments    Payment[]
 
   @@map("invoices")
 }
@@ -448,8 +482,10 @@ model Payment {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  invoice  Invoice  @relation(fields: [invoiceId], references: [id])
-  customer Customer @relation(fields: [customerId], references: [id])
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  customer    Customer @relation(fields: [customerId], references: [id])
+  createdById String?
+  createdBy   User?    @relation("PaymentCreatedBy", fields: [createdById], references: [id])
 
   @@map("payments")
 }
@@ -473,6 +509,8 @@ model VendorBill {
 
   purchaseOrder  PurchaseOrder   @relation(fields: [purchaseOrderId], references: [id])
   vendor         Vendor          @relation(fields: [vendorId], references: [id])
+  createdById    String?
+  createdBy      User?           @relation("VendorBillCreatedBy", fields: [createdById], references: [id])
   vendorPayments VendorPayment[]
 
   @@map("vendor_bills")
@@ -490,8 +528,10 @@ model VendorPayment {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
-  vendorBill VendorBill @relation(fields: [vendorBillId], references: [id])
-  vendor     Vendor     @relation(fields: [vendorId], references: [id])
+  vendorBill  VendorBill @relation(fields: [vendorBillId], references: [id])
+  vendor      Vendor     @relation(fields: [vendorId], references: [id])
+  createdById String?
+  createdBy   User?      @relation("VendorPaymentCreatedBy", fields: [createdById], references: [id])
 
   @@map("vendor_payments")
 }

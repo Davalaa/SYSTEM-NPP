@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -9,6 +10,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
+import type { AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
@@ -46,8 +49,13 @@ export class UsersController {
   }
 
   @Delete(':id')
-  @Roles('SUPERADMIN')
-  remove(@Param('id') id: string) {
+  remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    if (id === user.id) {
+      throw new BadRequestException(
+        'Anda tidak dapat menonaktifkan akun Anda sendiri',
+      );
+    }
+
     return this.usersService.remove(id);
   }
 }

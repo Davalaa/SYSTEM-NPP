@@ -63,6 +63,7 @@ export class PurchaseRequestsService {
       },
       include: {
         requestedBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
@@ -72,13 +73,16 @@ export class PurchaseRequestsService {
     });
   }
 
+  
   async findAll() {
     return this.prisma.purchaseRequest.findMany({
       include: {
         requestedBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
+            
           },
         },
         purchaseOrders: true,
@@ -94,6 +98,7 @@ export class PurchaseRequestsService {
       where: { id },
       include: {
         requestedBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
@@ -164,6 +169,7 @@ export class PurchaseRequestsService {
           },
           include: {
             requestedBy: true,
+            approvedBy: true,
             items: {
               include: {
                 product: true,
@@ -183,6 +189,7 @@ export class PurchaseRequestsService {
       },
       include: {
         requestedBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
@@ -210,6 +217,7 @@ export class PurchaseRequestsService {
         },
         include: {
           requestedBy: true,
+          approvedBy: true,
           items: {
             include: {
               product: true,
@@ -230,7 +238,7 @@ export class PurchaseRequestsService {
     });
   }
 
-  async approve(id: string) {
+  async approve(id: string, approvedById: string) {
     const purchaseRequest = await this.findOne(id);
 
     if (purchaseRequest.status !== PurchaseRequestStatus.WAITING_APPROVAL) {
@@ -243,9 +251,12 @@ export class PurchaseRequestsService {
       where: { id },
       data: {
         status: PurchaseRequestStatus.APPROVED,
+        approvedById,
+        approvedAt: new Date(),
       },
       include: {
         requestedBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
@@ -272,6 +283,7 @@ export class PurchaseRequestsService {
       },
       include: {
         requestedBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
@@ -301,9 +313,11 @@ export class PurchaseRequestsService {
       },
       include: {
         requestedBy: true,
+        approvedBy: true,
         items: {
           include: {
             product: true,
+            
           },
         },
         purchaseOrders: true,

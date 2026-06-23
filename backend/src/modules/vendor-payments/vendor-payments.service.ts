@@ -21,6 +21,7 @@ export class VendorPaymentsService {
       },
       include: {
         vendor: true,
+        createdBy: true,
         vendorBill: {
           include: {
             purchaseOrder: true,
@@ -37,6 +38,7 @@ export class VendorPaymentsService {
       },
       include: {
         vendor: true,
+        createdBy: true,
         vendorBill: {
           include: {
             vendor: true,
@@ -64,6 +66,7 @@ export class VendorPaymentsService {
   async createFromVendorBill(
     vendorBillId: string,
     dto: CreateVendorPaymentFromVendorBillDto,
+    createdById: string,
   ) {
     const vendorBill = await this.prisma.vendorBill.findUnique({
       where: {
@@ -105,9 +108,11 @@ export class VendorPaymentsService {
           amount,
           method: dto.method ?? VendorPaymentMethod.BANK_TRANSFER,
           note: dto.note,
+          createdById,
         },
         include: {
           vendor: true,
+          createdBy: true,
           vendorBill: {
             include: {
               purchaseOrder: true,

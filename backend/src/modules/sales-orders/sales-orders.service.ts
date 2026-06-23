@@ -24,6 +24,8 @@ export class SalesOrdersService {
         quotation: true,
         customer: true,
         sales: true,
+        createdBy: true,
+        confirmedBy: true,
         items: {
           include: {
             product: true,
@@ -58,7 +60,7 @@ export class SalesOrdersService {
     return salesOrder;
   }
 
-  async convertFromQuotation(quotationId: string) {
+  async convertFromQuotation(quotationId: string, createdById: string) {
     const quotation = await this.prisma.quotation.findUnique({
       where: { id: quotationId },
       include: {
@@ -99,6 +101,7 @@ export class SalesOrdersService {
           quotationId: quotation.id,
           customerId: quotation.customerId,
           salesId: quotation.salesId,
+          createdById,
           status: SalesOrderStatus.DRAFT,
           subtotal: quotation.subtotal,
           discount: quotation.discount,
@@ -119,6 +122,7 @@ export class SalesOrdersService {
           quotation: true,
           customer: true,
           sales: true,
+          createdBy: true,
           items: {
             include: {
               product: true,
@@ -138,7 +142,7 @@ export class SalesOrdersService {
     });
   }
 
-  async confirm(id: string, warehouseId: string, note?: string) {
+  async confirm(id: string, warehouseId: string, confirmedById: string, note?: string) {
     const salesOrder = await this.findOne(id);
 
     if (salesOrder.status !== SalesOrderStatus.DRAFT) {
@@ -211,6 +215,7 @@ export class SalesOrdersService {
             type: StockMovementType.OUT,
             quantity: item.quantity,
             referenceNo: salesOrder.salesOrderNo,
+            createdById: confirmedById,
             note:
               note ||
               `Stock out otomatis dari Sales Order ${salesOrder.salesOrderNo}`,
@@ -222,12 +227,16 @@ export class SalesOrdersService {
         where: { id },
         data: {
           status: SalesOrderStatus.CONFIRMED,
+          confirmedById,
+          confirmedAt: new Date(),
           note: note || salesOrder.note,
         },
         include: {
           quotation: true,
           customer: true,
           sales: true,
+          createdBy: true,
+          confirmedBy: true,
           items: {
             include: {
               product: true,
@@ -261,6 +270,8 @@ export class SalesOrdersService {
         quotation: true,
         customer: true,
         sales: true,
+        createdBy: true,
+        confirmedBy: true,
         items: {
           include: {
             product: true,
