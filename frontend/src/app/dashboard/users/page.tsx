@@ -14,6 +14,7 @@ export default function UsersPage() {
   const [editTarget, setEditTarget] = useState<User | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -42,11 +43,18 @@ export default function UsersPage() {
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
+
+    setDeleteError('');
     setDeleteLoading(true);
+
     try {
       await api.delete(`/users/${deleteTarget.id}`);
       setDeleteTarget(null);
       fetchUsers();
+    } catch (err: any) {
+      setDeleteError(
+        err.response?.data?.message ?? 'Gagal menonaktifkan user',
+      );
     } finally {
       setDeleteLoading(false);
     }
@@ -57,15 +65,26 @@ export default function UsersPage() {
   return (
     <div>
       <Header title="Manajemen User" />
+
       <div className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm text-gray-500">
-            <span className="font-medium text-gray-800">{activeCount}</span> user aktif
+            <span className="font-medium text-gray-800">
+              {activeCount}
+            </span>{' '}
+            user aktif
             {' · '}
-            <span className="font-medium text-gray-800">{users.length}</span> total
+            <span className="font-medium text-gray-800">
+              {users.length}
+            </span>{' '}
+            total
           </p>
+
           <button
-            onClick={() => { setEditTarget(null); setShowForm(true); }}
+            onClick={() => {
+              setEditTarget(null);
+              setShowForm(true);
+            }}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
           >
             + Tambah User
@@ -73,7 +92,9 @@ export default function UsersPage() {
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-gray-400">Memuat data...</div>
+          <div className="py-16 text-center text-sm text-gray-400">
+            Memuat data...
+          </div>
         ) : (
           <UserTable
             users={users}
@@ -87,7 +108,10 @@ export default function UsersPage() {
         <UserForm
           initial={editTarget}
           onSubmit={handleFormSubmit}
-          onCancel={() => { setShowForm(false); setEditTarget(null); }}
+          onCancel={() => {
+            setShowForm(false);
+            setEditTarget(null);
+          }}
         />
       )}
 
@@ -97,18 +121,30 @@ export default function UsersPage() {
             <h3 className="text-lg font-semibold text-gray-900">
               Nonaktifkan User
             </h3>
+
             <p className="mt-2 text-sm text-gray-600">
               Yakin ingin menonaktifkan{' '}
               <span className="font-medium">{deleteTarget.name}</span>?
               User tidak akan bisa login setelah dinonaktifkan.
             </p>
+
+            {deleteError && (
+              <div className="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+                {deleteError}
+              </div>
+            )}
+
             <div className="mt-6 flex justify-end gap-3">
               <button
-                onClick={() => setDeleteTarget(null)}
+                onClick={() => {
+                  setDeleteTarget(null);
+                  setDeleteError('');
+                }}
                 className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
               >
                 Batal
               </button>
+
               <button
                 onClick={handleDeleteConfirm}
                 disabled={deleteLoading}

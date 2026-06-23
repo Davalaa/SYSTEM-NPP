@@ -140,6 +140,9 @@ export interface Quotation {
   grandTotal: number;
   items: QuotationItem[];
   createdAt: string;
+  createdBy: Pick<User, 'id' | 'name'> | null;
+  approvedBy: Pick<User, 'id' | 'name'> | null;
+  approvedAt: string | null;
 }
 
 export type SalesOrderStatus = 'DRAFT' | 'CONFIRMED' | 'CANCELLED';
@@ -172,6 +175,9 @@ export interface SalesOrder {
   grandTotal: number;
   items: SalesOrderItem[];
   createdAt: string;
+  createdBy: Pick<User, 'id' | 'name'> | null;
+  confirmedBy: Pick<User, 'id' | 'name'> | null;
+  confirmedAt: string | null;
 }
 
 export type InvoiceStatus = 'UNPAID' | 'PAID' | 'CANCELLED';
@@ -192,6 +198,7 @@ export interface Invoice {
   grandTotal: number;
   note: string | null;
   createdAt: string;
+  createdBy: Pick<User, 'id' | 'name'> | null;
 }
 
 export type PRStatus =
@@ -220,6 +227,8 @@ export interface PurchaseRequest {
   items: PRItem[];
   purchaseOrders: { id: string; purchaseOrderNo: string }[];
   createdAt: string;
+  approvedBy: Pick<User, 'id' | 'name'> | null;
+  approvedAt: string | null;
 }
 
 export type POStatus = 'DRAFT' | 'ORDERED' | 'RECEIVED' | 'CANCELLED';
@@ -251,6 +260,7 @@ export interface PurchaseOrder {
   grandTotal: number;
   items: POItem[];
   createdAt: string;
+  createdBy: Pick<User, 'id' | 'name'> | null;
 }
 
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'GIRO' | 'OTHER';
@@ -267,6 +277,7 @@ export interface Payment {
   method: PaymentMethod;
   note: string | null;
   createdAt: string;
+  createdBy: Pick<User, 'id' | 'name'> | null;
 }
 
 export type VendorBillStatus = 'UNPAID' | 'PAID' | 'CANCELLED';
@@ -287,6 +298,7 @@ export interface VendorBill {
   grandTotal: number;
   note: string | null;
   createdAt: string;
+  createdBy: Pick<User, 'id' | 'name'> | null;
 }
 
 export type VendorPaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'GIRO' | 'OTHER';
@@ -303,6 +315,7 @@ export interface VendorPayment {
   method: VendorPaymentMethod;
   note: string | null;
   createdAt: string;
+  createdBy: Pick<User, 'id' | 'name'> | null;
 }
 
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -325,4 +338,60 @@ export interface Approval {
   note: string | null;
   logs: ApprovalLog[];
   createdAt: string;
+}
+
+export interface AgingBucket {
+  current: number;
+  days1to30: number;
+  days31to60: number;
+  days61to90: number;
+  daysOver90: number;
+}
+
+export interface ArAgingDetail extends AgingBucket {
+  invoiceId: string;
+  invoiceNo: string;
+  customerId: string;
+  customerName: string;
+  dueDate: string | null;
+  daysOverdue: number;
+  amount: number;
+}
+
+export interface ArAgingByCustomer extends AgingBucket {
+  customerId: string;
+  customerName: string;
+  total: number;
+}
+
+export interface ArAgingSummary extends AgingBucket {
+  total: number;
+}
+
+export interface ArAgingResponse {
+  summary: ArAgingSummary;
+  byCustomer: ArAgingByCustomer[];
+  details: ArAgingDetail[];
+}
+
+export interface ApAgingDetail extends AgingBucket {
+  vendorBillId: string;
+  vendorBillNo: string;
+  vendorId: string;
+  vendorName: string;
+  dueDate: string | null;
+  daysOverdue: number;
+  amount: number;
+}
+
+export interface ApAgingByVendor extends AgingBucket {
+  vendorId: string;
+  vendorName: string;
+  total: number;
+}
+
+export interface ApAgingResponse {
+  summary: ArAgingSummary;
+  byVendor: ApAgingByVendor[];
+  details: ApAgingDetail[];
 }

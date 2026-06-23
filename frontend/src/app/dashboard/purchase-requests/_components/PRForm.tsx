@@ -34,7 +34,11 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
     );
   }, []);
 
-  const setItem = (index: number, field: keyof LineItem, value: string | number) => {
+  const setItem = (
+    index: number,
+    field: keyof LineItem,
+    value: string | number,
+  ) => {
     setItems((prev) => {
       const next = [...prev];
       next[index] = { ...next[index], [field]: value };
@@ -43,6 +47,7 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
   };
 
   const addLine = () => setItems((prev) => [...prev, emptyLine()]);
+
   const removeLine = (index: number) => {
     if (items.length === 1) return;
     setItems((prev) => prev.filter((_, i) => i !== index));
@@ -50,10 +55,17 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
 
   const handleSubmit = async () => {
     setError('');
-    if (items.some((i) => !i.productId)) return setError('Semua baris harus dipilih produknya');
-    if (items.some((i) => i.quantity <= 0)) return setError('Jumlah harus lebih dari 0');
+
+    if (items.some((i) => !i.productId)) {
+      return setError('Semua baris harus dipilih produknya');
+    }
+
+    if (items.some((i) => i.quantity <= 0)) {
+      return setError('Jumlah harus lebih dari 0');
+    }
 
     setLoading(true);
+
     try {
       await api.post('/purchase-requests', {
         requestedById: form.requestedById || undefined,
@@ -64,6 +76,7 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
           note: i.note || undefined,
         })),
       });
+
       onSubmit();
     } catch (err: any) {
       setError(err.response?.data?.message ?? 'Terjadi kesalahan');
@@ -92,8 +105,10 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
             </label>
             <select
               value={form.requestedById}
-              onChange={(e) => setForm((p) => ({ ...p, requestedById: e.target.value }))}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              onChange={(e) =>
+                setForm((p) => ({ ...p, requestedById: e.target.value }))
+              }
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             >
               <option value="">-- Pilih User (opsional) --</option>
               {users.map((u) => (
@@ -111,9 +126,11 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
             <input
               type="text"
               value={form.note}
-              onChange={(e) => setForm((p) => ({ ...p, note: e.target.value }))}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, note: e.target.value }))
+              }
               placeholder="Catatan purchase request (opsional)"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>
@@ -121,7 +138,10 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
         {/* Line items */}
         <div className="mb-6">
           <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-sm font-semibold text-gray-700">Item yang Diminta</h4>
+            <h4 className="text-sm font-semibold text-gray-700">
+              Item yang Diminta
+            </h4>
+
             <button
               onClick={addLine}
               className="text-sm font-medium text-blue-600 hover:text-blue-700"
@@ -134,20 +154,23 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-xs font-semibold uppercase text-gray-500">
                 <tr>
-                  <th className="px-3 py-2 text-left w-72">Produk</th>
-                  <th className="px-3 py-2 text-right w-24">Qty</th>
+                  <th className="w-72 px-3 py-2 text-left">Produk</th>
+                  <th className="w-24 px-3 py-2 text-right">Qty</th>
                   <th className="px-3 py-2 text-left">Catatan Item</th>
-                  <th className="px-3 py-2 w-8"></th>
+                  <th className="w-8 px-3 py-2"></th>
                 </tr>
               </thead>
+
               <tbody className="divide-y divide-gray-100">
                 {items.map((item, index) => (
                   <tr key={index}>
                     <td className="px-3 py-2">
                       <select
                         value={item.productId}
-                        onChange={(e) => setItem(index, 'productId', e.target.value)}
-                        className="w-full rounded border border-gray-300 px-2 py-1 text-sm focus:border-blue-500 focus:outline-none"
+                        onChange={(e) =>
+                          setItem(index, 'productId', e.target.value)
+                        }
+                        className="w-full rounded border border-gray-300 px-2 py-1 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
                       >
                         <option value="">-- Pilih Produk --</option>
                         {products.map((p) => (
@@ -157,24 +180,31 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
                         ))}
                       </select>
                     </td>
+
                     <td className="px-3 py-2">
                       <input
                         type="number"
                         min={1}
                         value={item.quantity}
-                        onChange={(e) => setItem(index, 'quantity', Number(e.target.value))}
-                        className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm focus:border-blue-500 focus:outline-none"
+                        onChange={(e) =>
+                          setItem(index, 'quantity', Number(e.target.value))
+                        }
+                        className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
                       />
                     </td>
+
                     <td className="px-3 py-2">
                       <input
                         type="text"
                         value={item.note}
-                        onChange={(e) => setItem(index, 'note', e.target.value)}
+                        onChange={(e) =>
+                          setItem(index, 'note', e.target.value)
+                        }
                         placeholder="Keterangan (opsional)"
-                        className="w-full rounded border border-gray-300 px-2 py-1 text-sm focus:border-blue-500 focus:outline-none"
+                        className="w-full rounded border border-gray-300 px-2 py-1 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
                       />
                     </td>
+
                     <td className="px-3 py-2 text-center">
                       <button
                         onClick={() => removeLine(index)}
@@ -198,6 +228,7 @@ export default function PRForm({ onSubmit, onCancel }: Props) {
           >
             Batal
           </button>
+
           <button
             onClick={handleSubmit}
             disabled={loading}

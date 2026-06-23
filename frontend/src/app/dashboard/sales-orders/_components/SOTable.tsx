@@ -61,6 +61,8 @@ export default function SOTable({
             <th className="px-4 py-3">Customer</th>
             <th className="px-4 py-3">Dari Quotation</th>
             <th className="px-4 py-3">Sales</th>
+            <th className="px-4 py-3">Dibuat Oleh</th>
+            <th className="px-4 py-3">Dikonfirmasi Oleh</th>
             <th className="px-4 py-3 text-right">Grand Total</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3">Tanggal</th>
@@ -88,6 +90,12 @@ export default function SOTable({
 
                 <td className="px-4 py-3 text-xs text-gray-500">
                   {o.sales?.name ?? '-'}
+                </td>
+                <td className="px-4 py-3 text-xs text-gray-500">
+                  {o.createdBy?.name ?? '-'}
+                </td>
+                <td className="px-4 py-3 text-xs text-gray-500">
+                  {o.confirmedBy?.name ?? '-'}
                 </td>
 
                 <td className="px-4 py-3 text-right font-semibold text-gray-900">

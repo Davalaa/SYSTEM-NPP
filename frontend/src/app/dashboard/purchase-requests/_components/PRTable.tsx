@@ -38,6 +38,7 @@ export default function PRTable({ prs, onAction, onConvertToPO }: Props) {
             <th className="px-4 py-3">Diminta Oleh</th>
             <th className="px-4 py-3 text-right">Jumlah Item</th>
             <th className="px-4 py-3">Status</th>
+            <th className="px-4 py-3">Disetujui Oleh</th>
             <th className="px-4 py-3">Catatan</th>
             <th className="px-4 py-3">Tanggal</th>
             <th className="px-4 py-3"></th>
@@ -61,6 +62,9 @@ export default function PRTable({ prs, onAction, onConvertToPO }: Props) {
                   <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${className}`}>
                     {label}
                   </span>
+                </td>
+                <td className="px-4 py-3 text-xs text-gray-500">
+                  {pr.approvedBy?.name ?? '-'}
                 </td>
                 <td className="px-4 py-3 text-xs text-gray-500 max-w-xs truncate">
                   {pr.note ?? '-'}

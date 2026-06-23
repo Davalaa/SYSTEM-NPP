@@ -47,6 +47,7 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
             <th className="px-4 py-3">Dibayar</th>
             <th className="px-4 py-3 text-right">Grand Total</th>
             <th className="px-4 py-3">Status</th>
+            <th className="px-4 py-3">Dibuat Oleh</th>
             <th className="px-4 py-3"></th>
           </tr>
         </thead>
@@ -85,6 +86,9 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
                   <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${className}`}>
                     {label}
                   </span>
+                </td>
+                <td className="px-4 py-3 text-xs text-gray-500">
+                  {bill.createdBy?.name ?? '-'}
                 </td>
                 <td className="px-4 py-3">
                   {bill.status === 'UNPAID' && (

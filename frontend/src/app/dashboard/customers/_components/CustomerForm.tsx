@@ -83,7 +83,7 @@ export default function CustomerForm({ initial, onSubmit, onCancel }: Props) {
                 value={(form as any)[field]}
                 onChange={(e) => set(field, e.target.value)}
                 placeholder={placeholder}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
               />
             </div>
           ))}
@@ -96,7 +96,7 @@ export default function CustomerForm({ initial, onSubmit, onCancel }: Props) {
               type="number"
               value={form.creditLimit}
               onChange={(e) => set('creditLimit', Number(e.target.value))}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>

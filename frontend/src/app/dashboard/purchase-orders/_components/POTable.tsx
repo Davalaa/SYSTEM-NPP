@@ -1,6 +1,8 @@
-'use client';
+"use client";
 
-import type { PurchaseOrder, POStatus } from '@/lib/types';
+import type { PurchaseOrder, POStatus } from "@/lib/types";
+import { downloadPdf } from "@/lib/api";
+import { useState } from "react";
 
 interface Props {
   orders: PurchaseOrder[];
@@ -12,27 +14,27 @@ interface Props {
 
 const statusConfig: Record<POStatus, { label: string; className: string }> = {
   DRAFT: {
-    label: 'Draft',
-    className: 'bg-gray-100 text-gray-600',
+    label: "Draft",
+    className: "bg-gray-100 text-gray-600",
   },
   ORDERED: {
-    label: 'Dipesan',
-    className: 'bg-blue-100 text-blue-700',
+    label: "Dipesan",
+    className: "bg-blue-100 text-blue-700",
   },
   RECEIVED: {
-    label: 'Diterima',
-    className: 'bg-green-100 text-green-700',
+    label: "Diterima",
+    className: "bg-green-100 text-green-700",
   },
   CANCELLED: {
-    label: 'Dibatalkan',
-    className: 'bg-red-100 text-red-700',
+    label: "Dibatalkan",
+    className: "bg-red-100 text-red-700",
   },
 };
 
 function formatRupiah(value: number) {
-  return Number(value).toLocaleString('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
+  return Number(value).toLocaleString("id-ID", {
+    style: "currency",
+    currency: "IDR",
     maximumFractionDigits: 0,
   });
 }
@@ -44,6 +46,21 @@ export default function POTable({
   onCancel,
   onCreateVendorBill,
 }: Props) {
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownload = async (po: PurchaseOrder) => {
+    setDownloadingId(po.id);
+    try {
+      await downloadPdf(
+        `/purchase-orders/${po.id}/pdf`,
+        `${po.purchaseOrderNo}.pdf`,
+      );
+    } catch (err) {
+      alert("Gagal mengunduh PDF");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
   if (orders.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center">
@@ -65,6 +82,7 @@ export default function POTable({
             <th className="px-4 py-3">Dari PR</th>
             <th className="px-4 py-3 text-right">Grand Total</th>
             <th className="px-4 py-3">Status</th>
+            <th className="px-4 py-3">Dibuat Oleh</th>
             <th className="px-4 py-3">Tanggal</th>
             <th className="px-4 py-3"></th>
           </tr>
@@ -85,7 +103,7 @@ export default function POTable({
                 </td>
 
                 <td className="px-4 py-3 text-xs text-gray-500">
-                  {po.purchaseRequest?.requestNo ?? '-'}
+                  {po.purchaseRequest?.requestNo ?? "-"}
                 </td>
 
                 <td className="px-4 py-3 text-right font-semibold text-gray-900">
@@ -99,15 +117,25 @@ export default function POTable({
                     {label}
                   </span>
                 </td>
-
+                <td className="px-4 py-3 text-xs text-gray-500">
+                  {po.createdBy?.name ?? "-"}
+                </td>
                 <td className="px-4 py-3 text-xs text-gray-400">
-                  {new Date(po.createdAt).toLocaleDateString('id-ID')}
+                  {new Date(po.createdAt).toLocaleDateString("id-ID")}
                 </td>
 
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-2">
-                    {po.status === 'DRAFT' && (
+                    {po.status === "DRAFT" && (
                       <>
+                        <button
+                          onClick={() => handleDownload(po)}
+                          disabled={downloadingId === po.id}
+                          className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                        >
+                          {downloadingId === po.id ? "Mengunduh..." : "📄 PDF"}
+                        </button>
+
                         <button
                           onClick={() => onMarkOrdered(po)}
                           className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
@@ -124,7 +152,7 @@ export default function POTable({
                       </>
                     )}
 
-                    {po.status === 'ORDERED' && (
+                    {po.status === "ORDERED" && (
                       <>
                         <button
                           onClick={() => onReceive(po)}
@@ -142,7 +170,7 @@ export default function POTable({
                       </>
                     )}
 
-                    {po.status === 'RECEIVED' && (
+                    {po.status === "RECEIVED" && (
                       <button
                         onClick={() => onCreateVendorBill(po)}
                         className="rounded px-2 py-1 text-xs font-medium text-purple-600 hover:bg-purple-50"

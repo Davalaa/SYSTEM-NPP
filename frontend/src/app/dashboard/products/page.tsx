@@ -14,6 +14,7 @@ export default function ProductsPage() {
   const [editTarget, setEditTarget] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
@@ -35,6 +36,7 @@ export default function ProductsPage() {
     } else {
       await api.post('/products', data);
     }
+
     setShowForm(false);
     setEditTarget(null);
     fetchProducts();
@@ -47,11 +49,16 @@ export default function ProductsPage() {
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
+
+    setDeleteError('');
     setDeleteLoading(true);
+
     try {
       await api.delete(`/products/${deleteTarget.id}`);
       setDeleteTarget(null);
       fetchProducts();
+    } catch (err: any) {
+      setDeleteError(err.response?.data?.message ?? 'Gagal menghapus produk');
     } finally {
       setDeleteLoading(false);
     }
@@ -60,15 +67,22 @@ export default function ProductsPage() {
   return (
     <div>
       <Header title="Master Produk" />
+
       <div className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm text-gray-500">
             Total:{' '}
-            <span className="font-medium text-gray-800">{products.length}</span>{' '}
+            <span className="font-medium text-gray-800">
+              {products.length}
+            </span>{' '}
             produk
           </p>
+
           <button
-            onClick={() => { setEditTarget(null); setShowForm(true); }}
+            onClick={() => {
+              setEditTarget(null);
+              setShowForm(true);
+            }}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
           >
             + Tambah Produk
@@ -76,7 +90,9 @@ export default function ProductsPage() {
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-gray-400">Memuat data...</div>
+          <div className="py-16 text-center text-sm text-gray-400">
+            Memuat data...
+          </div>
         ) : (
           <ProductTable
             products={products}
@@ -90,26 +106,43 @@ export default function ProductsPage() {
         <ProductForm
           initial={editTarget}
           onSubmit={handleSubmit}
-          onCancel={() => { setShowForm(false); setEditTarget(null); }}
+          onCancel={() => {
+            setShowForm(false);
+            setEditTarget(null);
+          }}
         />
       )}
 
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-gray-900">Hapus Produk</h3>
+            <h3 className="text-lg font-semibold text-gray-900">
+              Hapus Produk
+            </h3>
+
             <p className="mt-2 text-sm text-gray-600">
               Yakin ingin menghapus{' '}
               <span className="font-medium">{deleteTarget.name}</span>?
               Tindakan ini tidak dapat dibatalkan.
             </p>
+
+            {deleteError && (
+              <div className="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+                {deleteError}
+              </div>
+            )}
+
             <div className="mt-6 flex justify-end gap-3">
               <button
-                onClick={() => setDeleteTarget(null)}
+                onClick={() => {
+                  setDeleteTarget(null);
+                  setDeleteError('');
+                }}
                 className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
               >
                 Batal
               </button>
+
               <button
                 onClick={handleDeleteConfirm}
                 disabled={deleteLoading}

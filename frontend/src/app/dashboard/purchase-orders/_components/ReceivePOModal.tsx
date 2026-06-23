@@ -71,7 +71,7 @@ export default function ReceivePOModal({ po, onDone, onCancel }: Props) {
             <select
               value={warehouseId}
               onChange={(e) => setWarehouseId(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             >
               <option value="">-- Pilih Gudang --</option>
               {warehouses.map((w) => (

@@ -45,6 +45,7 @@ export default function VendorPaymentTable({ payments }: Props) {
             <th className="px-4 py-3">Metode</th>
             <th className="px-4 py-3 text-right">Jumlah</th>
             <th className="px-4 py-3">Catatan</th>
+            <th className="px-4 py-3">Dibuat Oleh</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">
@@ -67,6 +68,7 @@ export default function VendorPaymentTable({ payments }: Props) {
                 {formatRupiah(p.amount)}
               </td>
               <td className="px-4 py-3 text-xs text-gray-400">{p.note ?? '-'}</td>
+              <td className="px-4 py-3 text-xs text-gray-500">{p.createdBy?.name ?? '-'}</td>
             </tr>
           ))}
         </tbody>

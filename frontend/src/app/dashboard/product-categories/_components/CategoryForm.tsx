@@ -68,7 +68,7 @@ export default function CategoryForm({ initial, onSubmit, onCancel }: Props) {
               value={form.code}
               onChange={(e) => set('code', e.target.value)}
               placeholder="CAT-001"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -81,7 +81,7 @@ export default function CategoryForm({ initial, onSubmit, onCancel }: Props) {
               value={form.name}
               onChange={(e) => set('name', e.target.value)}
               placeholder="Alat Kesehatan"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -94,7 +94,7 @@ export default function CategoryForm({ initial, onSubmit, onCancel }: Props) {
               onChange={(e) => set('description', e.target.value)}
               placeholder="Deskripsi kategori (opsional)"
               rows={3}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none resize-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none resize-none"
             />
           </div>
         </div>

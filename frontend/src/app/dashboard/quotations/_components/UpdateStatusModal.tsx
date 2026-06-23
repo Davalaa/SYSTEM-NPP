@@ -84,6 +84,17 @@ export default function UpdateStatusModal({ quotation, onDone, onCancel }: Props
       <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
         <h3 className="mb-1 text-lg font-semibold text-gray-900">Aksi Quotation</h3>
         <p className="mb-4 text-xs text-gray-400">{quotation.quotationNo}</p>
+        {quotation.createdBy && (
+        <p className="mb-1 text-xs text-gray-400">
+            Dibuat oleh: <span className="font-medium text-gray-600">{quotation.createdBy.name}</span>
+        </p>
+        )}
+        {quotation.approvedBy && (
+            <p className="mb-4 text-xs text-gray-400">
+            Disetujui oleh: <span className="font-medium text-gray-600">{quotation.approvedBy.name}</span>
+            {quotation.approvedAt && ` pada ${new Date(quotation.approvedAt).toLocaleDateString('id-ID')}`}
+        </p>
+        )}
 
         {error && (
           <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>

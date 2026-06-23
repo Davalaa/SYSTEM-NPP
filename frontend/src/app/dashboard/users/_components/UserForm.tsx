@@ -94,7 +94,7 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
               value={form.name}
               onChange={(e) => set('name', e.target.value)}
               placeholder="Budi Santoso"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -107,7 +107,7 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
               value={form.email}
               onChange={(e) => set('email', e.target.value)}
               placeholder="budi@npp.co.id"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -120,7 +120,7 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
               value={form.password}
               onChange={(e) => set('password', e.target.value)}
               placeholder="Min. 8 karakter"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -131,7 +131,7 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
             <select
               value={form.roleId}
               onChange={(e) => set('roleId', e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             >
               <option value="">-- Pilih Role --</option>
               {roles.map((r) => (

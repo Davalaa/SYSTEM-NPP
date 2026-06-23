@@ -43,6 +43,12 @@ const menuItems = [
     items: [{ label: 'Stok', href: '/dashboard/inventory', icon: '📊' }],
   },
   {
+  group: 'Laporan',
+  items: [
+    { label: 'AR Aging (Piutang)', href: '/dashboard/reports/ar-aging', icon: '📈' },
+    { label: 'AP Aging (Hutang)', href: '/dashboard/reports/ap-aging', icon: '📉' },],
+  },
+  {
     group: 'Sistem',
     items: [{ label: 'Approvals', href: '/dashboard/approvals', icon: '✅' }],
   },

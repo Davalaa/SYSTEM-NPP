@@ -103,7 +103,7 @@ const handleSubmit = async () => {
                 value={form.code}
                 onChange={(e) => set('code', e.target.value)}
                 placeholder="PRD-001"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
               />
             </div>
             <div>
@@ -115,7 +115,7 @@ const handleSubmit = async () => {
                 value={form.unit}
                 onChange={(e) => set('unit', e.target.value)}
                 placeholder="pcs / box / lusin"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -129,7 +129,7 @@ const handleSubmit = async () => {
               value={form.name}
               onChange={(e) => set('name', e.target.value)}
               placeholder="Masker Medis 3 Ply"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -140,7 +140,7 @@ const handleSubmit = async () => {
             <select
               value={form.categoryId}
               onChange={(e) => set('categoryId', e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             >
               <option value="">-- Pilih Kategori --</option>
               {categories.map((cat) => (
@@ -160,7 +160,7 @@ const handleSubmit = async () => {
               onChange={(e) => set('description', e.target.value)}
               placeholder="Deskripsi produk (opsional)"
               rows={2}
-              className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -174,7 +174,7 @@ const handleSubmit = async () => {
                 type="number"
                 value={form.purchasePrice}
                 onChange={(e) => set('purchasePrice', Number(e.target.value))}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
               />
             </div>
             <div>
@@ -185,7 +185,7 @@ const handleSubmit = async () => {
                 type="number"
                 value={form.sellingPrice}
                 onChange={(e) => set('sellingPrice', Number(e.target.value))}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -213,7 +213,7 @@ const handleSubmit = async () => {
               type="number"
               value={form.minimumStock}
               onChange={(e) => set('minimumStock', Number(e.target.value))}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>

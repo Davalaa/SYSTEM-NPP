@@ -80,7 +80,7 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             >
               {methods.map((m) => (
                 <option key={m.value} value={m.value}>{m.label}</option>
@@ -96,7 +96,7 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
               type="date"
               value={paymentDate}
               onChange={(e) => setPaymentDate(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -109,7 +109,7 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
               onChange={(e) => setNote(e.target.value)}
               placeholder="Catatan pembayaran (opsional)"
               rows={2}
-              className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>
