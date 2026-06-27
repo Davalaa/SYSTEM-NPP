@@ -25,6 +25,7 @@ import { VendorBillsModule } from './modules/vendor-bills/vendor-bills.module';
 import { VendorPaymentsModule } from './modules/vendor-payments/vendor-payments.module';
 import { UsersModule } from './modules/users/users.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { VendorPricelistsModule } from './modules/vendor-pricelists/vendor-pricelists.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { ReportsModule } from './modules/reports/reports.module';
     VendorPaymentsModule,
     UsersModule,
     ReportsModule,
+    VendorPricelistsModule,
   ],
   controllers: [],
   providers: [

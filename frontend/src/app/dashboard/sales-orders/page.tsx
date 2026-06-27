@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import SOTable from './_components/SOTable';
 import ConfirmSOModal from './_components/ConfirmSOModal';
-import CancelSOModal from './_components/CancelSOModal';
 import CreateInvoiceModal from './_components/CreateInvoiceModal';
 import api from '@/lib/api';
 import type { SalesOrder } from '@/lib/types';

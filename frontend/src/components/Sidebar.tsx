@@ -36,6 +36,7 @@ const menuItems = [
       { label: 'Purchase Order', href: '/dashboard/purchase-orders', icon: '🛒' },
       { label: 'Vendor Bills', href: '/dashboard/vendor-bills', icon: '📄' },
       { label: 'Vendor Payments', href: '/dashboard/vendor-payments', icon: '💸' },
+      { label: 'Pricelist Vendor', href: '/dashboard/vendor-pricelists', icon: '💰' },
     ],
   },
   {
