@@ -8,11 +8,15 @@ import {
   VendorPaymentMethod,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AccountingService } from '../accounting/accounting.service';
 import { CreateVendorPaymentFromVendorBillDto } from './dto/create-vendor-payment-from-vendor-bill.dto';
 
 @Injectable()
 export class VendorPaymentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accounting: AccountingService,
+  ) {}
 
   async findAll() {
     return this.prisma.vendorPayment.findMany({
@@ -135,6 +139,13 @@ export class VendorPaymentsService {
           vendorPayments: true,
         },
       });
+
+      // Auto journal: Hutang Usaha (D) vs Bank (K)
+      await this.accounting.journalVendorPaymentMade(
+        vendorPayment.id,
+        Number(amount),
+        createdById,
+      );
 
       return {
         message:

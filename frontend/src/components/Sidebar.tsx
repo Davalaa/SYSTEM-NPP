@@ -44,6 +44,15 @@ const menuItems = [
     items: [{ label: 'Stok', href: '/dashboard/inventory', icon: '📊' }],
   },
   {
+    group: 'Keuangan & Akuntansi',
+    items: [
+      { label: 'Cashflow',         href: '/dashboard/cashflow',        icon: '📈' },
+      { label: 'Jurnal Otomatis',  href: '/dashboard/accounting',      icon: '📒' },
+      { label: 'Payroll / Gaji',   href: '/dashboard/payroll',         icon: '💼' },
+      { label: 'Pengeluaran',      href: '/dashboard/manual-expenses', icon: '🧾' },
+    ],
+  },
+  {
     group: 'Sistem',
     items: [{ label: 'Approvals', href: '/dashboard/approvals', icon: '✅' }],
   },

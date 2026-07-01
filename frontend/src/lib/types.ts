@@ -331,6 +331,87 @@ export interface PriceCompareItem {
   }[];
 }
 
+// ─── ACCOUNTING ──────────────────────────────────────────────────
+
+export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+export type JournalRefType = 'INVOICE' | 'PAYMENT' | 'VENDOR_BILL' | 'VENDOR_PAYMENT' | 'PAYROLL' | 'MANUAL_EXPENSE' | 'MANUAL';
+
+export interface ChartOfAccount {
+  id: string;
+  code: string;
+  name: string;
+  type: AccountType;
+  isActive: boolean;
+  description: string | null;
+}
+
+export interface JournalEntryLine {
+  id: string;
+  debitAccount: ChartOfAccount;
+  creditAccount: ChartOfAccount;
+  amount: number;
+  description: string | null;
+}
+
+export interface JournalEntry {
+  id: string;
+  date: string;
+  description: string;
+  refType: JournalRefType;
+  refId: string | null;
+  createdBy: Pick<User, 'id' | 'name'> | null;
+  lines: JournalEntryLine[];
+  createdAt: string;
+}
+
+export type PayrollStatus = 'DRAFT' | 'PAID';
+export type ManualExpenseCategory = 'FEE_MARKETING' | 'BIAYA_OPERASIONAL' | 'BIAYA_ADMINISTRASI' | 'BIAYA_LAINNYA';
+
+export interface Payroll {
+  id: string;
+  employeeName: string;
+  position: string | null;
+  amount: number;
+  payDate: string;
+  period: string;
+  status: PayrollStatus;
+  note: string | null;
+  createdBy: Pick<User, 'id' | 'name'> | null;
+  createdAt: string;
+}
+
+export interface ManualExpense {
+  id: string;
+  date: string;
+  description: string;
+  category: ManualExpenseCategory;
+  amount: number;
+  note: string | null;
+  createdBy: Pick<User, 'id' | 'name'> | null;
+  createdAt: string;
+}
+
+export interface CashflowProjectionDay {
+  date: string;
+  cashIn: number;
+  cashOut: number;
+  balance: number;
+  isNegative: boolean;
+}
+
+export interface CashflowProjection {
+  currentBalance: number;
+  projection: CashflowProjectionDay[];
+  warnings: CashflowProjectionDay[];
+}
+
+export interface MonthlyCashflow {
+  month: number;
+  cashIn: number;
+  cashOut: number;
+  net: number;
+}
+
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface ApprovalLog {

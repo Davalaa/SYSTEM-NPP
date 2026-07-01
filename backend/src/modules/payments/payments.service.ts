@@ -5,11 +5,15 @@ import {
 } from '@nestjs/common';
 import { InvoiceStatus, PaymentMethod } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AccountingService } from '../accounting/accounting.service';
 import { CreatePaymentFromInvoiceDto } from './dto/create-payment-from-invoice.dto';
 
 @Injectable()
 export class PaymentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accounting: AccountingService,
+  ) {}
 
   async findAll() {
     return this.prisma.payment.findMany({
@@ -124,6 +128,13 @@ export class PaymentsService {
           payments: true,
         },
       });
+
+      // Auto journal: Bank (D) vs Piutang Usaha (K)
+      await this.accounting.journalPaymentReceived(
+        payment.id,
+        Number(amount),
+        createdById,
+      );
 
       return {
         message: 'Payment berhasil dibuat dan invoice berhasil ditandai PAID',

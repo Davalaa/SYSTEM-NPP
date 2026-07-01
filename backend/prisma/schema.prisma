@@ -126,6 +126,9 @@ model User {
   createdVendorPayments  VendorPayment[]   @relation("VendorPaymentCreatedBy")
   createdStockMovements  StockMovement[]   @relation("StockMovementCreatedBy")
   uploadedPricelists     VendorPricelist[] @relation("PricelistUploadedBy")
+  journalEntries         JournalEntry[]    @relation("JournalCreatedBy")
+  payrolls               Payroll[]         @relation("PayrollCreatedBy")
+  manualExpenses         ManualExpense[]   @relation("ManualExpenseCreatedBy")
 
   @@map("users")
 }
@@ -571,4 +574,116 @@ model VendorPricelistItem {
   pricelist VendorPricelist @relation(fields: [pricelistId], references: [id], onDelete: Cascade)
 
   @@map("vendor_pricelist_items")
+}
+
+// ─── ACCOUNTING ──────────────────────────────────────────────────
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum JournalRefType {
+  INVOICE
+  PAYMENT
+  VENDOR_BILL
+  VENDOR_PAYMENT
+  PAYROLL
+  MANUAL_EXPENSE
+  MANUAL
+}
+
+enum PayrollStatus {
+  DRAFT
+  PAID
+}
+
+enum ManualExpenseCategory {
+  FEE_MARKETING
+  BIAYA_OPERASIONAL
+  BIAYA_ADMINISTRASI
+  BIAYA_LAINNYA
+}
+
+model ChartOfAccount {
+  id          String      @id @default(uuid())
+  code        String      @unique
+  name        String
+  type        AccountType
+  isActive    Boolean     @default(true)
+  description String?     @db.Text
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  debitLines  JournalEntryLine[] @relation("DebitAccount")
+  creditLines JournalEntryLine[] @relation("CreditAccount")
+
+  @@map("chart_of_accounts")
+}
+
+model JournalEntry {
+  id          String         @id @default(uuid())
+  date        DateTime
+  description String         @db.Text
+  refType     JournalRefType
+  refId       String?
+  createdById String?
+  createdAt   DateTime       @default(now())
+
+  createdBy User?              @relation("JournalCreatedBy", fields: [createdById], references: [id])
+  lines     JournalEntryLine[]
+
+  @@map("journal_entries")
+}
+
+model JournalEntryLine {
+  id             String  @id @default(uuid())
+  journalEntryId String
+  debitAccountId String
+  creditAccountId String
+  amount          Decimal @db.Decimal(18, 2)
+  description     String? @db.Text
+
+  journalEntry   JournalEntry   @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  debitAccount   ChartOfAccount @relation("DebitAccount",  fields: [debitAccountId],  references: [id])
+  creditAccount  ChartOfAccount @relation("CreditAccount", fields: [creditAccountId], references: [id])
+
+  @@map("journal_entry_lines")
+}
+
+model Payroll {
+  id           String        @id @default(uuid())
+  employeeName String
+  position     String?
+  amount       Decimal       @db.Decimal(18, 2)
+  payDate      DateTime
+  note         String?       @db.Text
+  status       PayrollStatus @default(DRAFT)
+  period       String
+  createdById  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  createdBy    User?    @relation("PayrollCreatedBy", fields: [createdById], references: [id])
+
+  @@map("payrolls")
+}
+
+model ManualExpense {
+  id          String                @id @default(uuid())
+  date        DateTime
+  description String
+  category    ManualExpenseCategory
+  amount      Decimal               @db.Decimal(18, 2)
+  note        String?               @db.Text
+  createdById String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  createdBy User? @relation("ManualExpenseCreatedBy", fields: [createdById], references: [id])
+
+  @@map("manual_expenses")
 }

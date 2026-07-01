@@ -26,6 +26,9 @@ import { VendorPaymentsModule } from './modules/vendor-payments/vendor-payments.
 import { UsersModule } from './modules/users/users.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { VendorPricelistsModule } from './modules/vendor-pricelists/vendor-pricelists.module';
+import { AccountingModule } from './modules/accounting/accounting.module';
+import { PayrollModule } from './modules/payroll/payroll.module';
+import { ManualExpensesModule } from './modules/manual-expenses/manual-expenses.module';
 
 @Module({
   imports: [
@@ -60,6 +63,9 @@ import { VendorPricelistsModule } from './modules/vendor-pricelists/vendor-price
     UsersModule,
     ReportsModule,
     VendorPricelistsModule,
+    AccountingModule,
+    PayrollModule,
+    ManualExpensesModule,
   ],
   controllers: [],
   providers: [
