@@ -5,11 +5,15 @@ import {
 } from '@nestjs/common';
 import { PurchaseOrderStatus, VendorBillStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AccountingService } from '../accounting/accounting.service';
 import { CreateVendorBillFromPurchaseOrderDto } from './dto/create-vendor-bill-from-purchase-order.dto';
 
 @Injectable()
 export class VendorBillsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accounting: AccountingService,
+  ) {}
 
   async findAll() {
     return this.prisma.vendorBill.findMany({
@@ -137,6 +141,12 @@ export class VendorBillsService {
         },
       },
     });
+
+    // Auto journal: Persediaan (D) vs Hutang Usaha (K)
+    await this.accounting.journalVendorBillCreated(
+      vendorBill.id,
+      Number(vendorBill.grandTotal),
+    );
 
     return {
       message: 'Vendor bill berhasil dibuat dari purchase order',

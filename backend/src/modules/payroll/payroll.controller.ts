@@ -1,0 +1,27 @@
+import { Body, Controller, Delete, Get, Param, Post, Patch } from '@nestjs/common';
+import { PayrollService } from './payroll.service';
+import { CreatePayrollDto } from './dto/create-payroll.dto';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+
+@Controller('payroll')
+export class PayrollController {
+  constructor(private readonly service: PayrollService) {}
+
+  @Get()
+  findAll() { return this.service.findAll(); }
+
+  @Post()
+  create(@Body() dto: CreatePayrollDto, @CurrentUser() user: any) {
+    return this.service.create(dto, user.id);
+  }
+
+  @Patch(':id/pay')
+  markPaid(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.service.markPaid(id, user.id);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.service.remove(id);
+  }
+}

@@ -5,11 +5,15 @@ import {
 } from '@nestjs/common';
 import { InvoiceStatus, SalesOrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AccountingService } from '../accounting/accounting.service';
 import { CreateInvoiceFromSalesOrderDto } from './dto/create-invoice-from-sales-order.dto';
 
 @Injectable()
 export class InvoicesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accounting: AccountingService,
+  ) {}
 
   async findAll() {
     return this.prisma.invoice.findMany({
@@ -137,6 +141,13 @@ export class InvoicesService {
         },
       },
     });
+
+    // Auto journal: Piutang Usaha (D) vs Pendapatan Penjualan (K)
+    await this.accounting.journalInvoiceCreated(
+      invoice.id,
+      Number(invoice.grandTotal),
+      createdById,
+    );
 
     return {
       message: 'Invoice berhasil dibuat dari sales order',
