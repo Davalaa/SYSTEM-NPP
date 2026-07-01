@@ -342,7 +342,7 @@ export function buildInvoicePdf(invoice: InvoiceData): TDocumentDefinitions {
                     style: 'summaryLabel',
                   },
                   {
-                    text: formatRupiah(invoice.tax),
+                    text: `${invoice.tax}%`,
                     style: 'summaryValue',
                     alignment: 'right',
                   },

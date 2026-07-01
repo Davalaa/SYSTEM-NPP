@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import type { Customer, Product, User } from '@/lib/types';
+import SearchableSelect from '@/components/SearchableSelect';
 
 interface LineItem {
   productId: string;
@@ -60,6 +61,21 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
       setUsers(uRes.data.filter((u: User) => u.status === 'ACTIVE'));
     });
   }, []);
+
+  const customerOptions = customers.map((c) => ({
+    value: c.id,
+    label: `${c.code} — ${c.name}`,
+  }));
+
+  const userOptions = users.map((u) => ({
+    value: u.id,
+    label: `${u.name} — ${u.role.name}`,
+  }));
+
+  const productOptions = products.map((p) => ({
+    value: p.id,
+    label: `${p.code} — ${p.name}`,
+  }));
 
   const subtotal = items.reduce((sum, item) => {
     const gross = item.quantity * item.price;
@@ -189,36 +205,24 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Customer*
             </label>
-            <select
+            <SearchableSelect
               value={form.customerId}
-              onChange={(e) => setForm_('customerId', e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
-            >
-              <option value="">-- Pilih Customer --</option>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} — {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setForm_('customerId', val)}
+              placeholder="-- Pilih Customer --"
+              options={customerOptions}
+            />
           </div>
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Sales
             </label>
-            <select
+            <SearchableSelect
               value={form.salesId}
-              onChange={(e) => setForm_('salesId', e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
-            >
-              <option value="">-- Pilih Sales (opsional) --</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name} — {u.role.name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setForm_('salesId', val)}
+              placeholder="-- Pilih Sales (opsional) --"
+              options={userOptions}
+            />
           </div>
 
           <div>
@@ -308,20 +312,14 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
                   return (
                     <tr key={index}>
                       <td className="px-3 py-2">
-                        <select
+                        <SearchableSelect
                           value={item.productId}
-                          onChange={(e) =>
-                            setItem(index, 'productId', e.target.value)
+                          onChange={(val) =>
+                            setItem(index, 'productId', val)
                           }
-                          className="w-full rounded border border-gray-300 px-2 py-1 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
-                        >
-                          <option value="">-- Pilih --</option>
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.code} — {p.name}
-                            </option>
-                          ))}
-                        </select>
+                          placeholder="-- Pilih --"
+                          options={productOptions}
+                        />
                       </td>
 
                       <td className="px-3 py-2">

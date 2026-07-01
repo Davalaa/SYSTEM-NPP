@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PurchaseRequestStatus } from '@prisma/client';
+import { ApprovalAction, PurchaseRequestStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { CreatePurchaseRequestDto } from './dto/create-purchase-request.dto';
@@ -200,13 +200,25 @@ export class PurchaseRequestsService {
     });
   }
 
-  async submitApproval(id: string, requestedById?: string) {
+  async submitApproval(id: string, requestedById: string) {
+    if (!requestedById) {
+      throw new BadRequestException('Diminta Oleh (requestedById) wajib diisi');
+    }
+
     const purchaseRequest = await this.findOne(id);
 
     if (purchaseRequest.status !== PurchaseRequestStatus.DRAFT) {
       throw new BadRequestException(
         'Hanya Purchase Request DRAFT yang bisa diajukan approval',
       );
+    }
+
+    const requester = await this.prisma.user.findUnique({
+      where: { id: requestedById },
+    });
+
+    if (!requester) {
+      throw new BadRequestException('User/requester tidak ditemukan');
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -247,23 +259,50 @@ export class PurchaseRequestsService {
       );
     }
 
-    return this.prisma.purchaseRequest.update({
-      where: { id },
-      data: {
-        status: PurchaseRequestStatus.APPROVED,
-        approvedById,
-        approvedAt: new Date(),
-      },
-      include: {
-        requestedBy: true,
-        approvedBy: true,
-        items: {
-          include: {
-            product: true,
-          },
+    return this.prisma.$transaction(async (tx) => {
+      const updatedPurchaseRequest = await tx.purchaseRequest.update({
+        where: { id },
+        data: {
+          status: PurchaseRequestStatus.APPROVED,
+          approvedById,
+          approvedAt: new Date(),
         },
-        purchaseOrders: true,
-      },
+        include: {
+          requestedBy: true,
+          approvedBy: true,
+          items: {
+            include: {
+              product: true,
+            },
+          },
+          purchaseOrders: true,
+        },
+      });
+
+      // Sinkronkan ke ApprovalRequest terkait, Opsi 1 (soft-fail): kalau
+      // tidak ditemukan, approve PR tetap dilanjutkan. Lihat penjelasan
+      // lengkap di QuotationsService.approve -- treatment-nya sama.
+      const approval = await this.approvalsService.findPendingByReference(
+        'PURCHASE_REQUEST',
+        id,
+        tx,
+      );
+
+      if (approval) {
+        await this.approvalsService.markResolvedByReference(
+          approval.id,
+          ApprovalAction.APPROVE,
+          approvedById,
+          undefined,
+          tx,
+        );
+      } else {
+        console.error(
+          `[PurchaseRequestsService.approve] Tidak ditemukan ApprovalRequest PENDING untuk PR ${id} (${purchaseRequest.requestNo}). PR tetap di-approve, tapi histori approval tidak tercatat.`,
+        );
+      }
+
+      return updatedPurchaseRequest;
     });
   }
 
@@ -276,21 +315,45 @@ export class PurchaseRequestsService {
       );
     }
 
-    return this.prisma.purchaseRequest.update({
-      where: { id },
-      data: {
-        status: PurchaseRequestStatus.REJECTED,
-      },
-      include: {
-        requestedBy: true,
-        approvedBy: true,
-        items: {
-          include: {
-            product: true,
-          },
+    return this.prisma.$transaction(async (tx) => {
+      const updatedPurchaseRequest = await tx.purchaseRequest.update({
+        where: { id },
+        data: {
+          status: PurchaseRequestStatus.REJECTED,
         },
-        purchaseOrders: true,
-      },
+        include: {
+          requestedBy: true,
+          approvedBy: true,
+          items: {
+            include: {
+              product: true,
+            },
+          },
+          purchaseOrders: true,
+        },
+      });
+
+      const approval = await this.approvalsService.findPendingByReference(
+        'PURCHASE_REQUEST',
+        id,
+        tx,
+      );
+
+      if (approval) {
+        await this.approvalsService.markResolvedByReference(
+          approval.id,
+          ApprovalAction.REJECT,
+          undefined,
+          undefined,
+          tx,
+        );
+      } else {
+        console.error(
+          `[PurchaseRequestsService.reject] Tidak ditemukan ApprovalRequest PENDING untuk PR ${id} (${purchaseRequest.requestNo}). PR tetap di-reject, tapi histori approval tidak tercatat.`,
+        );
+      }
+
+      return updatedPurchaseRequest;
     });
   }
 

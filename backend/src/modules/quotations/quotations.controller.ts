@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { IsNotEmpty, IsString } from 'class-validator';
 import { CreateQuotationDto } from './dto/create-quotation.dto';
 import { UpdateQuotationDto } from './dto/update-quotation.dto';
 import { QuotationsService } from './quotations.service';
@@ -12,12 +12,13 @@ import { PdfService } from '../pdf/pdf.service';
 import { buildQuotationPdf } from '../pdf/templates/quotation-template';
 
 class SubmitQuotationApprovalDto {
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: 'user-uuid-here',
+    description: 'User yang meminta (requester). Wajib diisi.',
   })
-  @IsOptional()
+  @IsNotEmpty({ message: 'Diminta Oleh wajib dipilih' })
   @IsString()
-  requestedById?: string;
+  requestedById: string;
 }
 
 @ApiTags('Quotations')

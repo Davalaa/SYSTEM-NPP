@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { QuotationStatus } from '@prisma/client';
+import { ApprovalAction, QuotationStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { CreateQuotationDto } from './dto/create-quotation.dto';
@@ -270,13 +270,25 @@ export class QuotationsService {
     });
   }
 
-  async submitApproval(id: string, requestedById?: string) {
+  async submitApproval(id: string, requestedById: string) {
+    if (!requestedById) {
+      throw new BadRequestException('Diminta Oleh (requestedById) wajib diisi');
+    }
+
     const quotation = await this.findOne(id);
 
     if (quotation.status !== QuotationStatus.DRAFT) {
       throw new BadRequestException(
         'Hanya quotation DRAFT yang bisa diajukan approval',
       );
+    }
+
+    const requester = await this.prisma.user.findUnique({
+      where: { id: requestedById },
+    });
+
+    if (!requester) {
+      throw new BadRequestException('User/requester tidak ditemukan');
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -307,24 +319,56 @@ export class QuotationsService {
       );
     }
 
-    return this.prisma.quotation.update({
-      where: { id },
-      data: {
-        status: QuotationStatus.APPROVED,
-        approvedById,
-        approvedAt: new Date(),
-      },
-      include: {
-        customer: true,
-        sales: true,
-        createdBy: true,
-        approvedBy: true,
-        items: {
-          include: {
-            product: true,
+    return this.prisma.$transaction(async (tx) => {
+      const updatedQuotation = await tx.quotation.update({
+        where: { id },
+        data: {
+          status: QuotationStatus.APPROVED,
+          approvedById,
+          approvedAt: new Date(),
+        },
+        include: {
+          customer: true,
+          sales: true,
+          createdBy: true,
+          approvedBy: true,
+          items: {
+            include: {
+              product: true,
+            },
           },
         },
-      },
+      });
+
+      // Sinkronkan ke ApprovalRequest terkait. Opsi 1 (soft-fail): kalau
+      // tidak ditemukan approval PENDING yang cocok (misal data lama,
+      // atau quotation di-approve tanpa pernah lewat submitApproval),
+      // approve quotation TETAP DILANJUTKAN -- status Quotation adalah
+      // source of truth utama, ApprovalRequest cuma jejak pendukung.
+      // console.error dipakai (bukan warn) supaya lebih kelihatan kalau
+      // ada log monitoring, karena ini sinyal ada data yang tidak
+      // konsisten dan idealnya diinvestigasi.
+      const approval = await this.approvalsService.findPendingByReference(
+        'QUOTATION',
+        id,
+        tx,
+      );
+
+      if (approval) {
+        await this.approvalsService.markResolvedByReference(
+          approval.id,
+          ApprovalAction.APPROVE,
+          approvedById,
+          undefined,
+          tx,
+        );
+      } else {
+        console.error(
+          `[QuotationsService.approve] Tidak ditemukan ApprovalRequest PENDING untuk quotation ${id} (${quotation.quotationNo}). Quotation tetap di-approve, tapi histori approval tidak tercatat.`,
+        );
+      }
+
+      return updatedQuotation;
     });
   }
 
@@ -337,22 +381,46 @@ export class QuotationsService {
       );
     }
 
-    return this.prisma.quotation.update({
-      where: { id },
-      data: {
-        status: QuotationStatus.REJECTED,
-      },
-      include: {
-        customer: true,
-        sales: true,
-        createdBy: true,
-        approvedBy: true,
-        items: {
-          include: {
-            product: true,
+    return this.prisma.$transaction(async (tx) => {
+      const updatedQuotation = await tx.quotation.update({
+        where: { id },
+        data: {
+          status: QuotationStatus.REJECTED,
+        },
+        include: {
+          customer: true,
+          sales: true,
+          createdBy: true,
+          approvedBy: true,
+          items: {
+            include: {
+              product: true,
+            },
           },
         },
-      },
+      });
+
+      const approval = await this.approvalsService.findPendingByReference(
+        'QUOTATION',
+        id,
+        tx,
+      );
+
+      if (approval) {
+        await this.approvalsService.markResolvedByReference(
+          approval.id,
+          ApprovalAction.REJECT,
+          undefined,
+          undefined,
+          tx,
+        );
+      } else {
+        console.error(
+          `[QuotationsService.reject] Tidak ditemukan ApprovalRequest PENDING untuk quotation ${id} (${quotation.quotationNo}). Quotation tetap di-reject, tapi histori approval tidak tercatat.`,
+        );
+      }
+
+      return updatedQuotation;
     });
   }
 }

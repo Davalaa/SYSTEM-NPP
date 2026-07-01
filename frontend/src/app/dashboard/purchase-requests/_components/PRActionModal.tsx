@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import api from '@/lib/api';
-import type { PurchaseRequest, PRStatus } from '@/lib/types';
+import type { PurchaseRequest, PRStatus, User } from '@/lib/types';
+import SearchableSelect from '@/components/SearchableSelect';
 
 interface Props {
   pr: PurchaseRequest;
@@ -34,6 +35,24 @@ export default function PRActionModal({ pr, onDone, onCancel }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const [users, setUsers] = useState<User[]>([]);
+  const [requestedById, setRequestedById] = useState('');
+
+  const needsRequester = actions.some((a) => a.value === 'submit');
+
+  useEffect(() => {
+    if (!needsRequester) return;
+
+    api.get('/users').then((res) => {
+      setUsers(res.data.filter((u: User) => u.status === 'ACTIVE'));
+    });
+  }, [needsRequester]);
+
+  const userOptions = users.map((u) => ({
+    value: u.id,
+    label: `${u.name} — ${u.role.name}`,
+  }));
+
   if (actions.length === 0) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -52,10 +71,17 @@ export default function PRActionModal({ pr, onDone, onCancel }: Props) {
   const handleSubmit = async () => {
     const action = actions.find((a) => a.value === selected);
     if (!action) return;
+
+    if (action.value === 'submit' && !requestedById) {
+      setError('Diminta Oleh wajib dipilih');
+      return;
+    }
+
     setLoading(true);
     setError('');
     try {
-      await api.post(`/purchase-requests/${pr.id}/${action.endpoint}`, {});
+      const body = action.value === 'submit' ? { requestedById } : {};
+      await api.post(`/purchase-requests/${pr.id}/${action.endpoint}`, body);
       onDone();
     } catch (err: any) {
       setError(err.response?.data?.message ?? 'Terjadi kesalahan');
@@ -97,6 +123,20 @@ export default function PRActionModal({ pr, onDone, onCancel }: Props) {
             </label>
           ))}
         </div>
+
+        {selected === 'submit' && (
+          <div className="mt-4">
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Diminta Oleh*
+            </label>
+            <SearchableSelect
+              value={requestedById}
+              onChange={setRequestedById}
+              placeholder="-- Pilih User --"
+              options={userOptions}
+            />
+          </div>
+        )}
 
         <div className="mt-6 flex justify-end gap-3">
           <button onClick={onCancel} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">

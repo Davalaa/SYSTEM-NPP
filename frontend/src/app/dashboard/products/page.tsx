@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useCallback } from 'react';
-import Header from '@/components/Header';
-import ProductForm from './_components/ProductForm';
-import ProductTable from './_components/ProductTable';
-import api from '@/lib/api';
-import type { Product } from '@/lib/types';
+import { useEffect, useState, useCallback } from "react";
+import Header from "@/components/Header";
+import ProductForm from "./_components/ProductForm";
+import ProductTable from "./_components/ProductTable";
+import api from "@/lib/api";
+import type { Product } from "@/lib/types";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -14,17 +14,24 @@ export default function ProductsPage() {
   const [editTarget, setEditTarget] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
+  const [deleteError, setDeleteError] = useState("");
+  const [search, setSearch] = useState("");
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
+
     try {
-      const res = await api.get('/products');
+      const res = await api.get("/products", {
+        params: {
+          search,
+        },
+      });
+
       setProducts(res.data);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [search]);
 
   useEffect(() => {
     fetchProducts();
@@ -34,7 +41,7 @@ export default function ProductsPage() {
     if (editTarget) {
       await api.put(`/products/${editTarget.id}`, data);
     } else {
-      await api.post('/products', data);
+      await api.post("/products", data);
     }
 
     setShowForm(false);
@@ -50,7 +57,7 @@ export default function ProductsPage() {
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
 
-    setDeleteError('');
+    setDeleteError("");
     setDeleteLoading(true);
 
     try {
@@ -58,7 +65,7 @@ export default function ProductsPage() {
       setDeleteTarget(null);
       fetchProducts();
     } catch (err: any) {
-      setDeleteError(err.response?.data?.message ?? 'Gagal menghapus produk');
+      setDeleteError(err.response?.data?.message ?? "Gagal menghapus produk");
     } finally {
       setDeleteLoading(false);
     }
@@ -69,12 +76,27 @@ export default function ProductsPage() {
       <Header title="Master Produk" />
 
       <div className="p-6">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <input
+              type="text"
+              placeholder="Cari produk..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-80 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-blue-500 focus:outline-none"
+            />
+
+            <p className="text-sm text-gray-500">
+              Total:{" "}
+              <span className="font-medium text-gray-800">
+                {products.length}
+              </span>{" "}
+              produk
+            </p>
+          </div>
           <p className="text-sm text-gray-500">
-            Total:{' '}
-            <span className="font-medium text-gray-800">
-              {products.length}
-            </span>{' '}
+            Total:{" "}
+            <span className="font-medium text-gray-800">{products.length}</span>{" "}
             produk
           </p>
 
@@ -121,9 +143,9 @@ export default function ProductsPage() {
             </h3>
 
             <p className="mt-2 text-sm text-gray-600">
-              Yakin ingin menghapus{' '}
-              <span className="font-medium">{deleteTarget.name}</span>?
-              Tindakan ini tidak dapat dibatalkan.
+              Yakin ingin menghapus{" "}
+              <span className="font-medium">{deleteTarget.name}</span>? Tindakan
+              ini tidak dapat dibatalkan.
             </p>
 
             {deleteError && (
@@ -136,7 +158,7 @@ export default function ProductsPage() {
               <button
                 onClick={() => {
                   setDeleteTarget(null);
-                  setDeleteError('');
+                  setDeleteError("");
                 }}
                 className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
               >
@@ -148,7 +170,7 @@ export default function ProductsPage() {
                 disabled={deleteLoading}
                 className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
               >
-                {deleteLoading ? 'Menghapus...' : 'Hapus'}
+                {deleteLoading ? "Menghapus..." : "Hapus"}
               </button>
             </div>
           </div>

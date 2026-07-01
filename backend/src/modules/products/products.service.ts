@@ -12,11 +12,36 @@ import { UpdateProductDto } from './dto/update-product.dto';
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(search?: string) {
     return this.prisma.product.findMany({
+      where: search
+        ? {
+            OR: [
+              {
+                code: {
+                  contains: search,
+                },
+              },
+              {
+                name: {
+                  contains: search,
+                },
+              },
+              {
+                category: {
+                  name: {
+                    contains: search,
+                  },
+                },
+              },
+            ],
+          }
+        : undefined,
+
       orderBy: {
         createdAt: 'desc',
       },
+
       include: {
         category: true,
       },

@@ -101,7 +101,7 @@ export default function ApAgingPage() {
                   data.byVendor.map((v) => (
                     <tr key={v.vendorId} className="hover:bg-gray-50">
                       <td className="px-4 py-3 font-medium text-gray-900">{v.vendorName}</td>
-                      <td className="px-4 py-3 text-right"><BucketCell value={v.current} /></td>
+                      <td className="px-4 py-3 text-right text-gray-900"><BucketCell value={v.current} /></td>
                       <td className="px-4 py-3 text-right text-yellow-700"><BucketCell value={v.days1to30} /></td>
                       <td className="px-4 py-3 text-right text-orange-700"><BucketCell value={v.days31to60} /></td>
                       <td className="px-4 py-3 text-right text-red-600"><BucketCell value={v.days61to90} /></td>

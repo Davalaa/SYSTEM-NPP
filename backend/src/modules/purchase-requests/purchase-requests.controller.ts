@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { IsNotEmpty, IsString } from 'class-validator';
 import { CreatePurchaseRequestDto } from './dto/create-purchase-request.dto';
 import { UpdatePurchaseRequestDto } from './dto/update-purchase-request.dto';
 import { PurchaseRequestsService } from './purchase-requests.service';
@@ -8,12 +8,13 @@ import type { AuthUser } from '../auth/decorators/current-user.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 class SubmitPurchaseRequestApprovalDto {
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: 'user-uuid-here',
+    description: 'User yang meminta (requester). Wajib diisi.',
   })
-  @IsOptional()
+  @IsNotEmpty({ message: 'Diminta Oleh wajib dipilih' })
   @IsString()
-  requestedById?: string;
+  requestedById: string;
 }
 
 @ApiTags('Purchase Requests')

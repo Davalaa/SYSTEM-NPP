@@ -125,6 +125,7 @@ model User {
   createdVendorBills     VendorBill[]      @relation("VendorBillCreatedBy")
   createdVendorPayments  VendorPayment[]   @relation("VendorPaymentCreatedBy")
   createdStockMovements  StockMovement[]   @relation("StockMovementCreatedBy")
+  uploadedPricelists     VendorPricelist[] @relation("PricelistUploadedBy")
 
   @@map("users")
 }
@@ -163,9 +164,10 @@ model Vendor {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  purchaseOrders PurchaseOrder[]
-  vendorBills    VendorBill[]
-  vendorPayments VendorPayment[]
+  purchaseOrders   PurchaseOrder[]
+  vendorBills      VendorBill[]
+  vendorPayments   VendorPayment[]
+  vendorPricelists VendorPricelist[]
 
   @@map("vendors")
 }
@@ -534,4 +536,39 @@ model VendorPayment {
   createdBy   User?      @relation("VendorPaymentCreatedBy", fields: [createdById], references: [id])
 
   @@map("vendor_payments")
+}
+
+model VendorPricelist {
+  id          String   @id @default(uuid())
+  vendorId    String
+  fileName    String
+  filePath    String
+  fileType    String
+  note        String?  @db.Text
+  uploadedAt  DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  uploadedById String?
+
+  vendor      Vendor                @relation(fields: [vendorId], references: [id])
+  uploadedBy  User?                 @relation("PricelistUploadedBy", fields: [uploadedById], references: [id])
+  items       VendorPricelistItem[]
+
+  @@map("vendor_pricelists")
+}
+
+model VendorPricelistItem {
+  id          String   @id @default(uuid())
+  pricelistId String
+  productName String
+  komposisi   String?  @db.Text
+  kemasan     String?
+  sediaan     String?
+  hargaAwal   Decimal? @db.Decimal(18, 2)
+  hna         Decimal? @db.Decimal(18, 2)
+  hnaPpn      Decimal? @db.Decimal(18, 2)
+  het         Decimal? @db.Decimal(18, 2)
+
+  pricelist VendorPricelist @relation(fields: [pricelistId], references: [id], onDelete: Cascade)
+
+  @@map("vendor_pricelist_items")
 }

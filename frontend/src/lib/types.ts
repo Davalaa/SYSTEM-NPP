@@ -91,24 +91,6 @@ export interface User {
 
 export type QuotationStatus =
   | 'DRAFT'
-  | 'SENT'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'EXPIRED'
-  | 'CONVERTED';
-
-export interface QuotationItem {
-  id: string;
-  productId: string;
-  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
-  quantity: number;
-  unitPrice: number;
-  discount: number;
-  subtotal: number;
-  notes: string | null;
-}
-export type QuotationStatus =
-  | 'DRAFT'
   | 'WAITING_APPROVAL'
   | 'APPROVED'
   | 'REJECTED'
@@ -316,6 +298,50 @@ export interface VendorPayment {
   note: string | null;
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
+}
+
+export interface VendorPricelistItem {
+  id: string;
+  productName: string;
+  komposisi: string | null;
+  kemasan: string | null;
+  sediaan: string | null;
+  hargaAwal: number | null;
+  hna: number | null;
+  hnaPpn: number | null;
+  het: number | null;
+}
+
+export interface VendorPricelist {
+  id: string;
+  vendorId: string;
+  vendor: Pick<Vendor, 'id' | 'code' | 'name'>;
+  fileName: string;
+  filePath: string;
+  fileType: string;
+  note: string | null;
+  uploadedAt: string;
+  uploadedBy: Pick<User, 'id' | 'name'> | null;
+  items: VendorPricelistItem[];
+  _count?: { items: number };
+}
+
+export interface PriceCompareItem {
+  productName: string;
+  komposisi: string | null;
+  kemasan: string | null;
+  sediaan: string | null;
+  vendors: {
+    vendorId: string;
+    vendorCode: string;
+    vendorName: string;
+    hargaAwal: number | null;
+    hna: number | null;
+    hnaPpn: number | null;
+    het: number | null;
+    pricelistId: string;
+    uploadedAt: string;
+  }[];
 }
 
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';

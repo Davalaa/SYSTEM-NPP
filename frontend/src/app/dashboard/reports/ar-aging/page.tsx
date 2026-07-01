@@ -101,7 +101,7 @@ export default function ArAgingPage() {
                   data.byCustomer.map((c) => (
                     <tr key={c.customerId} className="hover:bg-gray-50">
                       <td className="px-4 py-3 font-medium text-gray-900">{c.customerName}</td>
-                      <td className="px-4 py-3 text-right"><BucketCell value={c.current} /></td>
+                      <td className="px-4 py-3 text-right text-gray-900"><BucketCell value={c.current} /></td>
                       <td className="px-4 py-3 text-right text-yellow-700"><BucketCell value={c.days1to30} /></td>
                       <td className="px-4 py-3 text-right text-orange-700"><BucketCell value={c.days31to60} /></td>
                       <td className="px-4 py-3 text-right text-red-600"><BucketCell value={c.days61to90} /></td>

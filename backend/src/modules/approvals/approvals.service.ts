@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ApprovalAction, ApprovalStatus } from '@prisma/client';
+import { ApprovalAction, ApprovalStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -165,6 +165,74 @@ export class ApprovalsService {
       });
 
       return updatedApproval;
+    });
+  }
+
+  /**
+   * Cari ApprovalRequest PENDING terkait sebuah module + referenceId.
+   * Dipakai oleh QuotationsService/PurchaseRequestsService saat user approve
+   * atau reject langsung dari modul asalnya (bukan dari halaman Approvals).
+   *
+   * Pakai findFirst + orderBy createdAt desc, BUKAN findUnique, karena
+   * kombinasi (module, referenceId) tidak punya constraint @@unique di
+   * schema -- secara teori bisa ada lebih dari satu row (misal kasus
+   * re-submit setelah reject di masa depan). Yang diambil selalu yang
+   * PENDING paling baru.
+   *
+   * Parameter `tx` opsional: kalau dipanggil dari dalam $transaction milik
+   * service lain, pass tx itu supaya operasinya ikut dalam transaksi yang
+   * sama. Kalau tidak dipass, pakai this.prisma biasa.
+   */
+  async findPendingByReference(
+    module: string,
+    referenceId: string,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const client = tx ?? this.prisma;
+
+    return client.approvalRequest.findFirst({
+      where: {
+        module,
+        referenceId: this.toStringId(referenceId),
+        status: ApprovalStatus.PENDING,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+
+  /**
+   * Tandai sebuah ApprovalRequest sebagai APPROVED/REJECTED + catat log,
+   * dijalankan di dalam transaksi milik caller (lihat findPendingByReference).
+   * Tidak melakukan validasi status PENDING ulang -- itu tanggung jawab
+   * caller, karena caller juga yang menentukan strategi kalau approval
+   * tidak ditemukan (lihat QuotationsService.approve sebagai contoh).
+   */
+  async markResolvedByReference(
+    approvalId: string,
+    action: ApprovalAction,
+    approverId: string | undefined,
+    note: string | undefined,
+    tx: Prisma.TransactionClient,
+  ) {
+    const status =
+      action === ApprovalAction.APPROVE
+        ? ApprovalStatus.APPROVED
+        : ApprovalStatus.REJECTED;
+
+    await tx.approvalRequest.update({
+      where: { id: approvalId },
+      data: { status },
+    });
+
+    await tx.approvalLog.create({
+      data: {
+        approvalRequestId: approvalId,
+        approverId: this.toOptionalStringId(approverId),
+        action,
+        note: note ?? null,
+      },
     });
   }
 }
