@@ -1,4 +1,12 @@
-import { Body, Controller, Delete, Get, Param, Post, Patch } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Patch,
+} from '@nestjs/common';
 import { PayrollService } from './payroll.service';
 import { CreatePayrollDto } from './dto/create-payroll.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -8,7 +16,9 @@ export class PayrollController {
   constructor(private readonly service: PayrollService) {}
 
   @Get()
-  findAll() { return this.service.findAll(); }
+  findAll() {
+    return this.service.findAll();
+  }
 
   @Post()
   create(@Body() dto: CreatePayrollDto, @CurrentUser() user: any) {

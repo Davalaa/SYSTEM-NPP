@@ -25,7 +25,8 @@ class SubmitQuotationApprovalDto {
 @ApiBearerAuth()
 @Controller('quotations')
 export class QuotationsController {
-  constructor(private readonly quotationsService: QuotationsService,
+  constructor(
+    private readonly quotationsService: QuotationsService,
     private readonly pdfService: PdfService,
   ) {}
 
@@ -68,17 +69,17 @@ export class QuotationsController {
   }
 
   @Get(':id/pdf')
-async downloadPdf(@Param('id') id: string, @Res() res: Response) {
-  const quotation = await this.quotationsService.findOne(id);
-  const docDefinition = buildQuotationPdf(quotation as any);
-  const pdfBuffer = await this.pdfService.generate(docDefinition);
+  async downloadPdf(@Param('id') id: string, @Res() res: Response) {
+    const quotation = await this.quotationsService.findOne(id);
+    const docDefinition = buildQuotationPdf(quotation as any);
+    const pdfBuffer = await this.pdfService.generate(docDefinition);
 
-  res.set({
-    'Content-Type': 'application/pdf',
-    'Content-Disposition': `attachment; filename="${quotation.quotationNo}.pdf"`,
-    'Content-Length': pdfBuffer.length,
-  });
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${quotation.quotationNo}.pdf"`,
+      'Content-Length': pdfBuffer.length,
+    });
 
-  res.end(pdfBuffer);
-}
+    res.end(pdfBuffer);
+  }
 }

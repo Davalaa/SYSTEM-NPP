@@ -20,11 +20,11 @@ export class ManualExpensesService {
   async create(dto: CreateManualExpenseDto, createdById: string) {
     const expense = await this.prisma.manualExpense.create({
       data: {
-        date:        new Date(dto.date),
+        date: new Date(dto.date),
         description: dto.description,
-        category:    dto.category,
-        amount:      dto.amount,
-        note:        dto.note,
+        category: dto.category,
+        amount: dto.amount,
+        note: dto.note,
         createdById,
       },
     });
@@ -38,7 +38,10 @@ export class ManualExpensesService {
       createdById,
     );
 
-    return { message: 'Pengeluaran berhasil dicatat dan jurnal otomatis dibuat', expense };
+    return {
+      message: 'Pengeluaran berhasil dicatat dan jurnal otomatis dibuat',
+      expense,
+    };
   }
 
   async remove(id: string) {

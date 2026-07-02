@@ -17,6 +17,13 @@ export class CreateQuotationItemDto {
   @IsString()
   productId: string;
 
+  @ApiPropertyOptional({
+    example: 'Pcs',
+  })
+  @IsOptional()
+  @IsString()
+  unit?: string;
+
   @ApiProperty({
     example: 2,
   })
@@ -38,6 +45,14 @@ export class CreateQuotationItemDto {
   @IsNumber()
   @Min(0)
   discount?: number;
+
+  @ApiPropertyOptional({
+    example: 0,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  taxRate?: number;
 }
 
 export class CreateQuotationDto {

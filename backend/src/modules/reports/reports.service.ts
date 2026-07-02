@@ -44,9 +44,16 @@ function getAgingBucket(dueDate: Date | null, amount: number): AgingBucket {
   return bucket;
 }
 
+interface DateRange {
+  from?: Date;
+  to?: Date;
+}
+
 @Injectable()
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  // ─── AR Aging ─────────────────────────────────────────────────────
 
   async getArAging() {
     const invoices = await this.prisma.invoice.findMany({
@@ -91,31 +98,40 @@ export class ReportsService {
         daysOver90: acc.daysOver90 + row.daysOver90,
         total: acc.total + row.amount,
       }),
-      { current: 0, days1to30: 0, days31to60: 0, days61to90: 0, daysOver90: 0, total: 0 },
+      {
+        current: 0,
+        days1to30: 0,
+        days31to60: 0,
+        days61to90: 0,
+        daysOver90: 0,
+        total: 0,
+      },
     );
 
-    // Kelompokkan per customer untuk ringkasan
-    const byCustomer = rows.reduce((acc, row) => {
-      if (!acc[row.customerId]) {
-        acc[row.customerId] = {
-          customerId: row.customerId,
-          customerName: row.customerName,
-          current: 0,
-          days1to30: 0,
-          days31to60: 0,
-          days61to90: 0,
-          daysOver90: 0,
-          total: 0,
-        };
-      }
-      acc[row.customerId].current += row.current;
-      acc[row.customerId].days1to30 += row.days1to30;
-      acc[row.customerId].days31to60 += row.days31to60;
-      acc[row.customerId].days61to90 += row.days61to90;
-      acc[row.customerId].daysOver90 += row.daysOver90;
-      acc[row.customerId].total += row.amount;
-      return acc;
-    }, {} as Record<string, any>);
+    const byCustomer = rows.reduce(
+      (acc, row) => {
+        if (!acc[row.customerId]) {
+          acc[row.customerId] = {
+            customerId: row.customerId,
+            customerName: row.customerName,
+            current: 0,
+            days1to30: 0,
+            days31to60: 0,
+            days61to90: 0,
+            daysOver90: 0,
+            total: 0,
+          };
+        }
+        acc[row.customerId].current += row.current;
+        acc[row.customerId].days1to30 += row.days1to30;
+        acc[row.customerId].days31to60 += row.days31to60;
+        acc[row.customerId].days61to90 += row.days61to90;
+        acc[row.customerId].daysOver90 += row.daysOver90;
+        acc[row.customerId].total += row.amount;
+        return acc;
+      },
+      {} as Record<string, any>,
+    );
 
     return {
       summary,
@@ -123,6 +139,8 @@ export class ReportsService {
       details: rows,
     };
   }
+
+  // ─── AP Aging ─────────────────────────────────────────────────────
 
   async getApAging() {
     const bills = await this.prisma.vendorBill.findMany({
@@ -167,35 +185,231 @@ export class ReportsService {
         daysOver90: acc.daysOver90 + row.daysOver90,
         total: acc.total + row.amount,
       }),
-      { current: 0, days1to30: 0, days31to60: 0, days61to90: 0, daysOver90: 0, total: 0 },
+      {
+        current: 0,
+        days1to30: 0,
+        days31to60: 0,
+        days61to90: 0,
+        daysOver90: 0,
+        total: 0,
+      },
     );
 
-    const byVendor = rows.reduce((acc, row) => {
-      if (!acc[row.vendorId]) {
-        acc[row.vendorId] = {
-          vendorId: row.vendorId,
-          vendorName: row.vendorName,
-          current: 0,
-          days1to30: 0,
-          days31to60: 0,
-          days61to90: 0,
-          daysOver90: 0,
-          total: 0,
-        };
-      }
-      acc[row.vendorId].current += row.current;
-      acc[row.vendorId].days1to30 += row.days1to30;
-      acc[row.vendorId].days31to60 += row.days31to60;
-      acc[row.vendorId].days61to90 += row.days61to90;
-      acc[row.vendorId].daysOver90 += row.daysOver90;
-      acc[row.vendorId].total += row.amount;
-      return acc;
-    }, {} as Record<string, any>);
+    const byVendor = rows.reduce(
+      (acc, row) => {
+        if (!acc[row.vendorId]) {
+          acc[row.vendorId] = {
+            vendorId: row.vendorId,
+            vendorName: row.vendorName,
+            current: 0,
+            days1to30: 0,
+            days31to60: 0,
+            days61to60: 0,
+            daysOver90: 0,
+            total: 0,
+          };
+        }
+        acc[row.vendorId].current += row.current;
+        acc[row.vendorId].days1to30 += row.days1to30;
+        acc[row.vendorId].days31to60 += row.days31to60;
+        acc[row.vendorId].days61to90 += row.days61to90;
+        acc[row.vendorId].daysOver90 += row.daysOver90;
+        acc[row.vendorId].total += row.amount;
+        return acc;
+      },
+      {} as Record<string, any>,
+    );
 
     return {
       summary,
       byVendor: Object.values(byVendor),
       details: rows,
+    };
+  }
+
+  // ─── Laporan Pengeluaran ───────────────────────────────────────────
+
+  async getExpenseReport(range: DateRange) {
+    const dateFilter =
+      range.from || range.to
+        ? {
+            createdAt: {
+              ...(range.from ? { gte: range.from } : {}),
+              ...(range.to ? { lte: range.to } : {}),
+            },
+          }
+        : {};
+
+    const payDateFilter =
+      range.from || range.to
+        ? {
+            payDate: {
+              ...(range.from ? { gte: range.from } : {}),
+              ...(range.to ? { lte: range.to } : {}),
+            },
+            status: 'PAID' as const,
+          }
+        : { status: 'PAID' as const };
+
+    const [vendorPayments, payrolls, manualExpenses] = await Promise.all([
+      this.prisma.vendorPayment.findMany({
+        where: dateFilter,
+        include: {
+          vendor: { select: { id: true, name: true } },
+          vendorBill: { select: { id: true, vendorBillNo: true } },
+          createdBy: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.payroll.findMany({
+        where: payDateFilter,
+        include: {
+          createdBy: { select: { id: true, name: true } },
+        },
+        orderBy: { payDate: 'desc' },
+      }),
+      this.prisma.manualExpense.findMany({
+        where: dateFilter,
+        include: {
+          createdBy: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    const vendorPayTotal = vendorPayments.reduce(
+      (s, v) => s + Number(v.amount),
+      0,
+    );
+    const payrollTotal = payrolls.reduce((s, p) => s + Number(p.amount), 0);
+    const manualTotal = manualExpenses.reduce(
+      (s, m) => s + Number(m.amount),
+      0,
+    );
+    const grandTotal = vendorPayTotal + payrollTotal + manualTotal;
+
+    const categories = [
+      {
+        key: 'vendor_payment',
+        label: 'Pembayaran Vendor (Vendor Bills)',
+        icon: '🏭',
+        total: vendorPayTotal,
+        count: vendorPayments.length,
+        items: vendorPayments.map((v) => ({
+          id: v.id,
+          refNo: v.vendorPaymentNo,
+          description: `${v.vendor?.name ?? '-'} — ${v.vendorBill?.vendorBillNo ?? '-'}`,
+          amount: Number(v.amount),
+          date: v.createdAt,
+          method: v.method,
+          createdBy: v.createdBy?.name ?? '-',
+        })),
+      },
+      {
+        key: 'payroll',
+        label: 'Payroll / Gaji Karyawan',
+        icon: '💼',
+        total: payrollTotal,
+        count: payrolls.length,
+        items: payrolls.map((p) => ({
+          id: p.id,
+          refNo: `PAYROLL-${p.id.slice(0, 8).toUpperCase()}`,
+          description: `${p.employeeName}${p.position ? ' — ' + p.position : ''} (${p.period})`,
+          amount: Number(p.amount),
+          date: p.payDate,
+          method: null,
+          createdBy: p.createdBy?.name ?? '-',
+        })),
+      },
+      {
+        key: 'manual_expense',
+        label: 'Pengeluaran Manual',
+        icon: '🧾',
+        total: manualTotal,
+        count: manualExpenses.length,
+        items: manualExpenses.map((m) => ({
+          id: m.id,
+          refNo: `ME-${m.id.slice(0, 8).toUpperCase()}`,
+          description: `[${m.category}] ${m.description ?? '-'}`,
+          amount: Number(m.amount),
+          date: m.createdAt,
+          method: null,
+          createdBy: m.createdBy?.name ?? '-',
+        })),
+      },
+    ];
+
+    return {
+      grandTotal,
+      totalTransactions:
+        vendorPayments.length + payrolls.length + manualExpenses.length,
+      categories,
+      range: { from: range.from ?? null, to: range.to ?? null },
+    };
+  }
+
+  // ─── Laporan Pemasukan ─────────────────────────────────────────────
+
+  async getIncomeReport(range: DateRange) {
+    const dateFilter =
+      range.from || range.to
+        ? {
+            createdAt: {
+              ...(range.from ? { gte: range.from } : {}),
+              ...(range.to ? { lte: range.to } : {}),
+            },
+          }
+        : {};
+
+    const payments = await this.prisma.payment.findMany({
+      where: dateFilter,
+      include: {
+        customer: { select: { id: true, name: true } },
+        invoice: {
+          select: {
+            id: true,
+            invoiceNo: true,
+            salesOrder: { select: { salesOrderNo: true } },
+          },
+        },
+        createdBy: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const grandTotal = payments.reduce((s, p) => s + Number(p.amount), 0);
+
+    const byCustomerMap: Record<string, any> = {};
+    for (const p of payments) {
+      const customerId = p.customerId;
+      if (!byCustomerMap[customerId]) {
+        byCustomerMap[customerId] = {
+          customerId,
+          customerName: p.customer?.name ?? '-',
+          total: 0,
+          count: 0,
+          items: [],
+        };
+      }
+      byCustomerMap[customerId].total += Number(p.amount);
+      byCustomerMap[customerId].count += 1;
+      byCustomerMap[customerId].items.push({
+        id: p.id,
+        refNo: p.paymentNo,
+        invoiceNo: p.invoice?.invoiceNo ?? '-',
+        salesOrderNo: p.invoice?.salesOrder?.salesOrderNo ?? '-',
+        amount: Number(p.amount),
+        date: p.createdAt,
+        method: p.method,
+        createdBy: p.createdBy?.name ?? '-',
+      });
+    }
+
+    return {
+      grandTotal,
+      totalTransactions: payments.length,
+      byCustomer: Object.values(byCustomerMap),
+      range: { from: range.from ?? null, to: range.to ?? null },
     };
   }
 }

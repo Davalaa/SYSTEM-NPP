@@ -13,9 +13,10 @@ import { buildInvoicePdf } from '../pdf/templates/invoice-template';
 @ApiBearerAuth()
 @Controller('invoices')
 export class InvoicesController {
-  constructor(private readonly invoicesService: InvoicesService, 
-  private readonly pdfService: PdfService,
-) {}
+  constructor(
+    private readonly invoicesService: InvoicesService,
+    private readonly pdfService: PdfService,
+  ) {}
 
   @Get()
   findAll() {
@@ -33,7 +34,11 @@ export class InvoicesController {
     @Body() dto: CreateInvoiceFromSalesOrderDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.invoicesService.createFromSalesOrder(salesOrderId, dto, user.id);
+    return this.invoicesService.createFromSalesOrder(
+      salesOrderId,
+      dto,
+      user.id,
+    );
   }
 
   @Post(':id/mark-paid')
@@ -47,17 +52,17 @@ export class InvoicesController {
   }
 
   @Get(':id/pdf')
-async downloadPdf(@Param('id') id: string, @Res() res: Response) {
-  const invoice = await this.invoicesService.findOne(id);
-  const docDefinition = buildInvoicePdf(invoice as any);
-  const pdfBuffer = await this.pdfService.generate(docDefinition);
+  async downloadPdf(@Param('id') id: string, @Res() res: Response) {
+    const invoice = await this.invoicesService.findOne(id);
+    const docDefinition = buildInvoicePdf(invoice as any);
+    const pdfBuffer = await this.pdfService.generate(docDefinition);
 
-  res.set({
-    'Content-Type': 'application/pdf',
-    'Content-Disposition': `attachment; filename="${invoice.invoiceNo}.pdf"`,
-    'Content-Length': pdfBuffer.length,
-  });
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${invoice.invoiceNo}.pdf"`,
+      'Content-Length': pdfBuffer.length,
+    });
 
-  res.end(pdfBuffer);
-}
+    res.end(pdfBuffer);
+  }
 }

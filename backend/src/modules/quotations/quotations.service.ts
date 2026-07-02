@@ -22,20 +22,29 @@ export class QuotationsService {
 
   private calculateTotals(items: any[], discount = 0, tax = 0) {
     const calculatedItems = items.map((item) => {
-      const itemDiscount = item.discount || 0;
-      const total = item.quantity * item.price - itemDiscount;
+      const itemDiscountPct = item.discount || 0;
+      const lineTotal =
+        item.quantity * item.price * (1 - itemDiscountPct / 100);
+      const itemTaxRate = item.taxRate || 0;
+      const itemTaxAmount = lineTotal * (itemTaxRate / 100);
 
       return {
         ...item,
-        discount: itemDiscount,
-        total,
+        discount: itemDiscountPct,
+        taxRate: itemTaxRate,
+        taxAmount: itemTaxAmount,
+        total: lineTotal,
       };
     });
 
     const subtotal = calculatedItems.reduce((sum, item) => sum + item.total, 0);
+    const totalItemTax = calculatedItems.reduce(
+      (sum, item) => sum + item.taxAmount,
+      0,
+    );
     const afterDiscount = subtotal - discount;
-    const taxAmount = afterDiscount * (tax / 100);
-    const grandTotal = afterDiscount + taxAmount;
+    const globalTaxAmount = afterDiscount * (tax / 100);
+    const grandTotal = afterDiscount + totalItemTax + globalTaxAmount;
 
     return {
       calculatedItems,
@@ -73,7 +82,9 @@ export class QuotationsService {
       });
 
       if (!product) {
-        throw new BadRequestException(`Product tidak ditemukan: ${item.productId}`);
+        throw new BadRequestException(
+          `Product tidak ditemukan: ${item.productId}`,
+        );
       }
     }
 
@@ -99,9 +110,12 @@ export class QuotationsService {
         items: {
           create: calculatedItems.map((item) => ({
             productId: item.productId,
+            unit: item.unit ?? '',
             quantity: item.quantity,
             price: item.price,
             discount: item.discount,
+            taxRate: item.taxRate ?? 0,
+            taxAmount: item.taxAmount ?? 0,
             total: item.total,
           })),
         },
@@ -197,7 +211,9 @@ export class QuotationsService {
         });
 
         if (!product) {
-          throw new BadRequestException(`Product tidak ditemukan: ${item.productId}`);
+          throw new BadRequestException(
+            `Product tidak ditemukan: ${item.productId}`,
+          );
         }
       }
 
@@ -226,9 +242,12 @@ export class QuotationsService {
             items: {
               create: calculatedItems.map((item) => ({
                 productId: item.productId,
+                unit: item.unit ?? '',
                 quantity: item.quantity,
                 price: item.price,
                 discount: item.discount,
+                taxRate: item.taxRate ?? 0,
+                taxAmount: item.taxAmount ?? 0,
                 total: item.total,
               })),
             },

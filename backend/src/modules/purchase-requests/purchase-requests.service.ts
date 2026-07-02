@@ -73,7 +73,6 @@ export class PurchaseRequestsService {
     });
   }
 
-  
   async findAll() {
     return this.prisma.purchaseRequest.findMany({
       include: {
@@ -82,7 +81,6 @@ export class PurchaseRequestsService {
         items: {
           include: {
             product: true,
-            
           },
         },
         purchaseOrders: true,
@@ -380,7 +378,6 @@ export class PurchaseRequestsService {
         items: {
           include: {
             product: true,
-            
           },
         },
         purchaseOrders: true,

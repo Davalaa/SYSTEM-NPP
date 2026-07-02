@@ -1,6 +1,8 @@
 'use client';
 
 import type { VendorBill, VendorBillStatus } from '@/lib/types';
+import { downloadPdf } from '@/lib/api';
+import { useState } from 'react';
 
 interface Props {
   bills: VendorBill[];
@@ -24,6 +26,18 @@ function formatRupiah(value: number) {
 }
 
 export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreatePayment }: Props) {
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownload = async (bill: VendorBill) => {
+    setDownloadingId(bill.id);
+    try {
+      await downloadPdf(`/vendor-bills/${bill.id}/pdf`, `${bill.vendorBillNo}.pdf`);
+    } catch (err) {
+      alert('Gagal mengunduh PDF invoice pembayaran');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
   if (bills.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center">
@@ -91,28 +105,39 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
                   {bill.createdBy?.name ?? '-'}
                 </td>
                 <td className="px-4 py-3">
-                  {bill.status === 'UNPAID' && (
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => onCreatePayment(bill)}
-                        className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
-                      >
-                        Bayar
-                      </button>
-                      <button
-                        onClick={() => onMarkPaid(bill)}
-                        className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
-                      >
-                        Tandai Lunas
-                      </button>
-                      <button
-                        onClick={() => onCancel(bill)}
-                        className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-                      >
-                        Batalkan
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      onClick={() => handleDownload(bill)}
+                      disabled={downloadingId === bill.id}
+                      className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                      title="Download Invoice Pembayaran ke Vendor"
+                    >
+                      {downloadingId === bill.id ? 'Mengunduh...' : '📄 Invoice PDF'}
+                    </button>
+
+                    {bill.status === 'UNPAID' && (
+                      <>
+                        <button
+                          onClick={() => onCreatePayment(bill)}
+                          className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
+                        >
+                          Bayar
+                        </button>
+                        <button
+                          onClick={() => onMarkPaid(bill)}
+                          className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                        >
+                          Tandai Lunas
+                        </button>
+                        <button
+                          onClick={() => onCancel(bill)}
+                          className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                        >
+                          Batalkan
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             );

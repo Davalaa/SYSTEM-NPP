@@ -13,13 +13,13 @@ export class AccountingController {
 
   @Get('journals')
   findAll(
-    @Query('from')     from?: string,
-    @Query('to')       to?: string,
-    @Query('refType')  refType?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('refType') refType?: string,
   ) {
     return this.service.findAllJournals({
-      from:    from    ? new Date(from) : undefined,
-      to:      to      ? new Date(to)   : undefined,
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
       refType: refType ? (refType as JournalRefType) : undefined,
     });
   }
@@ -36,6 +36,8 @@ export class AccountingController {
 
   @Get('cashflow/monthly')
   monthly(@Query('year') year?: string) {
-    return this.service.getMonthlyCashflow(Number(year) || new Date().getFullYear());
+    return this.service.getMonthlyCashflow(
+      Number(year) || new Date().getFullYear(),
+    );
   }
 }

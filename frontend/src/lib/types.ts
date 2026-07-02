@@ -243,6 +243,7 @@ export interface PurchaseOrder {
   items: POItem[];
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
+  vendorBills?: { id: string; vendorBillNo: string; status: string }[];
 }
 
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'GIRO' | 'OTHER';

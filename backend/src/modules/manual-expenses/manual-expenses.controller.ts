@@ -8,7 +8,9 @@ export class ManualExpensesController {
   constructor(private readonly service: ManualExpensesService) {}
 
   @Get()
-  findAll() { return this.service.findAll(); }
+  findAll() {
+    return this.service.findAll();
+  }
 
   @Post()
   create(@Body() dto: CreateManualExpenseDto, @CurrentUser() user: any) {
@@ -16,5 +18,7 @@ export class ManualExpensesController {
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) { return this.service.remove(id); }
+  remove(@Param('id') id: string) {
+    return this.service.remove(id);
+  }
 }

@@ -27,6 +27,10 @@ export class VendorPaymentsController {
     @Body() dto: CreateVendorPaymentFromVendorBillDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.vendorPaymentsService.createFromVendorBill(vendorBillId, dto, user.id);
+    return this.vendorPaymentsService.createFromVendorBill(
+      vendorBillId,
+      dto,
+      user.id,
+    );
   }
 }

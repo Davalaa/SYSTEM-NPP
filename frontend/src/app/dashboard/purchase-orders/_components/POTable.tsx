@@ -126,16 +126,16 @@ export default function POTable({
 
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-2">
+                    <button
+                      onClick={() => handleDownload(po)}
+                      disabled={downloadingId === po.id}
+                      className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                    >
+                      {downloadingId === po.id ? "Mengunduh..." : "📄 PDF"}
+                    </button>
+
                     {po.status === "DRAFT" && (
                       <>
-                        <button
-                          onClick={() => handleDownload(po)}
-                          disabled={downloadingId === po.id}
-                          className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
-                        >
-                          {downloadingId === po.id ? "Mengunduh..." : "📄 PDF"}
-                        </button>
-
                         <button
                           onClick={() => onMarkOrdered(po)}
                           className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
@@ -171,12 +171,18 @@ export default function POTable({
                     )}
 
                     {po.status === "RECEIVED" && (
-                      <button
-                        onClick={() => onCreateVendorBill(po)}
-                        className="rounded px-2 py-1 text-xs font-medium text-purple-600 hover:bg-purple-50"
-                      >
-                        Buat Vendor Bill
-                      </button>
+                      po.vendorBills && po.vendorBills.length > 0 ? (
+                        <span className="inline-flex rounded bg-purple-50 px-2 py-1 text-xs font-medium text-purple-700">
+                          ✓ Tagihan Dibuat
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => onCreateVendorBill(po)}
+                          className="rounded px-2 py-1 text-xs font-medium text-purple-600 hover:bg-purple-50"
+                        >
+                          Buat Vendor Bill
+                        </button>
+                      )
                     )}
                   </div>
                 </td>

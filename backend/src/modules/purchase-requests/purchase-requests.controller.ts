@@ -54,9 +54,7 @@ export class PurchaseRequestsController {
   }
 
   @Post(':id/approve')
-  approve(
-    @Param('id') id: string,
-    @CurrentUser() user: AuthUser,) {
+  approve(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.purchaseRequestsService.approve(id, user.id);
   }
 

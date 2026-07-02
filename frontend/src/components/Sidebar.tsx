@@ -44,12 +44,6 @@ const menuItems = [
     items: [{ label: 'Stok', href: '/dashboard/inventory', icon: '📊' }],
   },
   {
-<<<<<<< HEAD
-  group: 'Laporan',
-  items: [
-    { label: 'AR Aging (Piutang)', href: '/dashboard/reports/ar-aging', icon: '📈' },
-    { label: 'AP Aging (Hutang)', href: '/dashboard/reports/ap-aging', icon: '📉' },],
-=======
     group: 'Keuangan & Akuntansi',
     items: [
       { label: 'Cashflow',         href: '/dashboard/cashflow',        icon: '📈' },
@@ -57,7 +51,15 @@ const menuItems = [
       { label: 'Payroll / Gaji',   href: '/dashboard/payroll',         icon: '💼' },
       { label: 'Pengeluaran',      href: '/dashboard/manual-expenses', icon: '🧾' },
     ],
->>>>>>> d2d780f6355b915d617dd4ec0e1247a0edddc8c7
+  },
+  {
+    group: 'Laporan',
+    items: [
+      { label: 'AR Aging (Piutang)',    href: '/dashboard/reports/ar-aging', icon: '📉' },
+      { label: 'AP Aging (Hutang)',     href: '/dashboard/reports/ap-aging', icon: '📈' },
+      { label: 'Lap. Pengeluaran',      href: '/dashboard/reports/expenses', icon: '🔴' },
+      { label: 'Lap. Pemasukan',        href: '/dashboard/reports/income',   icon: '🟢' },
+    ],
   },
   {
     group: 'Sistem',

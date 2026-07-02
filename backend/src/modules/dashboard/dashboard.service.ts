@@ -765,8 +765,7 @@ export class DashboardService {
           cancelled: invoiceCancelled,
           totalUnpaidAmount: unpaidInvoiceAggregate._sum.grandTotal ?? 0,
           totalPaidAmount: paidInvoiceAggregate._sum.grandTotal ?? 0,
-          totalCancelledAmount:
-            cancelledInvoiceAggregate._sum.grandTotal ?? 0,
+          totalCancelledAmount: cancelledInvoiceAggregate._sum.grandTotal ?? 0,
         },
         invoiceStatus: {
           unpaid: invoiceUnpaid,
@@ -1063,7 +1062,8 @@ export class DashboardService {
           vendorBillId: vendorPayment.vendorBillId,
           vendorBillNo: vendorPayment.vendorBill.vendorBillNo,
           purchaseOrderId: vendorPayment.vendorBill.purchaseOrderId,
-          purchaseOrderNo: vendorPayment.vendorBill.purchaseOrder.purchaseOrderNo,
+          purchaseOrderNo:
+            vendorPayment.vendorBill.purchaseOrder.purchaseOrderNo,
           vendorId: vendorPayment.vendorId,
           vendorName: vendorPayment.vendor.name,
           paymentDate: vendorPayment.paymentDate,

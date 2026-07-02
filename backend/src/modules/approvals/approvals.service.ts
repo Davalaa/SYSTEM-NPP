@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ApprovalAction, ApprovalStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -10,9 +14,7 @@ export class ApprovalsService {
     return String(value);
   }
 
-  private toOptionalStringId(
-    value?: string | number | null,
-  ): string | null {
+  private toOptionalStringId(value?: string | number | null): string | null {
     if (value === undefined || value === null || value === '') {
       return null;
     }
@@ -52,7 +54,7 @@ export class ApprovalsService {
     return approvals.map((approval) => ({
       ...approval,
       requestedBy: approval.requestedById
-        ? userMap.get(approval.requestedById) ?? null
+        ? (userMap.get(approval.requestedById) ?? null)
         : null,
     }));
   }

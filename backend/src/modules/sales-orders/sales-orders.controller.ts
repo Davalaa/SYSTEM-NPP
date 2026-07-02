@@ -25,17 +25,23 @@ export class SalesOrdersController {
   convertFromQuotation(
     @Param('quotationId') quotationId: string,
     @CurrentUser() user: AuthUser,
-    ) {
+  ) {
     return this.salesOrdersService.convertFromQuotation(quotationId, user.id);
   }
 
   @Post(':id/confirm')
-  confirm(@Param('id') id: string,
-   @Body() body: ConfirmSalesOrderDto,
-  @CurrentUser() user: AuthUser,
-) {
-    return this.salesOrdersService.confirm(id, body.warehouseId, user.id, body.note);
-}
+  confirm(
+    @Param('id') id: string,
+    @Body() body: ConfirmSalesOrderDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.salesOrdersService.confirm(
+      id,
+      body.warehouseId,
+      user.id,
+      body.note,
+    );
+  }
 
   @Post(':id/cancel')
   cancel(@Param('id') id: string, @Body() body: ConfirmSalesOrderDto) {

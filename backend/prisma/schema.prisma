@@ -317,9 +317,12 @@ model QuotationItem {
   id          String  @id @default(uuid())
   quotationId String
   productId   String
+  unit        String  @default("")
   quantity    Int
   price       Decimal @db.Decimal(18, 2)
   discount    Decimal @default(0) @db.Decimal(18, 2)
+  taxRate     Decimal @default(0) @db.Decimal(5, 2)
+  taxAmount   Decimal @default(0) @db.Decimal(18, 2)
   total       Decimal @db.Decimal(18, 2)
 
   quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)

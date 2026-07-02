@@ -53,41 +53,40 @@ function formatDate(date: Date | string | null): string {
 }
 
 export function buildInvoicePdf(invoice: InvoiceData): TDocumentDefinitions {
-  const itemRows: TableCell[][] = invoice.salesOrder.items.map((item, index) => [
-    {
-      text: String(index + 1),
-      alignment: 'center',
-    },
-    {
-      text: `${item.product.name}\n${item.product.code}`,
-      fontSize: 9,
-    },
-    {
-      text: `${Number(item.quantity)} ${item.product.unit}`,
-      alignment: 'center',
-    },
-    {
-      text: formatRupiah(Number(item.price)),
-      alignment: 'right',
-    },
-    {
-      text: `${Number(item.discount)}%`,
-      alignment: 'center',
-    },
-    {
-      text: formatRupiah(Number(item.total)),
-      alignment: 'right',
-    },
-  ]);
+  const itemRows: TableCell[][] = invoice.salesOrder.items.map(
+    (item, index) => [
+      {
+        text: String(index + 1),
+        alignment: 'center',
+      },
+      {
+        text: `${item.product.name}\n${item.product.code}`,
+        fontSize: 9,
+      },
+      {
+        text: `${Number(item.quantity)} ${item.product.unit}`,
+        alignment: 'center',
+      },
+      {
+        text: formatRupiah(Number(item.price)),
+        alignment: 'right',
+      },
+      {
+        text: `${Number(item.discount)}%`,
+        alignment: 'center',
+      },
+      {
+        text: formatRupiah(Number(item.total)),
+        alignment: 'right',
+      },
+    ],
+  );
 
   const noteContent: Content[] = invoice.note
     ? [
         {
           margin: [0, 20, 0, 0],
-          text: [
-            { text: 'Catatan: ', bold: true },
-            { text: invoice.note },
-          ],
+          text: [{ text: 'Catatan: ', bold: true }, { text: invoice.note }],
           fontSize: 9,
         },
       ]

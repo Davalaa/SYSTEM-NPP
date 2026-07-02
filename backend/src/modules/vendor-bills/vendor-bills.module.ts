@@ -2,9 +2,10 @@ import { Module } from '@nestjs/common';
 import { VendorBillsController } from './vendor-bills.controller';
 import { VendorBillsService } from './vendor-bills.service';
 import { AccountingModule } from '../accounting/accounting.module';
+import { PdfModule } from '../pdf/pdf.module';
 
 @Module({
-  imports: [AccountingModule],
+  imports: [AccountingModule, PdfModule],
   controllers: [VendorBillsController],
   providers: [VendorBillsService],
 })

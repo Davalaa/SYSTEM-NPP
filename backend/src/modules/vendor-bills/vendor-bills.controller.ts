@@ -1,15 +1,21 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CreateVendorBillFromPurchaseOrderDto } from './dto/create-vendor-bill-from-purchase-order.dto';
 import { VendorBillsService } from './vendor-bills.service';
 import type { AuthUser } from '../auth/decorators/current-user.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { Response } from 'express';
+import { PdfService } from '../pdf/pdf.service';
+import { buildVendorBillPdf } from '../pdf/templates/vendor-bill-template';
 
 @ApiTags('Vendor Bills')
 @ApiBearerAuth()
 @Controller('vendor-bills')
 export class VendorBillsController {
-  constructor(private readonly vendorBillsService: VendorBillsService) {}
+  constructor(
+    private readonly vendorBillsService: VendorBillsService,
+    private readonly pdfService: PdfService,
+  ) {}
 
   @Get()
   findAll() {
@@ -42,5 +48,20 @@ export class VendorBillsController {
   @Post(':id/cancel')
   cancel(@Param('id') id: string) {
     return this.vendorBillsService.cancel(id);
+  }
+
+  @Get(':id/pdf')
+  async downloadPdf(@Param('id') id: string, @Res() res: Response) {
+    const vendorBill = await this.vendorBillsService.findOne(id);
+    const docDefinition = buildVendorBillPdf(vendorBill as any);
+    const pdfBuffer = await this.pdfService.generate(docDefinition);
+
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${vendorBill.vendorBillNo}.pdf"`,
+      'Content-Length': pdfBuffer.length,
+    });
+
+    res.end(pdfBuffer);
   }
 }

@@ -26,6 +26,7 @@ export class PurchaseOrdersService {
         buyer: true,
         purchaseRequest: true,
         createdBy: true,
+        vendorBills: true,
         items: {
           include: {
             product: true,
@@ -45,6 +46,7 @@ export class PurchaseOrdersService {
         buyer: true,
         purchaseRequest: true,
         createdBy: true,
+        vendorBills: true,
         items: {
           include: {
             product: true,
@@ -215,7 +217,11 @@ export class PurchaseOrdersService {
     });
   }
 
-    async receive(id: string, dto: ReceivePurchaseOrderDto, receivedById: string) {
+  async receive(
+    id: string,
+    dto: ReceivePurchaseOrderDto,
+    receivedById: string,
+  ) {
     const purchaseOrder = await this.prisma.purchaseOrder.findUnique({
       where: {
         id,
@@ -305,7 +311,8 @@ export class PurchaseOrdersService {
       });
 
       return {
-        message: 'Purchase order berhasil diterima dan stok berhasil ditambahkan',
+        message:
+          'Purchase order berhasil diterima dan stok berhasil ditambahkan',
         purchaseOrder: updatedPurchaseOrder,
       };
     });

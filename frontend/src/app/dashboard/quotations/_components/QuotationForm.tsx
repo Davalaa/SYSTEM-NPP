@@ -7,9 +7,11 @@ import SearchableSelect from '@/components/SearchableSelect';
 
 interface LineItem {
   productId: string;
+  unit: string;
   quantity: number;
   price: number;
   discount: number;
+  taxRate: number;
 }
 
 interface Props {
@@ -19,9 +21,11 @@ interface Props {
 
 const emptyLine = (): LineItem => ({
   productId: '',
+  unit: '',
   quantity: 1,
   price: 0,
   discount: 0,
+  taxRate: 0,
 });
 
 function formatRupiah(value: number) {
@@ -77,14 +81,18 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
     label: `${p.code} — ${p.name}`,
   }));
 
-  const subtotal = items.reduce((sum, item) => {
-    const gross = item.quantity * item.price;
-    return sum + gross * (1 - item.discount / 100);
-  }, 0);
+  // Kalkulasi per baris
+  const calcLine = (item: LineItem) => {
+    const lineTotal = item.quantity * item.price * (1 - item.discount / 100);
+    const taxAmount = lineTotal * (item.taxRate / 100);
+    return { lineTotal, taxAmount };
+  };
 
+  const subtotal = items.reduce((sum, item) => sum + calcLine(item).lineTotal, 0);
+  const totalItemTax = items.reduce((sum, item) => sum + calcLine(item).taxAmount, 0);
   const afterDiscount = subtotal - form.discount;
-  const taxAmount = afterDiscount * (form.tax / 100);
-  const grandTotal = afterDiscount + taxAmount;
+  const globalTaxAmount = afterDiscount * (form.tax / 100);
+  const grandTotal = afterDiscount + totalItemTax + globalTaxAmount;
 
   const setForm_ = (field: string, value: string | number) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -101,23 +109,22 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
 
       if (field === 'productId') {
         current.productId = String(value);
-
         const product = products.find((p) => p.id === value);
-
-        // Penting: pastikan sellingPrice menjadi number
         current.price = Number(product?.sellingPrice ?? 0);
-      }
-
-      if (field === 'quantity') {
+        // Auto-isi satuan dari master produk, tapi bisa diganti user
+        if (product?.unit) {
+          current.unit = product.unit;
+        }
+      } else if (field === 'unit') {
+        current.unit = String(value);
+      } else if (field === 'quantity') {
         current.quantity = Number(value || 0);
-      }
-
-      if (field === 'price') {
+      } else if (field === 'price') {
         current.price = Number(value || 0);
-      }
-
-      if (field === 'discount') {
+      } else if (field === 'discount') {
         current.discount = Number(value || 0);
+      } else if (field === 'taxRate') {
+        current.taxRate = Number(value || 0);
       }
 
       next[index] = current;
@@ -166,9 +173,11 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
       note: form.note || undefined,
       items: items.map((item) => ({
         productId: item.productId,
+        unit: item.unit || '',
         quantity: Number(item.quantity),
         price: Number(item.price),
         discount: Number(item.discount || 0),
+        taxRate: Number(item.taxRate || 0),
       })),
     };
 
@@ -188,7 +197,7 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 py-8">
-      <div className="mx-4 w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
+      <div className="mx-4 w-full max-w-6xl rounded-xl bg-white p-6 shadow-xl">
         <h3 className="mb-6 text-lg font-semibold text-gray-900">
           Buat Quotation Baru
         </h3>
@@ -252,7 +261,7 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              PPN (%)
+              PPN Global (%)
             </label>
             <input
               type="number"
@@ -295,19 +304,21 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-xs font-semibold uppercase text-gray-500">
                 <tr>
-                  <th className="w-64 px-3 py-2 text-left">Produk</th>
-                  <th className="w-24 px-3 py-2 text-right">Qty</th>
-                  <th className="w-36 px-3 py-2 text-right">Harga Satuan</th>
-                  <th className="w-24 px-3 py-2 text-right">Diskon %</th>
-                  <th className="w-36 px-3 py-2 text-right">Subtotal</th>
+                  <th className="w-52 px-3 py-2 text-left">Produk</th>
+                  <th className="w-20 px-3 py-2 text-left">Satuan</th>
+                  <th className="w-16 px-3 py-2 text-right">Qty</th>
+                  <th className="w-32 px-3 py-2 text-right">Harga Satuan</th>
+                  <th className="w-20 px-3 py-2 text-right">Diskon %</th>
+                  <th className="w-20 px-3 py-2 text-right">PPN %</th>
+                  <th className="w-24 px-3 py-2 text-right">PPN (Rp)</th>
+                  <th className="w-32 px-3 py-2 text-right">Subtotal</th>
                   <th className="w-8 px-3 py-2"></th>
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-gray-100">
                 {items.map((item, index) => {
-                  const lineTotal =
-                    item.quantity * item.price * (1 - item.discount / 100);
+                  const { lineTotal, taxAmount } = calcLine(item);
 
                   return (
                     <tr key={index}>
@@ -324,13 +335,25 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
 
                       <td className="px-3 py-2">
                         <input
+                          type="text"
+                          value={item.unit}
+                          onChange={(e) =>
+                            setItem(index, 'unit', e.target.value)
+                          }
+                          placeholder="Pcs"
+                          className="w-full rounded border border-gray-300 px-2 py-1 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                        />
+                      </td>
+
+                      <td className="px-3 py-2">
+                        <input
                           type="number"
                           min={1}
                           value={item.quantity}
                           onChange={(e) =>
                             setItem(index, 'quantity', Number(e.target.value))
                           }
-                          className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                          className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
                         />
                       </td>
 
@@ -342,7 +365,7 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
                           onChange={(e) =>
                             setItem(index, 'price', Number(e.target.value))
                           }
-                          className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                          className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
                         />
                       </td>
 
@@ -355,8 +378,25 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
                           onChange={(e) =>
                             setItem(index, 'discount', Number(e.target.value))
                           }
-                          className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                          className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
                         />
+                      </td>
+
+                      <td className="px-3 py-2">
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={item.taxRate}
+                          onChange={(e) =>
+                            setItem(index, 'taxRate', Number(e.target.value))
+                          }
+                          className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+                        />
+                      </td>
+
+                      <td className="px-3 py-2 text-right text-xs text-blue-600">
+                        {formatRupiah(taxAmount)}
                       </td>
 
                       <td className="px-3 py-2 text-right font-medium text-gray-800">
@@ -382,7 +422,7 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
 
         {/* Ringkasan */}
         <div className="mb-6 flex justify-end">
-          <div className="w-72 space-y-1 rounded-lg bg-gray-50 p-4 text-sm">
+          <div className="w-80 space-y-1 rounded-lg bg-gray-50 p-4 text-sm">
             <div className="flex justify-between text-gray-600">
               <span>Subtotal</span>
               <span>{formatRupiah(subtotal)}</span>
@@ -393,9 +433,16 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
               <span>- {formatRupiah(form.discount)}</span>
             </div>
 
+            {totalItemTax > 0 && (
+              <div className="flex justify-between text-blue-600">
+                <span>PPN Item</span>
+                <span>{formatRupiah(totalItemTax)}</span>
+              </div>
+            )}
+
             <div className="flex justify-between text-gray-600">
-              <span>PPN {form.tax}%</span>
-              <span>{formatRupiah(taxAmount)}</span>
+              <span>PPN Global {form.tax}%</span>
+              <span>{formatRupiah(globalTaxAmount)}</span>
             </div>
 
             <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold text-gray-900">

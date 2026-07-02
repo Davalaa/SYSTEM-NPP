@@ -142,7 +142,12 @@ export class SalesOrdersService {
     });
   }
 
-  async confirm(id: string, warehouseId: string, confirmedById: string, note?: string) {
+  async confirm(
+    id: string,
+    warehouseId: string,
+    confirmedById: string,
+    note?: string,
+  ) {
     const salesOrder = await this.findOne(id);
 
     if (salesOrder.status !== SalesOrderStatus.DRAFT) {

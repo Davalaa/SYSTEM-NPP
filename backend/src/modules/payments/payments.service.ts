@@ -83,9 +83,7 @@ export class PaymentsService {
     }
 
     if (invoice.payments && invoice.payments.length > 0) {
-      throw new BadRequestException(
-        'Invoice ini sudah memiliki data payment',
-      );
+      throw new BadRequestException('Invoice ini sudah memiliki data payment');
     }
 
     const paymentNo = `PAY-${Date.now()}`;

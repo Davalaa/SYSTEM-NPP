@@ -9,7 +9,9 @@ describe('PurchaseRequestsController', () => {
       controllers: [PurchaseRequestsController],
     }).compile();
 
-    controller = module.get<PurchaseRequestsController>(PurchaseRequestsController);
+    controller = module.get<PurchaseRequestsController>(
+      PurchaseRequestsController,
+    );
   });
 
   it('should be defined', () => {

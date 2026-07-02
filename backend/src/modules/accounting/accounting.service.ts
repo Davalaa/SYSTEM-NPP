@@ -35,8 +35,13 @@ export class AccountingService implements OnModuleInit {
   }
 
   private async resolveAccount(code: string) {
-    const acc = await this.prisma.chartOfAccount.findUnique({ where: { code } });
-    if (!acc) throw new NotFoundException(`Akun ${code} tidak ditemukan di Chart of Account`);
+    const acc = await this.prisma.chartOfAccount.findUnique({
+      where: { code },
+    });
+    if (!acc)
+      throw new NotFoundException(
+        `Akun ${code} tidak ditemukan di Chart of Account`,
+      );
     return acc;
   }
 
@@ -54,13 +59,13 @@ export class AccountingService implements OnModuleInit {
 
     const resolvedLines = await Promise.all(
       lines.map(async (line) => {
-        const debit  = await this.resolveAccount(line.debitCode);
+        const debit = await this.resolveAccount(line.debitCode);
         const credit = await this.resolveAccount(line.creditCode);
         return {
-          debitAccountId:  debit.id,
+          debitAccountId: debit.id,
           creditAccountId: credit.id,
-          amount:          line.amount,
-          description:     line.description,
+          amount: line.amount,
+          description: line.description,
         };
       }),
     );
@@ -77,7 +82,7 @@ export class AccountingService implements OnModuleInit {
       include: {
         lines: {
           include: {
-            debitAccount:  true,
+            debitAccount: true,
             creditAccount: true,
           },
         },
@@ -88,19 +93,33 @@ export class AccountingService implements OnModuleInit {
   // ─── Auto Journal Triggers ─────────────────────────────────────
 
   /** Invoice dibuat → Piutang Usaha (D) vs Pendapatan Penjualan (K) */
-  async journalInvoiceCreated(invoiceId: string, amount: number, createdById?: string) {
+  async journalInvoiceCreated(
+    invoiceId: string,
+    amount: number,
+    createdById?: string,
+  ) {
     return this.createJournal({
       date: new Date(),
       description: `Penjualan - Invoice #${invoiceId}`,
       refType: 'INVOICE',
       refId: invoiceId,
-      lines: [{ debitCode: ACC.PIUTANG_USAHA, creditCode: ACC.PENDAPATAN_PENJUALAN, amount }],
+      lines: [
+        {
+          debitCode: ACC.PIUTANG_USAHA,
+          creditCode: ACC.PENDAPATAN_PENJUALAN,
+          amount,
+        },
+      ],
       createdById,
     });
   }
 
   /** Customer bayar invoice → Kas/Bank (D) vs Piutang Usaha (K) */
-  async journalPaymentReceived(paymentId: string, amount: number, createdById?: string) {
+  async journalPaymentReceived(
+    paymentId: string,
+    amount: number,
+    createdById?: string,
+  ) {
     return this.createJournal({
       date: new Date(),
       description: `Pembayaran diterima - Payment #${paymentId}`,
@@ -112,19 +131,29 @@ export class AccountingService implements OnModuleInit {
   }
 
   /** Vendor Bill dibuat → Persediaan (D) vs Hutang Usaha (K) */
-  async journalVendorBillCreated(billId: string, amount: number, createdById?: string) {
+  async journalVendorBillCreated(
+    billId: string,
+    amount: number,
+    createdById?: string,
+  ) {
     return this.createJournal({
       date: new Date(),
       description: `Pembelian - Vendor Bill #${billId}`,
       refType: 'VENDOR_BILL',
       refId: billId,
-      lines: [{ debitCode: ACC.PERSEDIAAN, creditCode: ACC.HUTANG_USAHA, amount }],
+      lines: [
+        { debitCode: ACC.PERSEDIAAN, creditCode: ACC.HUTANG_USAHA, amount },
+      ],
       createdById,
     });
   }
 
   /** Bayar vendor → Hutang Usaha (D) vs Kas/Bank (K) */
-  async journalVendorPaymentMade(vpId: string, amount: number, createdById?: string) {
+  async journalVendorPaymentMade(
+    vpId: string,
+    amount: number,
+    createdById?: string,
+  ) {
     return this.createJournal({
       date: new Date(),
       description: `Pembayaran ke vendor - #${vpId}`,
@@ -136,7 +165,12 @@ export class AccountingService implements OnModuleInit {
   }
 
   /** Gaji dibayar → Beban Gaji (D) vs Kas/Bank (K) */
-  async journalPayrollPaid(payrollId: string, amount: number, employee: string, createdById?: string) {
+  async journalPayrollPaid(
+    payrollId: string,
+    amount: number,
+    employee: string,
+    createdById?: string,
+  ) {
     return this.createJournal({
       date: new Date(),
       description: `Pembayaran gaji - ${employee}`,
@@ -156,10 +190,10 @@ export class AccountingService implements OnModuleInit {
     createdById?: string,
   ) {
     const expenseAccountMap: Record<string, string> = {
-      FEE_MARKETING:      ACC.BEBAN_MARKETING,
-      BIAYA_OPERASIONAL:  ACC.BEBAN_OPERASIONAL,
+      FEE_MARKETING: ACC.BEBAN_MARKETING,
+      BIAYA_OPERASIONAL: ACC.BEBAN_OPERASIONAL,
       BIAYA_ADMINISTRASI: ACC.BEBAN_ADMINISTRASI,
-      BIAYA_LAINNYA:      ACC.BEBAN_LAINNYA,
+      BIAYA_LAINNYA: ACC.BEBAN_LAINNYA,
     };
     const debitCode = expenseAccountMap[category] ?? ACC.BEBAN_LAINNYA;
 
@@ -175,7 +209,11 @@ export class AccountingService implements OnModuleInit {
 
   // ─── Journal Queries ───────────────────────────────────────────
 
-  async findAllJournals(params?: { from?: Date; to?: Date; refType?: JournalRefType }) {
+  async findAllJournals(params?: {
+    from?: Date;
+    to?: Date;
+    refType?: JournalRefType;
+  }) {
     return this.prisma.journalEntry.findMany({
       where: {
         ...(params?.from || params?.to
@@ -205,20 +243,22 @@ export class AccountingService implements OnModuleInit {
   // ─── Cashflow Data ─────────────────────────────────────────────
 
   async getCashflowSummary() {
-    const [payments, vendorPayments, payrolls, manualExpenses] = await Promise.all([
-      this.prisma.payment.aggregate({ _sum: { amount: true } }),
-      this.prisma.vendorPayment.aggregate({ _sum: { amount: true } }),
-      this.prisma.payroll.aggregate({
-        where: { status: 'PAID' },
-        _sum: { amount: true },
-      }),
-      this.prisma.manualExpense.aggregate({ _sum: { amount: true } }),
-    ]);
+    const [payments, vendorPayments, payrolls, manualExpenses] =
+      await Promise.all([
+        this.prisma.payment.aggregate({ _sum: { amount: true } }),
+        this.prisma.vendorPayment.aggregate({ _sum: { amount: true } }),
+        this.prisma.payroll.aggregate({
+          where: { status: 'PAID' },
+          _sum: { amount: true },
+        }),
+        this.prisma.manualExpense.aggregate({ _sum: { amount: true } }),
+      ]);
 
-    const totalIn  = Number(payments.  _sum.amount ?? 0);
-    const totalOut = Number(vendorPayments._sum.amount ?? 0)
-                   + Number(payrolls.   _sum.amount ?? 0)
-                   + Number(manualExpenses._sum.amount ?? 0);
+    const totalIn = Number(payments._sum.amount ?? 0);
+    const totalOut =
+      Number(vendorPayments._sum.amount ?? 0) +
+      Number(payrolls._sum.amount ?? 0) +
+      Number(manualExpenses._sum.amount ?? 0);
     const currentBalance = totalIn - totalOut;
 
     return { totalIn, totalOut, currentBalance };
@@ -276,12 +316,18 @@ export class AccountingService implements OnModuleInit {
       const dayStr = day.toISOString().split('T')[0];
 
       const dayIn = unpaidInvoices
-        .filter((inv) => inv.dueDate && inv.dueDate.toISOString().split('T')[0] === dayStr)
+        .filter(
+          (inv) =>
+            inv.dueDate && inv.dueDate.toISOString().split('T')[0] === dayStr,
+        )
         .reduce((s, inv) => s + Number(inv.grandTotal), 0);
 
       const dayOut =
         unpaidVendorBills
-          .filter((b) => b.dueDate && b.dueDate.toISOString().split('T')[0] === dayStr)
+          .filter(
+            (b) =>
+              b.dueDate && b.dueDate.toISOString().split('T')[0] === dayStr,
+          )
           .reduce((s, b) => s + Number(b.grandTotal), 0) +
         scheduledPayrolls
           .filter((p) => p.payDate.toISOString().split('T')[0] === dayStr)
@@ -310,7 +356,7 @@ export class AccountingService implements OnModuleInit {
     const data = await Promise.all(
       months.map(async (m) => {
         const from = new Date(year, m, 1);
-        const to   = new Date(year, m + 1, 0, 23, 59, 59);
+        const to = new Date(year, m + 1, 0, 23, 59, 59);
 
         const [pIn, vpOut, prOut, meOut] = await Promise.all([
           this.prisma.payment.aggregate({
@@ -331,10 +377,11 @@ export class AccountingService implements OnModuleInit {
           }),
         ]);
 
-        const cashIn  = Number(pIn._sum.amount ?? 0);
-        const cashOut = Number(vpOut._sum.amount ?? 0)
-                      + Number(prOut._sum.amount ?? 0)
-                      + Number(meOut._sum.amount ?? 0);
+        const cashIn = Number(pIn._sum.amount ?? 0);
+        const cashOut =
+          Number(vpOut._sum.amount ?? 0) +
+          Number(prOut._sum.amount ?? 0) +
+          Number(meOut._sum.amount ?? 0);
 
         return { month: m + 1, cashIn, cashOut, net: cashIn - cashOut };
       }),
