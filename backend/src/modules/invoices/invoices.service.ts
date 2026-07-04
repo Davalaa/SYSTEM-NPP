@@ -23,6 +23,7 @@ export class InvoicesService {
       include: {
         customer: true,
         createdBy: true,
+        payments: true,
         salesOrder: {
           include: {
             items: {
@@ -44,6 +45,7 @@ export class InvoicesService {
       include: {
         customer: true,
         createdBy: true,
+        payments: true,
         salesOrder: {
           include: {
             customer: true,
@@ -196,9 +198,12 @@ export class InvoicesService {
   async cancel(id: string) {
     const invoice = await this.findOne(id);
 
-    if (invoice.status === InvoiceStatus.PAID) {
+    if (
+      invoice.status === InvoiceStatus.PAID ||
+      invoice.status === InvoiceStatus.PARTIAL
+    ) {
       throw new BadRequestException(
-        'Invoice yang sudah PAID tidak bisa dibatalkan',
+        'Invoice yang sudah menerima payment (PAID/PARTIAL) tidak bisa dibatalkan',
       );
     }
 

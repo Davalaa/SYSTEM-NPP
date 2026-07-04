@@ -162,7 +162,7 @@ export interface SalesOrder {
   confirmedAt: string | null;
 }
 
-export type InvoiceStatus = 'UNPAID' | 'PAID' | 'CANCELLED';
+export type InvoiceStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'CANCELLED';
 
 export interface Invoice {
   id: string;
@@ -181,6 +181,7 @@ export interface Invoice {
   note: string | null;
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
+  payments?: Pick<Payment, 'id' | 'amount' | 'paymentDate' | 'method'>[];
 }
 
 export type PRStatus =
@@ -263,7 +264,7 @@ export interface Payment {
   createdBy: Pick<User, 'id' | 'name'> | null;
 }
 
-export type VendorBillStatus = 'UNPAID' | 'PAID' | 'CANCELLED';
+export type VendorBillStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'CANCELLED';
 
 export interface VendorBill {
   id: string;
@@ -282,6 +283,7 @@ export interface VendorBill {
   note: string | null;
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
+  vendorPayments?: Pick<VendorPayment, 'id' | 'amount' | 'paymentDate' | 'method'>[];
 }
 
 export type VendorPaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'GIRO' | 'OTHER';

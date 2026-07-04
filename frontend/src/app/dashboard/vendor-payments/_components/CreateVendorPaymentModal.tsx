@@ -17,18 +17,45 @@ const methods: { value: VendorPaymentMethod; label: string }[] = [
   { value: 'OTHER', label: 'Lainnya' },
 ];
 
+function formatRupiah(value: number) {
+  return Number(value).toLocaleString('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  });
+}
+
 export default function CreateVendorPaymentModal({ bill, onDone, onCancel }: Props) {
+  const alreadyPaid = (bill.vendorPayments ?? []).reduce(
+    (sum, p) => sum + Number(p.amount),
+    0,
+  );
+  const outstanding = Number(bill.grandTotal) - alreadyPaid;
+
   const [method, setMethod] = useState<VendorPaymentMethod>('BANK_TRANSFER');
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
+  const [amount, setAmount] = useState(String(outstanding));
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async () => {
     setError('');
+
+    const amountNumber = Number(amount);
+    if (!amountNumber || amountNumber <= 0) {
+      setError('Jumlah pembayaran harus lebih besar dari 0');
+      return;
+    }
+    if (amountNumber > outstanding) {
+      setError(`Jumlah pembayaran melebihi sisa tagihan (${formatRupiah(outstanding)})`);
+      return;
+    }
+
     setLoading(true);
     try {
       await api.post(`/vendor-payments/from-vendor-bill/${bill.id}`, {
+        amount: amountNumber,
         method,
         paymentDate,
         note: note || undefined,
@@ -52,11 +79,19 @@ export default function CreateVendorPaymentModal({ bill, onDone, onCancel }: Pro
             <span>Vendor</span>
             <span className="font-medium text-gray-900">{bill.vendor.name}</span>
           </div>
+          <div className="mt-2 flex justify-between text-gray-600">
+            <span>Total Tagihan</span>
+            <span className="font-medium text-gray-900">{formatRupiah(bill.grandTotal)}</span>
+          </div>
+          {alreadyPaid > 0 && (
+            <div className="mt-1 flex justify-between text-gray-600">
+              <span>Sudah Dibayar</span>
+              <span className="font-medium text-gray-900">{formatRupiah(alreadyPaid)}</span>
+            </div>
+          )}
           <div className="mt-2 flex justify-between border-t border-gray-200 pt-2 font-semibold text-gray-900">
-            <span>Jumlah yang Dibayar</span>
-            <span className="text-red-700">
-              {Number(bill.grandTotal).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })}
-            </span>
+            <span>Sisa Tagihan</span>
+            <span className="text-red-700">{formatRupiah(outstanding)}</span>
           </div>
         </div>
 
@@ -65,6 +100,23 @@ export default function CreateVendorPaymentModal({ bill, onDone, onCancel }: Pro
         )}
 
         <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Jumlah Pembayaran
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={outstanding}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+            <p className="mt-1 text-xs text-gray-400">
+              Boleh diisi sebagian (cicilan), maksimal {formatRupiah(outstanding)}
+            </p>
+          </div>
+
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Metode Pembayaran</label>
             <select

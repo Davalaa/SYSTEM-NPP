@@ -19,6 +19,10 @@ const statusConfig: Record<
     label: "Belum Lunas",
     className: "bg-yellow-100 text-yellow-700",
   },
+  PARTIAL: {
+    label: "Sebagian",
+    className: "bg-orange-100 text-orange-700",
+  },
   PAID: {
     label: "Lunas",
     className: "bg-green-100 text-green-700",
@@ -78,6 +82,7 @@ export default function InvoiceTable({
             <th className="px-4 py-3">Jatuh Tempo</th>
             <th className="px-4 py-3">Dibayar</th>
             <th className="px-4 py-3 text-right">Grand Total</th>
+            <th className="px-4 py-3 text-right">Sisa Tagihan</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3">Dibuat Oleh</th>
             <th className="px-4 py-3">Tanggal</th>
@@ -90,9 +95,15 @@ export default function InvoiceTable({
             const { label, className } = statusConfig[inv.status];
 
             const isOverdue =
-              inv.status === "UNPAID" &&
+              (inv.status === "UNPAID" || inv.status === "PARTIAL") &&
               inv.dueDate &&
               new Date(inv.dueDate) < new Date();
+
+            const alreadyPaid = (inv.payments ?? []).reduce(
+              (sum, p) => sum + Number(p.amount),
+              0,
+            );
+            const outstanding = Number(inv.grandTotal) - alreadyPaid;
 
             return (
               <tr key={inv.id} className="hover:bg-gray-50">
@@ -133,6 +144,16 @@ export default function InvoiceTable({
                   {formatRupiah(inv.grandTotal)}
                 </td>
 
+                <td className="px-4 py-3 text-right">
+                  {inv.status === "UNPAID" || inv.status === "PARTIAL" ? (
+                    <span className="font-medium text-orange-600">
+                      {formatRupiah(outstanding)}
+                    </span>
+                  ) : (
+                    <span className="text-gray-400">-</span>
+                  )}
+                </td>
+
                 <td className="px-4 py-3">
                   <span
                     className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${className}`}
@@ -159,14 +180,17 @@ export default function InvoiceTable({
                       {downloadingId === inv.id ? "Mengunduh..." : "📄 PDF"}
                     </button>
 
+                    {(inv.status === "UNPAID" || inv.status === "PARTIAL") && (
+                      <button
+                        onClick={() => onCreatePayment(inv)}
+                        className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
+                      >
+                        Catat Payment
+                      </button>
+                    )}
+
                     {inv.status === "UNPAID" && (
                       <>
-                        <button
-                          onClick={() => onCreatePayment(inv)}
-                          className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
-                        >
-                          Catat Payment
-                        </button>
                         <button
                           onClick={() => onMarkPaid(inv)}
                           className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"

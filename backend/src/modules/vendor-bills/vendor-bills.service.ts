@@ -23,6 +23,7 @@ export class VendorBillsService {
       include: {
         vendor: true,
         createdBy: true,
+        vendorPayments: true,
         purchaseOrder: {
           include: {
             items: {
@@ -44,6 +45,7 @@ export class VendorBillsService {
       include: {
         vendor: true,
         createdBy: true,
+        vendorPayments: true,
         purchaseOrder: {
           include: {
             vendor: true,
@@ -195,9 +197,12 @@ export class VendorBillsService {
   async cancel(id: string) {
     const vendorBill = await this.findOne(id);
 
-    if (vendorBill.status === VendorBillStatus.PAID) {
+    if (
+      vendorBill.status === VendorBillStatus.PAID ||
+      vendorBill.status === VendorBillStatus.PARTIAL
+    ) {
       throw new BadRequestException(
-        'Vendor bill yang sudah PAID tidak bisa dibatalkan',
+        'Vendor bill yang sudah menerima payment (PAID/PARTIAL) tidak bisa dibatalkan',
       );
     }
 

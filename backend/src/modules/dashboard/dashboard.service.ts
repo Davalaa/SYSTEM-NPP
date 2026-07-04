@@ -32,10 +32,12 @@ export class DashboardService {
       confirmedSalesAggregate,
       receivedPurchaseAggregate,
       unpaidInvoiceAggregate,
+      partialInvoiceAggregate,
       paidInvoiceAggregate,
       paymentAggregate,
       vendorPaymentAggregate,
       invoiceUnpaid,
+      invoicePartial,
       invoicePaid,
       invoiceCancelled,
       stockBalances,
@@ -92,6 +94,15 @@ export class DashboardService {
 
       this.prisma.invoice.aggregate({
         where: {
+          status: InvoiceStatus.PARTIAL,
+        },
+        _sum: {
+          grandTotal: true,
+        },
+      }),
+
+      this.prisma.invoice.aggregate({
+        where: {
           status: InvoiceStatus.PAID,
         },
         _sum: {
@@ -114,6 +125,12 @@ export class DashboardService {
       this.prisma.invoice.count({
         where: {
           status: InvoiceStatus.UNPAID,
+        },
+      }),
+
+      this.prisma.invoice.count({
+        where: {
+          status: InvoiceStatus.PARTIAL,
         },
       }),
 
@@ -176,9 +193,11 @@ export class DashboardService {
         invoice: {
           totalInvoices,
           unpaid: invoiceUnpaid,
+          partial: invoicePartial,
           paid: invoicePaid,
           cancelled: invoiceCancelled,
           totalUnpaidAmount: unpaidInvoiceAggregate._sum.grandTotal ?? 0,
+          totalPartialAmount: partialInvoiceAggregate._sum.grandTotal ?? 0,
           totalPaidAmount: paidInvoiceAggregate._sum.grandTotal ?? 0,
         },
         payment: {
@@ -689,9 +708,11 @@ export class DashboardService {
     const [
       totalInvoices,
       invoiceUnpaid,
+      invoicePartial,
       invoicePaid,
       invoiceCancelled,
       unpaidInvoiceAggregate,
+      partialInvoiceAggregate,
       paidInvoiceAggregate,
       cancelledInvoiceAggregate,
       latestInvoices,
@@ -701,6 +722,12 @@ export class DashboardService {
       this.prisma.invoice.count({
         where: {
           status: InvoiceStatus.UNPAID,
+        },
+      }),
+
+      this.prisma.invoice.count({
+        where: {
+          status: InvoiceStatus.PARTIAL,
         },
       }),
 
@@ -719,6 +746,15 @@ export class DashboardService {
       this.prisma.invoice.aggregate({
         where: {
           status: InvoiceStatus.UNPAID,
+        },
+        _sum: {
+          grandTotal: true,
+        },
+      }),
+
+      this.prisma.invoice.aggregate({
+        where: {
+          status: InvoiceStatus.PARTIAL,
         },
         _sum: {
           grandTotal: true,
@@ -761,14 +797,17 @@ export class DashboardService {
         overview: {
           totalInvoices,
           unpaid: invoiceUnpaid,
+          partial: invoicePartial,
           paid: invoicePaid,
           cancelled: invoiceCancelled,
           totalUnpaidAmount: unpaidInvoiceAggregate._sum.grandTotal ?? 0,
+          totalPartialAmount: partialInvoiceAggregate._sum.grandTotal ?? 0,
           totalPaidAmount: paidInvoiceAggregate._sum.grandTotal ?? 0,
           totalCancelledAmount: cancelledInvoiceAggregate._sum.grandTotal ?? 0,
         },
         invoiceStatus: {
           unpaid: invoiceUnpaid,
+          partial: invoicePartial,
           paid: invoicePaid,
           cancelled: invoiceCancelled,
         },

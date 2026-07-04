@@ -57,15 +57,19 @@ export class ReportsService {
 
   async getArAging() {
     const invoices = await this.prisma.invoice.findMany({
-      where: { status: InvoiceStatus.UNPAID },
+      where: {
+        status: { in: [InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL] },
+      },
       include: {
         customer: { select: { id: true, name: true, code: true } },
+        payments: true,
       },
       orderBy: { dueDate: 'asc' },
     });
 
     const rows = invoices.map((inv) => {
-      const amount = Number(inv.grandTotal);
+      const paid = inv.payments.reduce((sum, p) => sum + Number(p.amount), 0);
+      const amount = Number(inv.grandTotal) - paid;
       const bucket = getAgingBucket(inv.dueDate, amount);
       const daysOverdue = inv.dueDate
         ? Math.max(
@@ -144,15 +148,22 @@ export class ReportsService {
 
   async getApAging() {
     const bills = await this.prisma.vendorBill.findMany({
-      where: { status: VendorBillStatus.UNPAID },
+      where: {
+        status: { in: [VendorBillStatus.UNPAID, VendorBillStatus.PARTIAL] },
+      },
       include: {
         vendor: { select: { id: true, name: true, code: true } },
+        vendorPayments: true,
       },
       orderBy: { dueDate: 'asc' },
     });
 
     const rows = bills.map((bill) => {
-      const amount = Number(bill.grandTotal);
+      const paid = bill.vendorPayments.reduce(
+        (sum, p) => sum + Number(p.amount),
+        0,
+      );
+      const amount = Number(bill.grandTotal) - paid;
       const bucket = getAgingBucket(bill.dueDate, amount);
       const daysOverdue = bill.dueDate
         ? Math.max(

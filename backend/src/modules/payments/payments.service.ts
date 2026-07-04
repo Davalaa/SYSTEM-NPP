@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InvoiceStatus, PaymentMethod } from '@prisma/client';
+import { InvoiceStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { CreatePaymentFromInvoiceDto } from './dto/create-payment-from-invoice.dto';
@@ -76,18 +76,46 @@ export class PaymentsService {
       throw new NotFoundException('Invoice tidak ditemukan');
     }
 
-    if (invoice.status !== InvoiceStatus.UNPAID) {
+    if (
+      invoice.status !== InvoiceStatus.UNPAID &&
+      invoice.status !== InvoiceStatus.PARTIAL
+    ) {
       throw new BadRequestException(
-        'Payment hanya bisa dibuat untuk invoice dengan status UNPAID',
+        'Payment hanya bisa dibuat untuk invoice dengan status UNPAID atau PARTIAL',
       );
     }
 
-    if (invoice.payments && invoice.payments.length > 0) {
-      throw new BadRequestException('Invoice ini sudah memiliki data payment');
+    const paidSoFar = invoice.payments.reduce(
+      (sum, p) => sum.plus(p.amount),
+      new Prisma.Decimal(0),
+    );
+    const outstanding = new Prisma.Decimal(invoice.grandTotal).minus(
+      paidSoFar,
+    );
+
+    if (outstanding.lessThanOrEqualTo(0)) {
+      throw new BadRequestException('Invoice ini sudah lunas');
+    }
+
+    const amount =
+      dto.amount !== undefined ? new Prisma.Decimal(dto.amount) : outstanding;
+
+    if (amount.lessThanOrEqualTo(0)) {
+      throw new BadRequestException(
+        'Jumlah pembayaran harus lebih besar dari 0',
+      );
+    }
+
+    if (amount.greaterThan(outstanding)) {
+      throw new BadRequestException(
+        `Jumlah pembayaran melebihi sisa tagihan invoice (sisa: ${outstanding.toFixed(2)})`,
+      );
     }
 
     const paymentNo = `PAY-${Date.now()}`;
-    const amount = invoice.grandTotal;
+    const newStatus = amount.greaterThanOrEqualTo(outstanding)
+      ? InvoiceStatus.PAID
+      : InvoiceStatus.PARTIAL;
 
     return this.prisma.$transaction(async (tx) => {
       const payment = await tx.payment.create({
@@ -117,8 +145,8 @@ export class PaymentsService {
           id: invoice.id,
         },
         data: {
-          status: InvoiceStatus.PAID,
-          paidAt: new Date(),
+          status: newStatus,
+          paidAt: newStatus === InvoiceStatus.PAID ? new Date() : null,
         },
         include: {
           customer: true,
@@ -135,7 +163,10 @@ export class PaymentsService {
       );
 
       return {
-        message: 'Payment berhasil dibuat dan invoice berhasil ditandai PAID',
+        message:
+          newStatus === InvoiceStatus.PAID
+            ? 'Payment berhasil dibuat dan invoice berhasil ditandai PAID'
+            : 'Payment berhasil dibuat dan invoice berstatus PARTIAL',
         payment,
         invoice: updatedInvoice,
       };

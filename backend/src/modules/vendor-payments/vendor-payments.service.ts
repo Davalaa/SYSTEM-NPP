@@ -3,7 +3,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { VendorBillStatus, VendorPaymentMethod } from '@prisma/client';
+import {
+  Prisma,
+  VendorBillStatus,
+  VendorPaymentMethod,
+} from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { CreateVendorPaymentFromVendorBillDto } from './dto/create-vendor-payment-from-vendor-bill.dto';
@@ -84,20 +88,46 @@ export class VendorPaymentsService {
       throw new NotFoundException('Vendor bill tidak ditemukan');
     }
 
-    if (vendorBill.status !== VendorBillStatus.UNPAID) {
+    if (
+      vendorBill.status !== VendorBillStatus.UNPAID &&
+      vendorBill.status !== VendorBillStatus.PARTIAL
+    ) {
       throw new BadRequestException(
-        'Vendor payment hanya bisa dibuat untuk vendor bill dengan status UNPAID',
+        'Vendor payment hanya bisa dibuat untuk vendor bill dengan status UNPAID atau PARTIAL',
       );
     }
 
-    if (vendorBill.vendorPayments && vendorBill.vendorPayments.length > 0) {
+    const paidSoFar = vendorBill.vendorPayments.reduce(
+      (sum, p) => sum.plus(p.amount),
+      new Prisma.Decimal(0),
+    );
+    const outstanding = new Prisma.Decimal(vendorBill.grandTotal).minus(
+      paidSoFar,
+    );
+
+    if (outstanding.lessThanOrEqualTo(0)) {
+      throw new BadRequestException('Vendor bill ini sudah lunas');
+    }
+
+    const amount =
+      dto.amount !== undefined ? new Prisma.Decimal(dto.amount) : outstanding;
+
+    if (amount.lessThanOrEqualTo(0)) {
       throw new BadRequestException(
-        'Vendor bill ini sudah memiliki data vendor payment',
+        'Jumlah pembayaran harus lebih besar dari 0',
+      );
+    }
+
+    if (amount.greaterThan(outstanding)) {
+      throw new BadRequestException(
+        `Jumlah pembayaran melebihi sisa tagihan vendor bill (sisa: ${outstanding.toFixed(2)})`,
       );
     }
 
     const vendorPaymentNo = `VPAY-${Date.now()}`;
-    const amount = vendorBill.grandTotal;
+    const newStatus = amount.greaterThanOrEqualTo(outstanding)
+      ? VendorBillStatus.PAID
+      : VendorBillStatus.PARTIAL;
 
     return this.prisma.$transaction(async (tx) => {
       const vendorPayment = await tx.vendorPayment.create({
@@ -127,8 +157,8 @@ export class VendorPaymentsService {
           id: vendorBill.id,
         },
         data: {
-          status: VendorBillStatus.PAID,
-          paidAt: new Date(),
+          status: newStatus,
+          paidAt: newStatus === VendorBillStatus.PAID ? new Date() : null,
         },
         include: {
           vendor: true,
@@ -146,7 +176,9 @@ export class VendorPaymentsService {
 
       return {
         message:
-          'Vendor payment berhasil dibuat dan vendor bill berhasil ditandai PAID',
+          newStatus === VendorBillStatus.PAID
+            ? 'Vendor payment berhasil dibuat dan vendor bill berhasil ditandai PAID'
+            : 'Vendor payment berhasil dibuat dan vendor bill berstatus PARTIAL',
         vendorPayment,
         vendorBill: updatedVendorBill,
       };

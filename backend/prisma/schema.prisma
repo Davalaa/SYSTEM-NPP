@@ -62,6 +62,7 @@ enum PurchaseOrderStatus {
 
 enum InvoiceStatus {
   UNPAID
+  PARTIAL
   PAID
   CANCELLED
 }
@@ -75,6 +76,7 @@ enum PaymentMethod {
 
 enum VendorBillStatus {
   UNPAID
+  PARTIAL
   PAID
   CANCELLED
 }

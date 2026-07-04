@@ -53,10 +53,20 @@ export default function VendorBillsPage() {
     }
   };
 
-  const unpaidCount = bills.filter((b) => b.status === 'UNPAID').length;
+  const outstandingOf = (b: VendorBill) => {
+    const alreadyPaid = (b.vendorPayments ?? []).reduce(
+      (sum, p) => sum + Number(p.amount),
+      0,
+    );
+    return Number(b.grandTotal) - alreadyPaid;
+  };
+
+  const unpaidCount = bills.filter(
+    (b) => b.status === 'UNPAID' || b.status === 'PARTIAL',
+  ).length;
   const totalHutang = bills
-    .filter((b) => b.status === 'UNPAID')
-    .reduce((sum, b) => sum + Number(b.grandTotal), 0);
+    .filter((b) => b.status === 'UNPAID' || b.status === 'PARTIAL')
+    .reduce((sum, b) => sum + outstandingOf(b), 0);
 
   return (
     <div>

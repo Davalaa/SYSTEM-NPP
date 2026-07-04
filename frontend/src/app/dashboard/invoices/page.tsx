@@ -55,19 +55,29 @@ export default function InvoicesPage() {
     }
   };
 
-  const unpaidCount = invoices.filter((i) => i.status === 'UNPAID').length;
+  const outstandingOf = (i: Invoice) => {
+    const alreadyPaid = (i.payments ?? []).reduce(
+      (sum, p) => sum + Number(p.amount),
+      0,
+    );
+    return Number(i.grandTotal) - alreadyPaid;
+  };
+
+  const unpaidCount = invoices.filter(
+    (i) => i.status === 'UNPAID' || i.status === 'PARTIAL',
+  ).length;
   const paidCount = invoices.filter((i) => i.status === 'PAID').length;
 
   const overdueCount = invoices.filter(
     (i) =>
-      i.status === 'UNPAID' &&
+      (i.status === 'UNPAID' || i.status === 'PARTIAL') &&
       i.dueDate &&
       new Date(i.dueDate) < new Date(),
   ).length;
 
   const totalUnpaid = invoices
-    .filter((i) => i.status === 'UNPAID')
-    .reduce((sum, i) => sum + Number(i.grandTotal), 0);
+    .filter((i) => i.status === 'UNPAID' || i.status === 'PARTIAL')
+    .reduce((sum, i) => sum + outstandingOf(i), 0);
 
   return (
     <div>

@@ -26,19 +26,38 @@ function formatRupiah(value: number) {
 }
 
 export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props) {
+  const alreadyPaid = (invoice.payments ?? []).reduce(
+    (sum, p) => sum + Number(p.amount),
+    0,
+  );
+  const outstanding = Number(invoice.grandTotal) - alreadyPaid;
+
   const [method, setMethod] = useState<PaymentMethod>('BANK_TRANSFER');
   const [paymentDate, setPaymentDate] = useState(
     new Date().toISOString().split('T')[0],
   );
+  const [amount, setAmount] = useState(String(outstanding));
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async () => {
     setError('');
+
+    const amountNumber = Number(amount);
+    if (!amountNumber || amountNumber <= 0) {
+      setError('Jumlah pembayaran harus lebih besar dari 0');
+      return;
+    }
+    if (amountNumber > outstanding) {
+      setError(`Jumlah pembayaran melebihi sisa tagihan (${formatRupiah(outstanding)})`);
+      return;
+    }
+
     setLoading(true);
     try {
       await api.post(`/payments/from-invoice/${invoice.id}`, {
+        amount: amountNumber,
         method,
         paymentDate,
         note: note || undefined,
@@ -62,9 +81,19 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
             <span>Customer</span>
             <span className="font-medium text-gray-900">{invoice.customer.name}</span>
           </div>
+          <div className="mt-2 flex justify-between text-gray-600">
+            <span>Total Invoice</span>
+            <span className="font-medium text-gray-900">{formatRupiah(invoice.grandTotal)}</span>
+          </div>
+          {alreadyPaid > 0 && (
+            <div className="mt-1 flex justify-between text-gray-600">
+              <span>Sudah Dibayar</span>
+              <span className="font-medium text-gray-900">{formatRupiah(alreadyPaid)}</span>
+            </div>
+          )}
           <div className="mt-2 flex justify-between border-t border-gray-200 pt-2 font-semibold text-gray-900">
-            <span>Jumlah yang Dibayar</span>
-            <span className="text-green-700">{formatRupiah(invoice.grandTotal)}</span>
+            <span>Sisa Tagihan</span>
+            <span className="text-green-700">{formatRupiah(outstanding)}</span>
           </div>
         </div>
 
@@ -73,6 +102,23 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
         )}
 
         <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Jumlah Pembayaran
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={outstanding}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+            <p className="mt-1 text-xs text-gray-400">
+              Boleh diisi sebagian (cicilan), maksimal {formatRupiah(outstanding)}
+            </p>
+          </div>
+
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Metode Pembayaran

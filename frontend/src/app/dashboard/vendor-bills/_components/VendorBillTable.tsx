@@ -13,6 +13,7 @@ interface Props {
 
 const statusConfig: Record<VendorBillStatus, { label: string; className: string }> = {
   UNPAID:    { label: 'Belum Dibayar', className: 'bg-yellow-100 text-yellow-700' },
+  PARTIAL:   { label: 'Sebagian',      className: 'bg-orange-100 text-orange-700' },
   PAID:      { label: 'Sudah Dibayar', className: 'bg-green-100 text-green-700' },
   CANCELLED: { label: 'Dibatalkan',    className: 'bg-red-100 text-red-700' },
 };
@@ -60,6 +61,7 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
             <th className="px-4 py-3">Jatuh Tempo</th>
             <th className="px-4 py-3">Dibayar</th>
             <th className="px-4 py-3 text-right">Grand Total</th>
+            <th className="px-4 py-3 text-right">Sisa Tagihan</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3">Dibuat Oleh</th>
             <th className="px-4 py-3"></th>
@@ -69,9 +71,15 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
           {bills.map((bill) => {
             const { label, className } = statusConfig[bill.status];
             const isOverdue =
-              bill.status === 'UNPAID' &&
+              (bill.status === 'UNPAID' || bill.status === 'PARTIAL') &&
               bill.dueDate &&
               new Date(bill.dueDate) < new Date();
+
+            const alreadyPaid = (bill.vendorPayments ?? []).reduce(
+              (sum, p) => sum + Number(p.amount),
+              0,
+            );
+            const outstanding = Number(bill.grandTotal) - alreadyPaid;
 
             return (
               <tr key={bill.id} className="hover:bg-gray-50">
@@ -96,6 +104,15 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
                 <td className="px-4 py-3 text-right font-semibold text-gray-900">
                   {formatRupiah(bill.grandTotal)}
                 </td>
+                <td className="px-4 py-3 text-right">
+                  {bill.status === 'UNPAID' || bill.status === 'PARTIAL' ? (
+                    <span className="font-medium text-orange-600">
+                      {formatRupiah(outstanding)}
+                    </span>
+                  ) : (
+                    <span className="text-gray-400">-</span>
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${className}`}>
                     {label}
@@ -115,14 +132,17 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
                       {downloadingId === bill.id ? 'Mengunduh...' : '📄 Invoice PDF'}
                     </button>
 
+                    {(bill.status === 'UNPAID' || bill.status === 'PARTIAL') && (
+                      <button
+                        onClick={() => onCreatePayment(bill)}
+                        className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
+                      >
+                        Bayar
+                      </button>
+                    )}
+
                     {bill.status === 'UNPAID' && (
                       <>
-                        <button
-                          onClick={() => onCreatePayment(bill)}
-                          className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
-                        >
-                          Bayar
-                        </button>
                         <button
                           onClick={() => onMarkPaid(bill)}
                           className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
