@@ -8,6 +8,7 @@ import { Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { PdfService } from '../pdf/pdf.service';
 import { buildInvoicePdf } from '../pdf/templates/invoice-template';
+import { CompanySettingsService } from '../company-settings/company-settings.service';
 
 @ApiTags('Invoices')
 @ApiBearerAuth()
@@ -16,6 +17,7 @@ export class InvoicesController {
   constructor(
     private readonly invoicesService: InvoicesService,
     private readonly pdfService: PdfService,
+    private readonly companySettings: CompanySettingsService,
   ) {}
 
   @Get()
@@ -54,7 +56,8 @@ export class InvoicesController {
   @Get(':id/pdf')
   async downloadPdf(@Param('id') id: string, @Res() res: Response) {
     const invoice = await this.invoicesService.findOne(id);
-    const docDefinition = buildInvoicePdf(invoice as any);
+    const company = await this.companySettings.get();
+    const docDefinition = buildInvoicePdf(invoice as any, company);
     const pdfBuffer = await this.pdfService.generate(docDefinition);
 
     res.set({

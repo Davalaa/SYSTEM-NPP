@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +7,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StockInDto } from './dto/stock-in.dto';
 import { StockOutDto } from './dto/stock-out.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
+import { stockIn, stockOut } from './stock.helper';
 
 @Injectable()
 export class InventoryService {
@@ -29,6 +29,37 @@ export class InventoryService {
     });
   }
 
+  // Stok per batch: NO, KD ITEM, NAMA ITEM, JUMLAH, SATUAN, HARGA, ED & BATCH
+  async getStockBatches() {
+    const batches = await this.prisma.stockBatch.findMany({
+      where: { quantity: { gt: 0 } },
+      orderBy: [{ expiryDate: 'asc' }, { createdAt: 'asc' }],
+      include: {
+        product: {
+          include: { category: true },
+        },
+        warehouse: true,
+      },
+    });
+
+    return batches.map((batch, index) => ({
+      no: index + 1,
+      id: batch.id,
+      productId: batch.productId,
+      kdItem: batch.product.code,
+      namaItem: batch.product.name,
+      category: batch.product.category?.name ?? null,
+      jumlah: batch.quantity,
+      satuan: batch.unit || batch.product.unit,
+      harga: batch.price,
+      expiryDate: batch.expiryDate,
+      batchNumber: batch.batchNumber,
+      warehouseId: batch.warehouseId,
+      warehouseName: batch.warehouse.name,
+      updatedAt: batch.updatedAt,
+    }));
+  }
+
   async getStockMovements() {
     return this.prisma.stockMovement.findMany({
       orderBy: {
@@ -46,92 +77,50 @@ export class InventoryService {
   }
 
   async stockIn(dto: StockInDto) {
-    await this.validateProductAndWarehouse(dto.productId, dto.warehouseId);
+    const { product } = await this.validateProductAndWarehouse(
+      dto.productId,
+      dto.warehouseId,
+    );
 
     return this.prisma.$transaction(async (tx) => {
-      const stockBalance = await tx.stockBalance.upsert({
-        where: {
-          productId_warehouseId: {
-            productId: dto.productId,
-            warehouseId: dto.warehouseId,
-          },
-        },
-        update: {
-          quantity: {
-            increment: dto.quantity,
-          },
-        },
-        create: {
-          productId: dto.productId,
-          warehouseId: dto.warehouseId,
-          quantity: dto.quantity,
-        },
-      });
-
-      const stockMovement = await tx.stockMovement.create({
-        data: {
-          productId: dto.productId,
-          warehouseId: dto.warehouseId,
-          type: StockMovementType.IN,
-          quantity: dto.quantity,
-          referenceNo: dto.referenceNo,
-          note: dto.note,
-        },
+      const stockMovement = await stockIn(tx, {
+        productId: dto.productId,
+        warehouseId: dto.warehouseId,
+        quantity: dto.quantity,
+        batchNumber: dto.batchNumber,
+        expiryDate: dto.expiryDate ? new Date(dto.expiryDate) : null,
+        unit: dto.unit || product.unit,
+        price: dto.price,
+        referenceNo: dto.referenceNo,
+        note: dto.note,
       });
 
       return {
         message: 'Stok masuk berhasil dicatat',
-        stockBalance,
         stockMovement,
       };
     });
   }
 
   async stockOut(dto: StockOutDto) {
-    await this.validateProductAndWarehouse(dto.productId, dto.warehouseId);
-
-    const existingBalance = await this.prisma.stockBalance.findUnique({
-      where: {
-        productId_warehouseId: {
-          productId: dto.productId,
-          warehouseId: dto.warehouseId,
-        },
-      },
-    });
-
-    if (!existingBalance || existingBalance.quantity < dto.quantity) {
-      throw new BadRequestException('Stok tidak mencukupi');
-    }
+    const { product } = await this.validateProductAndWarehouse(
+      dto.productId,
+      dto.warehouseId,
+    );
 
     return this.prisma.$transaction(async (tx) => {
-      const stockBalance = await tx.stockBalance.update({
-        where: {
-          productId_warehouseId: {
-            productId: dto.productId,
-            warehouseId: dto.warehouseId,
-          },
-        },
-        data: {
-          quantity: {
-            decrement: dto.quantity,
-          },
-        },
-      });
-
-      const stockMovement = await tx.stockMovement.create({
-        data: {
-          productId: dto.productId,
-          warehouseId: dto.warehouseId,
-          type: StockMovementType.OUT,
-          quantity: dto.quantity,
-          referenceNo: dto.referenceNo,
-          note: dto.note,
-        },
+      const stockMovement = await stockOut(tx, {
+        productId: dto.productId,
+        warehouseId: dto.warehouseId,
+        quantity: dto.quantity,
+        batchNumber: dto.batchNumber,
+        referenceNo: dto.referenceNo,
+        note: dto.note,
+        productName: product.name,
       });
 
       return {
         message: 'Stok keluar berhasil dicatat',
-        stockBalance,
         stockMovement,
       };
     });

@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import SOTable from './_components/SOTable';
 import ConfirmSOModal from './_components/ConfirmSOModal';
 import CreateInvoiceModal from './_components/CreateInvoiceModal';
+import SOFormModal from './_components/SOFormModal';
 import api from '@/lib/api';
 import type { SalesOrder } from '@/lib/types';
 
@@ -14,6 +15,8 @@ export default function SalesOrdersPage() {
   const [confirmTarget, setConfirmTarget] = useState<SalesOrder | null>(null);
   const [cancelTarget, setCancelTarget] = useState<SalesOrder | null>(null);
   const [invoiceTarget, setInvoiceTarget] = useState<SalesOrder | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editTarget, setEditTarget] = useState<SalesOrder | null>(null);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelNote, setCancelNote] = useState('');
 
@@ -69,8 +72,18 @@ export default function SalesOrdersPage() {
         </div>
 
         {/* Info cara bikin SO */}
-        <div className="mb-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
-          💡 Sales Order dibuat otomatis dari halaman <strong>Quotation</strong> dengan klik &quot;Konversi ke SO&quot; pada quotation yang sudah <strong>APPROVED</strong>.
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <div className="flex-1 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
+            💡 Catat <strong>form order dari rumah sakit</strong> dengan tombol di samping (isinya boleh
+            beda dari SPH), atau konversi dari <strong>Quotation APPROVED</strong>. Stok berkurang saat
+            invoice terbit, bukan saat konfirmasi SO.
+          </div>
+          <button
+            onClick={() => setShowCreateForm(true)}
+            className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            + Catat Order RS
+          </button>
         </div>
 
         {loading ? (
@@ -81,9 +94,18 @@ export default function SalesOrdersPage() {
             onConfirm={setConfirmTarget}
             onCancel={setCancelTarget}
             onCreateInvoice={setInvoiceTarget}
+            onEdit={setEditTarget}
           />
         )}
       </div>
+
+      {(showCreateForm || editTarget) && (
+        <SOFormModal
+          order={editTarget}
+          onDone={() => { setShowCreateForm(false); setEditTarget(null); fetchOrders(); }}
+          onCancel={() => { setShowCreateForm(false); setEditTarget(null); }}
+        />
+      )}
 
       {/* Modal Konfirmasi SO */}
       {confirmTarget && (

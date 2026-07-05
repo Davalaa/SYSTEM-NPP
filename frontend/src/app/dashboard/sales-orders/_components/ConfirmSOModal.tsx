@@ -47,7 +47,7 @@ export default function ConfirmSOModal({ order, onDone, onCancel }: Props) {
 
         {/* Ringkasan item */}
         <div className="mb-4 rounded-lg bg-gray-50 p-3">
-          <p className="mb-2 text-xs font-semibold uppercase text-gray-500">Item yang akan keluar dari stok:</p>
+          <p className="mb-2 text-xs font-semibold uppercase text-gray-500">Item yang akan divalidasi ketersediaan stoknya:</p>
           <ul className="space-y-1">
             {order.items.map((item) => (
               <li key={item.id} className="flex justify-between text-sm text-gray-700">
@@ -95,8 +95,9 @@ export default function ConfirmSOModal({ order, onDone, onCancel }: Props) {
           </div>
         </div>
 
-        <div className="mt-4 rounded-lg bg-yellow-50 px-3 py-2 text-xs text-yellow-700">
-          ⚠ Setelah dikonfirmasi, stok produk di gudang yang dipilih akan berkurang otomatis.
+        <div className="mt-4 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-700">
+          ℹ Konfirmasi hanya memvalidasi ketersediaan stok di gudang yang dipilih. Stok baru
+          benar-benar berkurang saat <strong>invoice diterbitkan</strong> (barang dikirim).
         </div>
 
         <div className="mt-6 flex justify-end gap-3">
@@ -111,7 +112,7 @@ export default function ConfirmSOModal({ order, onDone, onCancel }: Props) {
             disabled={loading}
             className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
           >
-            {loading ? 'Memproses...' : 'Konfirmasi & Kurangi Stok'}
+            {loading ? 'Memproses...' : 'Konfirmasi Sales Order'}
           </button>
         </div>
       </div>

@@ -13,6 +13,7 @@ export const ACC = {
   BEBAN_MARKETING: '5-3000',
   BEBAN_OPERASIONAL: '5-4000',
   BEBAN_ADMINISTRASI: '5-5000',
+  BEBAN_PAJAK: '5-6000',
   BEBAN_LAINNYA: '5-9000',
 };
 
@@ -99,6 +100,12 @@ export const DEFAULT_COA = [
     name: 'Beban Administrasi',
     type: 'EXPENSE',
     description: 'Biaya administrasi dan umum',
+  },
+  {
+    code: '5-6000',
+    name: 'Beban Pajak (PPN)',
+    type: 'EXPENSE',
+    description: 'Pembayaran PPN dan pajak lainnya',
   },
   {
     code: '5-9000',

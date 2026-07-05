@@ -1102,7 +1102,7 @@ export class DashboardService {
           vendorBillNo: vendorPayment.vendorBill.vendorBillNo,
           purchaseOrderId: vendorPayment.vendorBill.purchaseOrderId,
           purchaseOrderNo:
-            vendorPayment.vendorBill.purchaseOrder.purchaseOrderNo,
+            vendorPayment.vendorBill.purchaseOrder?.purchaseOrderNo ?? null,
           vendorId: vendorPayment.vendorId,
           vendorName: vendorPayment.vendor.name,
           paymentDate: vendorPayment.paymentDate,

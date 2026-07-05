@@ -69,8 +69,45 @@ export interface StockMovement {
   warehouse: Warehouse;
   type: 'IN' | 'OUT' | 'ADJUSTMENT';
   quantity: number;
+  unit?: string | null;
+  price?: number | null;
+  batchNumber?: string | null;
+  expiryDate?: string | null;
+  referenceNo?: string | null;
   note?: string | null;
   createdAt: string;
+}
+
+// Stok per batch: NO, KD ITEM, NAMA ITEM, JUMLAH, SATUAN, HARGA, ED & BATCH
+export interface StockBatchRow {
+  no: number;
+  id: string;
+  productId: string;
+  kdItem: string;
+  namaItem: string;
+  category: string | null;
+  jumlah: number;
+  satuan: string;
+  harga: number;
+  expiryDate: string | null;
+  batchNumber: string;
+  warehouseId: string;
+  warehouseName: string;
+  updatedAt: string;
+}
+
+export interface CompanySetting {
+  id: string;
+  companyName: string;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  npwp: string | null;
+  licenseNumbers: string | null;
+  bankName: string | null;
+  bankAccountName: string | null;
+  bankAccountNo: string | null;
+  logoBase64: string | null;
 }
 
 export interface Role {
@@ -133,9 +170,14 @@ export interface SalesOrderItem {
   id: string;
   productId: string;
   product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  unit?: string | null;
   quantity: number;
   price: number;
   discount: number;
+  taxRate?: number | null;
+  taxAmount?: number | null;
+  expiryDate?: string | null;
+  batchNumber?: string | null;
   total: number;
   notes: string | null;
 }
@@ -149,6 +191,7 @@ export interface SalesOrder {
   customer: Pick<Customer, 'id' | 'name' | 'code'>;
   salesId: string | null;
   sales: Pick<User, 'id' | 'name'> | null;
+  warehouseId?: string | null;
   status: SalesOrderStatus;
   note: string | null;
   subtotal: number;
@@ -163,6 +206,21 @@ export interface SalesOrder {
 }
 
 export type InvoiceStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'CANCELLED';
+
+export interface InvoiceItem {
+  id: string;
+  productId: string;
+  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  unit?: string | null;
+  quantity: number;
+  price: number;
+  discount: number;
+  taxRate?: number | null;
+  taxAmount?: number | null;
+  expiryDate?: string | null;
+  batchNumber?: string | null;
+  total: number;
+}
 
 export interface Invoice {
   id: string;
@@ -181,6 +239,7 @@ export interface Invoice {
   note: string | null;
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
+  items?: InvoiceItem[];
   payments?: Pick<Payment, 'id' | 'amount' | 'paymentDate' | 'method'>[];
 }
 
@@ -266,11 +325,32 @@ export interface Payment {
 
 export type VendorBillStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'CANCELLED';
 
+export interface VendorBillItem {
+  id: string;
+  productId: string;
+  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  unit?: string | null;
+  quantity: number;
+  price: number;
+  discount: number;
+  taxRate?: number | null;
+  taxAmount?: number | null;
+  expiryDate?: string | null;
+  batchNumber?: string | null;
+  total: number;
+}
+
 export interface VendorBill {
   id: string;
   vendorBillNo: string;
-  purchaseOrderId: string;
-  purchaseOrder: Pick<PurchaseOrder, 'id' | 'purchaseOrderNo' | 'items'>;
+  vendorInvoiceNo?: string | null;
+  purchaseOrderId: string | null;
+  purchaseOrder: Pick<PurchaseOrder, 'id' | 'purchaseOrderNo' | 'items'> | null;
+  purchaseRequestId?: string | null;
+  purchaseRequest?: { id: string; requestNo: string } | null;
+  warehouseId?: string | null;
+  warehouse?: Pick<Warehouse, 'id' | 'name'> | null;
+  items?: VendorBillItem[];
   vendorId: string;
   vendor: Pick<Vendor, 'id' | 'name' | 'code'>;
   status: VendorBillStatus;
@@ -381,7 +461,7 @@ export interface JournalEntry {
 }
 
 export type PayrollStatus = 'DRAFT' | 'PAID';
-export type ManualExpenseCategory = 'FEE_MARKETING' | 'BIAYA_OPERASIONAL' | 'BIAYA_ADMINISTRASI' | 'BIAYA_LAINNYA';
+export type ManualExpenseCategory = 'FEE_MARKETING' | 'BIAYA_OPERASIONAL' | 'BIAYA_ADMINISTRASI' | 'PPN' | 'BIAYA_LAINNYA';
 
 export interface Payroll {
   id: string;

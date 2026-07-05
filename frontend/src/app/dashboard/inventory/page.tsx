@@ -4,27 +4,31 @@ import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import StockBalanceTable from './_components/StockBalanceTable';
 import StockMovementTable from './_components/StockMovementTable';
+import StockBatchTable from './_components/StockBatchTable';
 import StockForm from './_components/StockForm';
 import api from '@/lib/api';
-import type { StockBalance, StockMovement } from '@/lib/types';
+import type { StockBalance, StockBatchRow, StockMovement } from '@/lib/types';
 
 type StockFormType = 'IN' | 'OUT' | 'ADJUSTMENT';
 
 export default function InventoryPage() {
   const [balances, setBalances] = useState<StockBalance[]>([]);
+  const [batches, setBatches] = useState<StockBatchRow[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'balance' | 'movement'>('balance');
+  const [activeTab, setActiveTab] = useState<'balance' | 'batch' | 'movement'>('balance');
   const [showForm, setShowForm] = useState<StockFormType | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [bRes, mRes] = await Promise.all([
+      const [bRes, batRes, mRes] = await Promise.all([
         api.get('/inventory/stock-balances'),
+        api.get('/inventory/stock-batches'),
         api.get('/inventory/stock-movements'),
       ]);
       setBalances(bRes.data);
+      setBatches(batRes.data);
       setMovements(mRes.data);
     } finally {
       setLoading(false);
@@ -74,6 +78,16 @@ export default function InventoryPage() {
               Saldo Stok
             </button>
             <button
+              onClick={() => setActiveTab('batch')}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === 'batch'
+                  ? 'bg-gray-900 text-white'
+                  : 'bg-white text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              Stok per Batch (ED)
+            </button>
+            <button
               onClick={() => setActiveTab('movement')}
               className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                 activeTab === 'movement'
@@ -112,6 +126,8 @@ export default function InventoryPage() {
           <div className="py-16 text-center text-sm text-gray-400">Memuat data...</div>
         ) : activeTab === 'balance' ? (
           <StockBalanceTable balances={balances} />
+        ) : activeTab === 'batch' ? (
+          <StockBatchTable batches={batches} />
         ) : (
           <StockMovementTable movements={movements} />
         )}

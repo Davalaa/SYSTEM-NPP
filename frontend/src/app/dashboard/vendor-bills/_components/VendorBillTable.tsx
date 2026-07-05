@@ -44,7 +44,7 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
       <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center">
         <p className="text-gray-400">Belum ada Vendor Bill.</p>
         <p className="mt-1 text-sm text-gray-400">
-          Buat dari Purchase Order yang sudah RECEIVED.
+          Input faktur vendor saat barang sampai di gudang, atau buat dari Purchase Order yang sudah RECEIVED.
         </p>
       </div>
     );
@@ -56,8 +56,9 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
         <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
           <tr>
             <th className="px-4 py-3">No. Vendor Bill</th>
+            <th className="px-4 py-3">No. Faktur Vendor</th>
             <th className="px-4 py-3">Vendor</th>
-            <th className="px-4 py-3">Dari PO</th>
+            <th className="px-4 py-3">Referensi</th>
             <th className="px-4 py-3">Jatuh Tempo</th>
             <th className="px-4 py-3">Dibayar</th>
             <th className="px-4 py-3 text-right">Grand Total</th>
@@ -86,9 +87,13 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
                 <td className="px-4 py-3 font-mono text-xs font-medium text-gray-800">
                   {bill.vendorBillNo}
                 </td>
+                <td className="px-4 py-3 font-mono text-xs text-gray-600">
+                  {bill.vendorInvoiceNo || '-'}
+                </td>
                 <td className="px-4 py-3 font-medium text-gray-900">{bill.vendor.name}</td>
                 <td className="px-4 py-3 text-xs text-gray-500">
-                  {bill.purchaseOrder.purchaseOrderNo}
+                  {bill.purchaseOrder?.purchaseOrderNo ??
+                    (bill.purchaseRequest ? `PR ${bill.purchaseRequest.requestNo}` : 'Faktur langsung')}
                 </td>
                 <td className="px-4 py-3 text-sm">
                   {bill.dueDate ? (

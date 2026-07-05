@@ -28,7 +28,8 @@ interface VendorBillData {
   purchaseOrder: {
     purchaseOrderNo: string;
     items: VendorBillItem[];
-  };
+  } | null;
+  items?: VendorBillItem[];
   subtotal: number;
   discount: number;
   tax: number;
@@ -56,7 +57,10 @@ function formatDate(date: Date | string | null | undefined): string {
 }
 
 export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
-  const items = bill.purchaseOrder?.items || [];
+  const items =
+    bill.items && bill.items.length > 0
+      ? bill.items
+      : bill.purchaseOrder?.items || [];
   const itemRows: TableCell[][] = items.map((item, index) => [
     {
       text: String(index + 1),

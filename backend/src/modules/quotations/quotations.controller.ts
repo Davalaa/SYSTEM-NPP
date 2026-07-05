@@ -10,6 +10,7 @@ import { Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { PdfService } from '../pdf/pdf.service';
 import { buildQuotationPdf } from '../pdf/templates/quotation-template';
+import { CompanySettingsService } from '../company-settings/company-settings.service';
 
 class SubmitQuotationApprovalDto {
   @ApiProperty({
@@ -28,6 +29,7 @@ export class QuotationsController {
   constructor(
     private readonly quotationsService: QuotationsService,
     private readonly pdfService: PdfService,
+    private readonly companySettings: CompanySettingsService,
   ) {}
 
   @Post()
@@ -71,7 +73,8 @@ export class QuotationsController {
   @Get(':id/pdf')
   async downloadPdf(@Param('id') id: string, @Res() res: Response) {
     const quotation = await this.quotationsService.findOne(id);
-    const docDefinition = buildQuotationPdf(quotation as any);
+    const company = await this.companySettings.get();
+    const docDefinition = buildQuotationPdf(quotation as any, company);
     const pdfBuffer = await this.pdfService.generate(docDefinition);
 
     res.set({

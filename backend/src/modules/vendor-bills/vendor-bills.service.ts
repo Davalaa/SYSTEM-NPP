@@ -6,6 +6,8 @@ import {
 import { PurchaseOrderStatus, VendorBillStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
+import { stockIn } from '../inventory/stock.helper';
+import { CreateVendorBillDto } from './dto/create-vendor-bill.dto';
 import { CreateVendorBillFromPurchaseOrderDto } from './dto/create-vendor-bill-from-purchase-order.dto';
 
 @Injectable()
@@ -22,8 +24,15 @@ export class VendorBillsService {
       },
       include: {
         vendor: true,
+        warehouse: true,
         createdBy: true,
         vendorPayments: true,
+        purchaseRequest: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
         purchaseOrder: {
           include: {
             items: {
@@ -44,8 +53,15 @@ export class VendorBillsService {
       },
       include: {
         vendor: true,
+        warehouse: true,
         createdBy: true,
         vendorPayments: true,
+        purchaseRequest: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
         purchaseOrder: {
           include: {
             vendor: true,
@@ -66,6 +82,152 @@ export class VendorBillsService {
     }
 
     return vendorBill;
+  }
+
+  /**
+   * Input faktur vendor langsung (tanpa harus lewat PO) — sekaligus
+   * penerimaan barang: stok masuk per batch berdasarkan item faktur.
+   * Vendor bisa mengirim sebagian dari PR (tergantung stok mereka),
+   * jadi item diinput sesuai faktur yang datang, bukan sesuai PR.
+   * Pembayaran ke vendor selalu berdasarkan faktur ini.
+   */
+  async create(dto: CreateVendorBillDto, createdById: string) {
+    const vendor = await this.prisma.vendor.findUnique({
+      where: { id: dto.vendorId },
+    });
+    if (!vendor) {
+      throw new BadRequestException('Vendor tidak ditemukan');
+    }
+
+    const warehouse = await this.prisma.warehouse.findUnique({
+      where: { id: dto.warehouseId },
+    });
+    if (!warehouse) {
+      throw new BadRequestException('Gudang tidak ditemukan');
+    }
+
+    if (dto.purchaseRequestId) {
+      const pr = await this.prisma.purchaseRequest.findUnique({
+        where: { id: dto.purchaseRequestId },
+      });
+      if (!pr) {
+        throw new BadRequestException('Purchase request tidak ditemukan');
+      }
+    }
+
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: dto.items.map((i) => i.productId) } },
+    });
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    for (const item of dto.items) {
+      if (!productMap.has(item.productId)) {
+        throw new BadRequestException(
+          `Product tidak ditemukan: ${item.productId}`,
+        );
+      }
+    }
+
+    // Hitung total per item: qty * harga * (1 - disc%) + PPN per item
+    const calculatedItems = dto.items.map((item) => {
+      const product = productMap.get(item.productId)!;
+      const discountPct = item.discount ?? 0;
+      const lineTotal = item.quantity * item.price * (1 - discountPct / 100);
+      const taxRate = item.taxRate ?? 0;
+      const taxAmount = lineTotal * (taxRate / 100);
+
+      return {
+        productId: item.productId,
+        unit: item.unit || product.unit,
+        quantity: item.quantity,
+        price: item.price,
+        discount: discountPct,
+        taxRate,
+        taxAmount,
+        expiryDate: item.expiryDate ? new Date(item.expiryDate) : null,
+        batchNumber: item.batchNumber?.trim() || null,
+        total: lineTotal,
+      };
+    });
+
+    const subtotal = calculatedItems.reduce((sum, i) => sum + i.total, 0);
+    const totalItemTax = calculatedItems.reduce(
+      (sum, i) => sum + i.taxAmount,
+      0,
+    );
+    const discount = dto.discount ?? 0;
+    const grandTotal = subtotal - discount + totalItemTax;
+
+    const vendorBillNo = `VB-${Date.now()}`;
+
+    const vendorBill = await this.prisma.$transaction(async (tx) => {
+      const bill = await tx.vendorBill.create({
+        data: {
+          vendorBillNo,
+          vendorInvoiceNo: dto.vendorInvoiceNo,
+          vendorId: dto.vendorId,
+          warehouseId: dto.warehouseId,
+          purchaseRequestId: dto.purchaseRequestId,
+          status: VendorBillStatus.UNPAID,
+          billDate: dto.billDate ? new Date(dto.billDate) : new Date(),
+          dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+          subtotal,
+          discount,
+          tax: totalItemTax,
+          grandTotal,
+          note: dto.note,
+          createdById,
+          items: {
+            create: calculatedItems,
+          },
+        },
+        include: {
+          vendor: true,
+          warehouse: true,
+          createdBy: true,
+          purchaseRequest: true,
+          items: {
+            include: {
+              product: true,
+            },
+          },
+        },
+      });
+
+      // Stok masuk per item faktur (dengan ED & batch)
+      for (const item of calculatedItems) {
+        const product = productMap.get(item.productId)!;
+        await stockIn(tx, {
+          productId: item.productId,
+          warehouseId: dto.warehouseId,
+          quantity: item.quantity,
+          batchNumber: item.batchNumber,
+          expiryDate: item.expiryDate,
+          unit: item.unit,
+          price: item.price,
+          referenceNo: bill.vendorBillNo,
+          note: `Penerimaan barang dari faktur vendor ${
+            dto.vendorInvoiceNo || bill.vendorBillNo
+          } (${vendor.name}) - ${product.name}`,
+          createdById,
+        });
+      }
+
+      return bill;
+    });
+
+    // Auto journal: Persediaan (D) vs Hutang Usaha (K)
+    await this.accounting.journalVendorBillCreated(
+      vendorBill.id,
+      Number(vendorBill.grandTotal),
+      createdById,
+    );
+
+    return {
+      message:
+        'Faktur vendor berhasil dicatat dan stok barang masuk ke gudang',
+      vendorBill,
+    };
   }
 
   async createFromPurchaseOrder(
@@ -128,10 +290,27 @@ export class VendorBillsService {
         grandTotal: purchaseOrder.grandTotal,
         note: dto.note,
         createdById,
+        // Salin item PO agar bentuk faktur seragam dengan input langsung.
+        // Stok TIDAK masuk lagi di sini (sudah masuk saat PO di-receive).
+        items: {
+          create: purchaseOrder.items.map((item) => ({
+            productId: item.productId,
+            unit: item.product.unit,
+            quantity: item.quantity,
+            price: item.price,
+            discount: item.discount,
+            total: item.total,
+          })),
+        },
       },
       include: {
         vendor: true,
         createdBy: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
         purchaseOrder: {
           include: {
             items: {

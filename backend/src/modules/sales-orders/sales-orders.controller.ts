@@ -1,6 +1,8 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ConfirmSalesOrderDto } from './dto/confirm-sales-order.dto';
+import { CreateSalesOrderDto } from './dto/create-sales-order.dto';
+import { UpdateSalesOrderDto } from './dto/update-sales-order.dto';
 import { SalesOrdersService } from './sales-orders.service';
 import type { AuthUser } from '../auth/decorators/current-user.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -19,6 +21,17 @@ export class SalesOrdersController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.salesOrdersService.findOne(id);
+  }
+
+  // SO manual dari form order rumah sakit (boleh beda dari SPH)
+  @Post()
+  create(@Body() dto: CreateSalesOrderDto, @CurrentUser() user: AuthUser) {
+    return this.salesOrdersService.create(dto, user.id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateSalesOrderDto) {
+    return this.salesOrdersService.update(id, dto);
   }
 
   @Post('from-quotation/:quotationId')

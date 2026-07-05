@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import VendorBillTable from './_components/VendorBillTable';
+import ReceiveVendorInvoiceModal from './_components/ReceiveVendorInvoiceModal';
 import CreateVendorPaymentModal from '../vendor-payments/_components/CreateVendorPaymentModal';
 import api from '@/lib/api';
 import type { VendorBill } from '@/lib/types';
@@ -13,6 +14,7 @@ export default function VendorBillsPage() {
   const [markPaidTarget, setMarkPaidTarget] = useState<VendorBill | null>(null);
   const [cancelTarget, setCancelTarget] = useState<VendorBill | null>(null);
   const [paymentTarget, setPaymentTarget] = useState<VendorBill | null>(null);
+  const [showReceiveModal, setShowReceiveModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   const fetchBills = useCallback(async () => {
@@ -89,8 +91,18 @@ export default function VendorBillsPage() {
           </div>
         </div>
 
-        <div className="mb-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
-          💡 Vendor Bill dibuat dari <strong>Purchase Order</strong> yang sudah <strong>RECEIVED</strong>.
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <div className="flex-1 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
+            💡 Saat barang dari vendor sampai di gudang, input <strong>faktur vendor</strong> di sini —
+            stok otomatis bertambah sesuai item, ED &amp; batch faktur, dan pembayaran ke vendor
+            berdasarkan faktur (bukan purchase request).
+          </div>
+          <button
+            onClick={() => setShowReceiveModal(true)}
+            className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            + Input Faktur Vendor
+          </button>
         </div>
 
         {loading ? (
@@ -104,6 +116,13 @@ export default function VendorBillsPage() {
           />
         )}
       </div>
+
+      {showReceiveModal && (
+        <ReceiveVendorInvoiceModal
+          onDone={() => { setShowReceiveModal(false); fetchBills(); }}
+          onCancel={() => setShowReceiveModal(false)}
+        />
+      )}
 
       {paymentTarget && (
         <CreateVendorPaymentModal

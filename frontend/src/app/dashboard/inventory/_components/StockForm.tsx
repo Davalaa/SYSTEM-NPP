@@ -36,6 +36,10 @@ export default function StockForm({ type, onSubmit, onCancel }: Props) {
     productId: '',
     warehouseId: '',
     quantity: 0,
+    batchNumber: '',
+    expiryDate: '',
+    unit: '',
+    price: '',
     note: '',
   });
 
@@ -93,12 +97,24 @@ export default function StockForm({ type, onSubmit, onCancel }: Props) {
               newQuantity: Number(form.quantity),
               note: form.note,
             }
-          : {
-              productId: form.productId,
-              warehouseId: form.warehouseId,
-              quantity: Number(form.quantity),
-              note: form.note,
-            };
+          : type === 'IN'
+            ? {
+                productId: form.productId,
+                warehouseId: form.warehouseId,
+                quantity: Number(form.quantity),
+                batchNumber: form.batchNumber || undefined,
+                expiryDate: form.expiryDate || undefined,
+                unit: form.unit || undefined,
+                price: form.price ? Number(form.price) : undefined,
+                note: form.note,
+              }
+            : {
+                productId: form.productId,
+                warehouseId: form.warehouseId,
+                quantity: Number(form.quantity),
+                batchNumber: form.batchNumber || undefined,
+                note: form.note,
+              };
 
       await api.post(endpoint, payload);
 
@@ -183,6 +199,66 @@ export default function StockForm({ type, onSubmit, onCancel }: Props) {
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
+
+          {type !== 'ADJUSTMENT' && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  No. Batch{type === 'OUT' ? ' (opsional)' : ''}
+                </label>
+                <input
+                  type="text"
+                  value={form.batchNumber}
+                  onChange={(e) => set('batchNumber', e.target.value)}
+                  placeholder="Contoh: B2406A"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              {type === 'IN' && (
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    ED (Expiry Date)
+                  </label>
+                  <input
+                    type="date"
+                    value={form.expiryDate}
+                    onChange={(e) => set('expiryDate', e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {type === 'IN' && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Satuan
+                </label>
+                <input
+                  type="text"
+                  value={form.unit}
+                  onChange={(e) => set('unit', e.target.value)}
+                  placeholder="btl / box / strip"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Harga
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={form.price}
+                  onChange={(e) => set('price', e.target.value)}
+                  placeholder="Harga beli per satuan"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">

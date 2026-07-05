@@ -77,6 +77,10 @@ export default function CreateInvoiceModal({ order, onDone, onCancel }: Props) {
           </div>
         </div>
 
+        <div className="mb-4 rounded-lg bg-yellow-50 px-3 py-2 text-xs text-yellow-700">
+          ⚠ Stok produk akan berkurang otomatis saat invoice ini diterbitkan (barang dikirim).
+        </div>
+
         {error && (
           <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}

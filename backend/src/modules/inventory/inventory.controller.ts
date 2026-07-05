@@ -15,6 +15,11 @@ export class InventoryController {
     return this.inventoryService.getStockBalances();
   }
 
+  @Get('stock-batches')
+  getStockBatches() {
+    return this.inventoryService.getStockBatches();
+  }
+
   @Get('stock-movements')
   getStockMovements() {
     return this.inventoryService.getStockMovements();

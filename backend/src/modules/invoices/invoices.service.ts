@@ -6,6 +6,7 @@ import {
 import { InvoiceStatus, SalesOrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
+import { stockIn, stockOut } from '../inventory/stock.helper';
 import { CreateInvoiceFromSalesOrderDto } from './dto/create-invoice-from-sales-order.dto';
 
 @Injectable()
@@ -24,6 +25,11 @@ export class InvoicesService {
         customer: true,
         createdBy: true,
         payments: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
         salesOrder: {
           include: {
             items: {
@@ -46,6 +52,11 @@ export class InvoicesService {
         customer: true,
         createdBy: true,
         payments: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
         salesOrder: {
           include: {
             customer: true,
@@ -113,35 +124,79 @@ export class InvoicesService {
       );
     }
 
+    if (!salesOrder.warehouseId) {
+      throw new BadRequestException(
+        'Sales order belum memiliki gudang. Konfirmasi ulang sales order dengan memilih gudang.',
+      );
+    }
+
     const invoiceNo = `INV-${Date.now()}`;
 
-    const invoice = await this.prisma.invoice.create({
-      data: {
-        invoiceNo,
-        salesOrderId,
-        customerId: salesOrder.customerId,
-        status: InvoiceStatus.UNPAID,
-        dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
-        subtotal: salesOrder.subtotal,
-        discount: salesOrder.discount,
-        tax: salesOrder.tax,
-        grandTotal: salesOrder.grandTotal,
-        note: dto.note,
-        createdById,
-      },
-      include: {
-        customer: true,
-        createdBy: true,
-        salesOrder: {
-          include: {
-            items: {
-              include: {
-                product: true,
+    // Stok berkurang saat invoice terbit (barang dikirim), per batch
+    // sesuai item sales order.
+    const invoice = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.invoice.create({
+        data: {
+          invoiceNo,
+          salesOrderId,
+          customerId: salesOrder.customerId,
+          status: InvoiceStatus.UNPAID,
+          dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+          subtotal: salesOrder.subtotal,
+          discount: salesOrder.discount,
+          tax: salesOrder.tax,
+          grandTotal: salesOrder.grandTotal,
+          note: dto.note,
+          createdById,
+          items: {
+            create: salesOrder.items.map((item) => ({
+              productId: item.productId,
+              unit: item.unit,
+              quantity: item.quantity,
+              price: item.price,
+              discount: item.discount,
+              taxRate: item.taxRate,
+              taxAmount: item.taxAmount,
+              expiryDate: item.expiryDate,
+              batchNumber: item.batchNumber,
+              total: item.total,
+            })),
+          },
+        },
+        include: {
+          customer: true,
+          createdBy: true,
+          items: {
+            include: {
+              product: true,
+            },
+          },
+          salesOrder: {
+            include: {
+              items: {
+                include: {
+                  product: true,
+                },
               },
             },
           },
         },
-      },
+      });
+
+      for (const item of salesOrder.items) {
+        await stockOut(tx, {
+          productId: item.productId,
+          warehouseId: salesOrder.warehouseId!,
+          quantity: item.quantity,
+          batchNumber: item.batchNumber,
+          referenceNo: created.invoiceNo,
+          note: `Pengiriman barang untuk invoice ${created.invoiceNo} (SO ${salesOrder.salesOrderNo})`,
+          createdById,
+          productName: item.product?.name,
+        });
+      }
+
+      return created;
     });
 
     // Auto journal: Piutang Usaha (D) vs Pendapatan Penjualan (K)
@@ -152,7 +207,8 @@ export class InvoicesService {
     );
 
     return {
-      message: 'Invoice berhasil dibuat dari sales order',
+      message:
+        'Invoice berhasil dibuat dari sales order dan stok barang keluar dari gudang',
       invoice,
     };
   }
@@ -211,30 +267,57 @@ export class InvoicesService {
       throw new BadRequestException('Invoice sudah berstatus CANCELLED');
     }
 
-    const updatedInvoice = await this.prisma.invoice.update({
-      where: {
-        id,
-      },
-      data: {
-        status: InvoiceStatus.CANCELLED,
-      },
-      include: {
-        customer: true,
-        createdBy: true,
-        salesOrder: {
-          include: {
-            items: {
-              include: {
-                product: true,
+    const salesOrder = await this.prisma.salesOrder.findUnique({
+      where: { id: invoice.salesOrderId },
+    });
+
+    const updatedInvoice = await this.prisma.$transaction(async (tx) => {
+      // Kembalikan stok yang sudah dipotong saat invoice terbit
+      if (salesOrder?.warehouseId) {
+        for (const item of invoice.items) {
+          await stockIn(tx, {
+            productId: item.productId,
+            warehouseId: salesOrder.warehouseId,
+            quantity: item.quantity,
+            batchNumber: item.batchNumber,
+            expiryDate: item.expiryDate,
+            unit: item.unit,
+            referenceNo: invoice.invoiceNo,
+            note: `Pengembalian stok karena invoice ${invoice.invoiceNo} dibatalkan`,
+          });
+        }
+      }
+
+      return tx.invoice.update({
+        where: {
+          id,
+        },
+        data: {
+          status: InvoiceStatus.CANCELLED,
+        },
+        include: {
+          customer: true,
+          createdBy: true,
+          items: {
+            include: {
+              product: true,
+            },
+          },
+          salesOrder: {
+            include: {
+              items: {
+                include: {
+                  product: true,
+                },
               },
             },
           },
         },
-      },
+      });
     });
 
     return {
-      message: 'Invoice berhasil dibatalkan',
+      message: 'Invoice berhasil dibatalkan dan stok dikembalikan ke gudang',
       invoice: updatedInvoice,
     };
   }

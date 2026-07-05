@@ -68,7 +68,10 @@ const menuItems = [
   {
     group: 'Admin',
     roles: ['SUPERADMIN', 'ADMIN'],
-    items: [{ label: 'Users', href: '/dashboard/users', icon: '🔑' }],
+    items: [
+      { label: 'Users', href: '/dashboard/users', icon: '🔑' },
+      { label: 'Pengaturan Perusahaan', href: '/dashboard/settings', icon: '⚙️' },
+    ],
   },
 ];
 

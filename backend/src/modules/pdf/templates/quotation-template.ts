@@ -3,7 +3,11 @@ import type {
   TableCell,
   TableLayout,
 } from 'pdfmake/interfaces';
-import { NPP_LOGO_BASE64 } from './npp-logo';
+import {
+  buildCompanyHeader,
+  CompanyInfo,
+  FALLBACK_COMPANY,
+} from './company-header';
 
 interface QuotationItem {
   product: {
@@ -85,7 +89,9 @@ const statusLabel: Record<string, { text: string; color: string }> = {
 
 export function buildQuotationPdf(
   quotation: QuotationData,
+  company?: CompanyInfo | null,
 ): TDocumentDefinitions {
+  const info = company ?? FALLBACK_COMPANY;
   // Gunakan unit override per item; fallback ke unit master produk
   const itemRows: TableCell[][] = quotation.items.map((item, index) => {
     const displayUnit =
@@ -156,67 +162,12 @@ export function buildQuotationPdf(
     pageMargins: [40, 60, 40, 60],
 
     content: [
-      // Header: Logo + Info Perusahaan | Judul Dokumen
-      {
-        columns: [
-          {
-            width: 60,
-            image: NPP_LOGO_BASE64,
-            fit: [55, 55],
-            margin: [0, 0, 10, 0],
-          },
-          {
-            width: '*',
-            stack: [
-              {
-                text: 'PT. NUSA PHARMA PERSADA',
-                style: 'companyName',
-              },
-              {
-                text: 'Bekasi, Jawa Barat | Telp: (021) 0000-0000',
-                style: 'companyInfo',
-              },
-              {
-                text: 'NPWP: 01.234.567.8-051.000  |  NIB: 1234567890123',
-                style: 'companyInfo',
-              },
-              {
-                text: 'Email: info@nusapharmapersada.co.id',
-                style: 'companyInfo',
-              },
-            ],
-          },
-          {
-            width: 'auto',
-            stack: [
-              {
-                text: 'QUOTATION',
-                style: 'docTitle',
-                alignment: 'right',
-              },
-              {
-                text: quotation.quotationNo,
-                style: 'docNumber',
-                alignment: 'right',
-              },
-            ],
-          },
-        ],
-      },
-
-      {
-        canvas: [
-          {
-            type: 'line',
-            x1: 0,
-            y1: 10,
-            x2: 515,
-            y2: 10,
-            lineWidth: 1,
-            lineColor: '#cccccc',
-          },
-        ],
-      },
+      // Kop surat: logo, alamat, no HP, no izin legal (dari Pengaturan Perusahaan)
+      ...buildCompanyHeader(
+        info,
+        'SURAT PENAWARAN HARGA',
+        quotation.quotationNo,
+      ),
 
       {
         columns: [

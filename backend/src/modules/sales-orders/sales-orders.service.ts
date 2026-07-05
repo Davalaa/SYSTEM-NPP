@@ -3,12 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  QuotationStatus,
-  SalesOrderStatus,
-  StockMovementType,
-} from '@prisma/client';
+import { QuotationStatus, SalesOrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CreateSalesOrderDto } from './dto/create-sales-order.dto';
+import { UpdateSalesOrderDto } from './dto/update-sales-order.dto';
 
 @Injectable()
 export class SalesOrdersService {
@@ -16,6 +14,191 @@ export class SalesOrdersService {
 
   private generateSalesOrderNo() {
     return `SO-${Date.now()}`;
+  }
+
+  // Hitung total per item: qty * harga * (1 - disc%) + PPN per item
+  private async buildItems(items: CreateSalesOrderDto['items']) {
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: items.map((i) => i.productId) } },
+    });
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    for (const item of items) {
+      if (!productMap.has(item.productId)) {
+        throw new BadRequestException(
+          `Product tidak ditemukan: ${item.productId}`,
+        );
+      }
+    }
+
+    const calculatedItems = items.map((item) => {
+      const product = productMap.get(item.productId)!;
+      const discountPct = item.discount ?? 0;
+      const lineTotal = item.quantity * item.price * (1 - discountPct / 100);
+      const taxRate = item.taxRate ?? 0;
+      const taxAmount = lineTotal * (taxRate / 100);
+
+      return {
+        productId: item.productId,
+        unit: item.unit || product.unit,
+        quantity: item.quantity,
+        price: item.price,
+        discount: discountPct,
+        taxRate,
+        taxAmount,
+        expiryDate: item.expiryDate ? new Date(item.expiryDate) : null,
+        batchNumber: item.batchNumber?.trim() || null,
+        total: lineTotal,
+      };
+    });
+
+    const subtotal = calculatedItems.reduce((sum, i) => sum + i.total, 0);
+    const totalItemTax = calculatedItems.reduce(
+      (sum, i) => sum + i.taxAmount,
+      0,
+    );
+
+    return { calculatedItems, subtotal, totalItemTax };
+  }
+
+  /**
+   * Buat sales order manual dari form order rumah sakit.
+   * Isinya boleh berbeda dari SPH — RS menyesuaikan ketentuan mereka.
+   */
+  async create(dto: CreateSalesOrderDto, createdById: string) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id: dto.customerId },
+    });
+    if (!customer) {
+      throw new BadRequestException('Customer tidak ditemukan');
+    }
+
+    if (dto.quotationId) {
+      const quotation = await this.prisma.quotation.findUnique({
+        where: { id: dto.quotationId },
+      });
+      if (!quotation) {
+        throw new BadRequestException('Quotation/SPH tidak ditemukan');
+      }
+    }
+
+    const { calculatedItems, subtotal, totalItemTax } = await this.buildItems(
+      dto.items,
+    );
+    const discount = dto.discount ?? 0;
+    const grandTotal = subtotal - discount + totalItemTax;
+
+    return this.prisma.salesOrder.create({
+      data: {
+        salesOrderNo: this.generateSalesOrderNo(),
+        quotationId: dto.quotationId,
+        customerId: dto.customerId,
+        salesId: dto.salesId,
+        createdById,
+        status: SalesOrderStatus.DRAFT,
+        orderDate: dto.orderDate ? new Date(dto.orderDate) : new Date(),
+        subtotal,
+        discount,
+        tax: totalItemTax,
+        grandTotal,
+        note: dto.note,
+        items: {
+          create: calculatedItems,
+        },
+      },
+      include: {
+        quotation: true,
+        customer: true,
+        sales: true,
+        createdBy: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
+      },
+    });
+  }
+
+  /** Edit sales order DRAFT (menyesuaikan form order dari rumah sakit) */
+  async update(id: string, dto: UpdateSalesOrderDto) {
+    const salesOrder = await this.findOne(id);
+
+    if (salesOrder.status !== SalesOrderStatus.DRAFT) {
+      throw new BadRequestException(
+        'Sales order hanya bisa diubah saat status DRAFT',
+      );
+    }
+
+    if (dto.customerId) {
+      const customer = await this.prisma.customer.findUnique({
+        where: { id: dto.customerId },
+      });
+      if (!customer) {
+        throw new BadRequestException('Customer tidak ditemukan');
+      }
+    }
+
+    if (dto.items && dto.items.length > 0) {
+      const { calculatedItems, subtotal, totalItemTax } = await this.buildItems(
+        dto.items,
+      );
+      const discount = dto.discount ?? Number(salesOrder.discount);
+      const grandTotal = subtotal - discount + totalItemTax;
+
+      return this.prisma.$transaction(async (tx) => {
+        await tx.salesOrderItem.deleteMany({ where: { salesOrderId: id } });
+
+        return tx.salesOrder.update({
+          where: { id },
+          data: {
+            customerId: dto.customerId,
+            salesId: dto.salesId,
+            orderDate: dto.orderDate ? new Date(dto.orderDate) : undefined,
+            subtotal,
+            discount,
+            tax: totalItemTax,
+            grandTotal,
+            note: dto.note,
+            items: {
+              create: calculatedItems,
+            },
+          },
+          include: {
+            quotation: true,
+            customer: true,
+            sales: true,
+            createdBy: true,
+            items: {
+              include: {
+                product: true,
+              },
+            },
+          },
+        });
+      });
+    }
+
+    return this.prisma.salesOrder.update({
+      where: { id },
+      data: {
+        customerId: dto.customerId,
+        salesId: dto.salesId,
+        orderDate: dto.orderDate ? new Date(dto.orderDate) : undefined,
+        note: dto.note,
+      },
+      include: {
+        quotation: true,
+        customer: true,
+        sales: true,
+        createdBy: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
+      },
+    });
   }
 
   async findAll() {
@@ -111,9 +294,12 @@ export class SalesOrdersService {
           items: {
             create: quotation.items.map((item) => ({
               productId: item.productId,
+              unit: item.unit,
               quantity: item.quantity,
               price: item.price,
               discount: item.discount,
+              taxRate: item.taxRate,
+              taxAmount: item.taxAmount,
               total: item.total,
             })),
           },
@@ -168,87 +354,70 @@ export class SalesOrdersService {
       throw new BadRequestException('Sales Order tidak memiliki item');
     }
 
+    // Validasi ketersediaan stok saja. Stok BARU dipotong saat invoice
+    // terbit (barang dikirim), bukan saat konfirmasi SO.
     for (const item of salesOrder.items) {
-      const stockBalance = await this.prisma.stockBalance.findUnique({
-        where: {
-          productId_warehouseId: {
-            productId: item.productId,
-            warehouseId,
+      if (item.batchNumber) {
+        const batch = await this.prisma.stockBatch.findUnique({
+          where: {
+            productId_warehouseId_batchNumber: {
+              productId: item.productId,
+              warehouseId,
+              batchNumber: item.batchNumber,
+            },
           },
-        },
-      });
+        });
 
-      if (!stockBalance) {
-        throw new BadRequestException(
-          `Stok produk ${
-            item.product?.name || item.productId
-          } di gudang ini belum tersedia`,
-        );
-      }
-
-      if (stockBalance.quantity < item.quantity) {
-        throw new BadRequestException(
-          `Stok produk ${
-            item.product?.name || item.productId
-          } tidak mencukupi. Stok tersedia: ${
-            stockBalance.quantity
-          }, dibutuhkan: ${item.quantity}`,
-        );
-      }
-    }
-
-    return this.prisma.$transaction(async (tx) => {
-      for (const item of salesOrder.items) {
-        await tx.stockBalance.update({
+        if (!batch || batch.quantity < item.quantity) {
+          throw new BadRequestException(
+            `Stok batch ${item.batchNumber} untuk produk ${
+              item.product?.name || item.productId
+            } tidak mencukupi. Tersedia: ${batch?.quantity ?? 0}, dibutuhkan: ${item.quantity}`,
+          );
+        }
+      } else {
+        const stockBalance = await this.prisma.stockBalance.findUnique({
           where: {
             productId_warehouseId: {
               productId: item.productId,
               warehouseId,
             },
           },
-          data: {
-            quantity: {
-              decrement: item.quantity,
-            },
-          },
         });
 
-        await tx.stockMovement.create({
-          data: {
-            productId: item.productId,
-            warehouseId,
-            type: StockMovementType.OUT,
-            quantity: item.quantity,
-            referenceNo: salesOrder.salesOrderNo,
-            createdById: confirmedById,
-            note:
-              note ||
-              `Stock out otomatis dari Sales Order ${salesOrder.salesOrderNo}`,
-          },
-        });
+        if (!stockBalance || stockBalance.quantity < item.quantity) {
+          throw new BadRequestException(
+            `Stok produk ${
+              item.product?.name || item.productId
+            } tidak mencukupi. Stok tersedia: ${
+              stockBalance?.quantity ?? 0
+            }, dibutuhkan: ${item.quantity}`,
+          );
+        }
       }
+    }
 
-      return tx.salesOrder.update({
-        where: { id },
-        data: {
-          status: SalesOrderStatus.CONFIRMED,
-          confirmedById,
-          confirmedAt: new Date(),
-          note: note || salesOrder.note,
-        },
-        include: {
-          quotation: true,
-          customer: true,
-          sales: true,
-          createdBy: true,
-          confirmedBy: true,
-          items: {
-            include: {
-              product: true,
-            },
+    return this.prisma.salesOrder.update({
+      where: { id },
+      data: {
+        status: SalesOrderStatus.CONFIRMED,
+        warehouseId,
+        confirmedById,
+        confirmedAt: new Date(),
+        note: note || salesOrder.note,
+      },
+      include: {
+        quotation: true,
+        customer: true,
+        sales: true,
+        createdBy: true,
+        confirmedBy: true,
+        items: {
+          include: {
+            product: true,
           },
         },
-      });
+      },
     });
   }
 

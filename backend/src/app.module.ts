@@ -29,6 +29,7 @@ import { VendorPricelistsModule } from './modules/vendor-pricelists/vendor-price
 import { AccountingModule } from './modules/accounting/accounting.module';
 import { PayrollModule } from './modules/payroll/payroll.module';
 import { ManualExpensesModule } from './modules/manual-expenses/manual-expenses.module';
+import { CompanySettingsModule } from './modules/company-settings/company-settings.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { ManualExpensesModule } from './modules/manual-expenses/manual-expenses.
     AccountingModule,
     PayrollModule,
     ManualExpensesModule,
+    CompanySettingsModule,
   ],
   controllers: [],
   providers: [

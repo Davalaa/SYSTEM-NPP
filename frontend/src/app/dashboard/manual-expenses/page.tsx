@@ -10,7 +10,8 @@ const fmt = (n: number) =>
 const CATEGORY_LABELS: Record<ManualExpenseCategory, string> = {
   FEE_MARKETING:      'Fee Marketing',
   BIAYA_OPERASIONAL:  'Biaya Operasional',
-  BIAYA_ADMINISTRASI: 'Biaya Administrasi',
+  BIAYA_ADMINISTRASI: 'Fee Administrasi',
+  PPN:                'PPN',
   BIAYA_LAINNYA:      'Biaya Lainnya',
 };
 
@@ -18,6 +19,7 @@ const CATEGORY_COLORS: Record<ManualExpenseCategory, string> = {
   FEE_MARKETING:      'bg-pink-100 text-pink-700',
   BIAYA_OPERASIONAL:  'bg-orange-100 text-orange-700',
   BIAYA_ADMINISTRASI: 'bg-blue-100 text-blue-700',
+  PPN:                'bg-purple-100 text-purple-700',
   BIAYA_LAINNYA:      'bg-gray-100 text-gray-700',
 };
 

@@ -14,15 +14,13 @@ export interface JournalLine {
 export class AccountingService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Seed default CoA jika belum ada
+  // Seed default CoA; akun baru yang belum ada ikut ditambahkan
+  // (skipDuplicates menjaga akun lama tidak tertimpa)
   async onModuleInit() {
-    const count = await this.prisma.chartOfAccount.count();
-    if (count === 0) {
-      await this.prisma.chartOfAccount.createMany({
-        data: DEFAULT_COA.map((a) => ({ ...a, type: a.type as AccountType })),
-        skipDuplicates: true,
-      });
-    }
+    await this.prisma.chartOfAccount.createMany({
+      data: DEFAULT_COA.map((a) => ({ ...a, type: a.type as AccountType })),
+      skipDuplicates: true,
+    });
   }
 
   // ─── Chart of Account ─────────────────────────────────────────
@@ -193,6 +191,7 @@ export class AccountingService implements OnModuleInit {
       FEE_MARKETING: ACC.BEBAN_MARKETING,
       BIAYA_OPERASIONAL: ACC.BEBAN_OPERASIONAL,
       BIAYA_ADMINISTRASI: ACC.BEBAN_ADMINISTRASI,
+      PPN: ACC.BEBAN_PAJAK,
       BIAYA_LAINNYA: ACC.BEBAN_LAINNYA,
     };
     const debitCode = expenseAccountMap[category] ?? ACC.BEBAN_LAINNYA;

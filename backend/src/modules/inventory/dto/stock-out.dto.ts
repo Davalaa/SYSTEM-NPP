@@ -13,6 +13,10 @@ export class StockOutDto {
 
   @IsOptional()
   @IsString()
+  batchNumber?: string;
+
+  @IsOptional()
+  @IsString()
   referenceNo?: string;
 
   @IsOptional()

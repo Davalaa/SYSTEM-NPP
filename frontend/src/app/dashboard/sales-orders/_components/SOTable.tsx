@@ -7,6 +7,7 @@ interface Props {
   onConfirm: (order: SalesOrder) => void;
   onCancel: (order: SalesOrder) => void;
   onCreateInvoice: (order: SalesOrder) => void;
+  onEdit: (order: SalesOrder) => void;
 }
 
 const statusConfig: Record<
@@ -40,6 +41,7 @@ export default function SOTable({
   onConfirm,
   onCancel,
   onCreateInvoice,
+  onEdit,
 }: Props) {
   if (orders.length === 0) {
     return (
@@ -118,6 +120,12 @@ export default function SOTable({
                   <div className="flex items-center justify-end gap-2">
                     {o.status === 'DRAFT' && (
                       <>
+                        <button
+                          onClick={() => onEdit(o)}
+                          className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100"
+                        >
+                          Edit
+                        </button>
                         <button
                           onClick={() => onConfirm(o)}
                           className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"

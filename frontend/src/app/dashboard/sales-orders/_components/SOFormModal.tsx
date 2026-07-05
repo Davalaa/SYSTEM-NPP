@@ -1,0 +1,242 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import api from '@/lib/api';
+import SearchableSelect from '@/components/SearchableSelect';
+import ItemLinesEditor, {
+  emptyLine,
+  lineTax,
+  lineTotal,
+  type LineItem,
+} from '@/components/ItemLinesEditor';
+import type { Customer, Product, Quotation, SalesOrder } from '@/lib/types';
+
+interface Props {
+  order?: SalesOrder | null; // isi = edit draft, kosong = buat baru
+  onDone: () => void;
+  onCancel: () => void;
+}
+
+const fmt = (n: number) =>
+  n.toLocaleString('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  });
+
+// Catat form order dari rumah sakit sebagai sales order.
+// Isinya boleh berbeda dari SPH karena RS menyesuaikan ketentuan mereka.
+export default function SOFormModal({ order, onDone, onCancel }: Props) {
+  const isEdit = Boolean(order);
+
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [quotations, setQuotations] = useState<Quotation[]>([]);
+
+  const [customerId, setCustomerId] = useState(order?.customerId ?? '');
+  const [quotationId, setQuotationId] = useState(order?.quotationId ?? '');
+  const [orderDate, setOrderDate] = useState(
+    new Date().toISOString().split('T')[0],
+  );
+  const [note, setNote] = useState(order?.note ?? '');
+  const [items, setItems] = useState<LineItem[]>(
+    order && order.items.length > 0
+      ? order.items.map((it) => ({
+          productId: it.productId,
+          quantity: String(it.quantity),
+          unit: it.unit || it.product.unit || '',
+          price: String(Number(it.price)),
+          discount: String(Number(it.discount)),
+          taxRate: String(Number(it.taxRate ?? 0)),
+          expiryDate: it.expiryDate
+            ? new Date(it.expiryDate).toISOString().split('T')[0]
+            : '',
+          batchNumber: it.batchNumber ?? '',
+        }))
+      : [emptyLine()],
+  );
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/customers'),
+      api.get('/products'),
+      api.get('/quotations'),
+    ]).then(([c, p, q]) => {
+      setCustomers(c.data);
+      setProducts(p.data);
+      setQuotations(q.data);
+    });
+  }, []);
+
+  const subtotal = items.reduce((s, it) => s + lineTotal(it), 0);
+  const totalTax = items.reduce((s, it) => s + lineTax(it), 0);
+  const grandTotal = subtotal + totalTax;
+
+  const handleSubmit = async () => {
+    setError('');
+
+    if (!customerId) return setError('Customer (rumah sakit) wajib dipilih');
+    const validItems = items.filter((it) => it.productId);
+    if (validItems.length === 0)
+      return setError('Minimal satu item order harus diisi');
+
+    const payload = {
+      customerId,
+      quotationId: quotationId || undefined,
+      orderDate: orderDate || undefined,
+      note: note || undefined,
+      items: validItems.map((it) => ({
+        productId: it.productId,
+        quantity: Number(it.quantity),
+        unit: it.unit || undefined,
+        price: Number(it.price) || 0,
+        discount: Number(it.discount) || 0,
+        taxRate: Number(it.taxRate) || 0,
+        expiryDate: it.expiryDate || undefined,
+        batchNumber: it.batchNumber || undefined,
+      })),
+    };
+
+    setLoading(true);
+    try {
+      if (isEdit && order) {
+        await api.patch(`/sales-orders/${order.id}`, payload);
+      } else {
+        await api.post('/sales-orders', payload);
+      }
+      onDone();
+    } catch (err: any) {
+      setError(err.response?.data?.message ?? 'Terjadi kesalahan');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+        <h3 className="text-lg font-semibold text-gray-900">
+          {isEdit
+            ? `Edit Sales Order ${order?.salesOrderNo}`
+            : 'Catat Order Rumah Sakit (Sales Order)'}
+        </h3>
+        <p className="mb-4 mt-1 text-xs text-gray-500">
+          Isi sesuai form order dari rumah sakit — boleh berbeda dari SPH.
+          Kolom: Kd Item, Nama Item, Jumlah, Satuan, Harga, ED &amp; Batch,
+          plus PPN per item untuk invoice.
+        </p>
+
+        {error && (
+          <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        <div className="mb-4 grid grid-cols-3 gap-3">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Customer / Rumah Sakit *
+            </label>
+            <SearchableSelect
+              options={customers.map((c) => ({
+                value: c.id,
+                label: `${c.code} — ${c.name}`,
+              }))}
+              value={customerId}
+              onChange={setCustomerId}
+              placeholder="Pilih customer..."
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Referensi SPH (opsional)
+            </label>
+            <SearchableSelect
+              options={quotations.map((q) => ({
+                value: q.id,
+                label: `${q.quotationNo} — ${q.customer.name}`,
+              }))}
+              value={quotationId ?? ''}
+              onChange={setQuotationId}
+              placeholder="Tanpa SPH"
+              isDisabled={isEdit}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Tanggal Order
+            </label>
+            <input
+              type="date"
+              value={orderDate}
+              onChange={(e) => setOrderDate(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <label className="mb-1 block text-sm font-medium text-gray-700">
+          Item Order *
+        </label>
+        <ItemLinesEditor
+          items={items}
+          onChange={setItems}
+          products={products}
+          defaultPriceField="sellingPrice"
+        />
+
+        <div className="mt-4 flex items-start justify-between gap-4">
+          <div className="flex-1">
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Catatan
+            </label>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              placeholder="Catatan (opsional)"
+              className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+          <div className="w-64 rounded-lg bg-gray-50 p-3 text-sm">
+            <div className="flex justify-between text-gray-600">
+              <span>Subtotal</span>
+              <span>{fmt(subtotal)}</span>
+            </div>
+            <div className="mt-1 flex justify-between text-gray-600">
+              <span>PPN Item</span>
+              <span>{fmt(totalTax)}</span>
+            </div>
+            <div className="mt-2 flex justify-between border-t border-gray-200 pt-2 font-semibold text-gray-900">
+              <span>Grand Total</span>
+              <span>{fmt(grandTotal)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            onClick={onCancel}
+            className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+          >
+            Batal
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {loading
+              ? 'Menyimpan...'
+              : isEdit
+                ? 'Simpan Perubahan'
+                : 'Simpan Sales Order'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

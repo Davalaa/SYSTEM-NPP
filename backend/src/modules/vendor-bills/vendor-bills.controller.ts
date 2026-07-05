@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { CreateVendorBillDto } from './dto/create-vendor-bill.dto';
 import { CreateVendorBillFromPurchaseOrderDto } from './dto/create-vendor-bill-from-purchase-order.dto';
 import { VendorBillsService } from './vendor-bills.service';
 import type { AuthUser } from '../auth/decorators/current-user.decorator';
@@ -25,6 +26,12 @@ export class VendorBillsController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.vendorBillsService.findOne(id);
+  }
+
+  // Input faktur vendor langsung = penerimaan barang (stok masuk per batch)
+  @Post()
+  create(@Body() dto: CreateVendorBillDto, @CurrentUser() user: AuthUser) {
+    return this.vendorBillsService.create(dto, user.id);
   }
 
   @Post('from-purchase-order/:purchaseOrderId')
