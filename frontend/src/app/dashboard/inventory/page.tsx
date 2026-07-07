@@ -18,6 +18,7 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'balance' | 'batch' | 'movement'>('balance');
   const [showForm, setShowForm] = useState<StockFormType | null>(null);
+  const [search, setSearch] = useState('');
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -47,6 +48,20 @@ export default function InventoryPage() {
   const lowStockCount = balances.filter(
     (b) => b.quantity <= b.product.minimumStock
   ).length;
+
+  const q = search.trim().toLowerCase();
+  const matches = (...values: (string | null | undefined)[]) =>
+    q === '' || values.some((v) => (v ?? '').toLowerCase().includes(q));
+
+  const filteredBalances = balances.filter((b) =>
+    matches(b.product.name, b.product.code, b.warehouse.name)
+  );
+  const filteredBatches = batches.filter((b) =>
+    matches(b.kdItem, b.namaItem, b.batchNumber, b.warehouseName)
+  );
+  const filteredMovements = movements.filter((m) =>
+    matches(m.product.name, m.product.code, m.warehouse.name, m.note)
+  );
 
   return (
     <div>
@@ -99,7 +114,14 @@ export default function InventoryPage() {
             </button>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              placeholder="Cari produk, kode, gudang, batch..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-64 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
             <button
               onClick={() => setShowForm('IN')}
               className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
@@ -125,11 +147,11 @@ export default function InventoryPage() {
         {loading ? (
           <div className="py-16 text-center text-sm text-gray-400">Memuat data...</div>
         ) : activeTab === 'balance' ? (
-          <StockBalanceTable balances={balances} />
+          <StockBalanceTable balances={filteredBalances} />
         ) : activeTab === 'batch' ? (
-          <StockBatchTable batches={batches} />
+          <StockBatchTable batches={filteredBatches} />
         ) : (
-          <StockMovementTable movements={movements} />
+          <StockMovementTable movements={filteredMovements} />
         )}
       </div>
 

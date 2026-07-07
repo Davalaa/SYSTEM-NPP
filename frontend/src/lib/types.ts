@@ -31,6 +31,14 @@ export interface ProductCategory {
   createdAt: string;
 }
 
+export interface ProductUnitConversion {
+  id: string;
+  productId: string;
+  unitName: string;
+  conversionFactor: number;
+  isBase: boolean;
+}
+
 export interface Product {
   id: string;
   code: string;
@@ -44,6 +52,7 @@ export interface Product {
   minimumStock: number;
   isActive: boolean;
   createdAt: string;
+  unitConversions?: ProductUnitConversion[];
 }
 
 export interface Warehouse {

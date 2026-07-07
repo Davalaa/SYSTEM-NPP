@@ -423,4 +423,58 @@ export class ReportsService {
       range: { from: range.from ?? null, to: range.to ?? null },
     };
   }
+
+  // ─── Laporan Penjualan Detail ───────────────────────────────────────
+
+  async getSalesDetailReport(range: DateRange) {
+    const dateFilter =
+      range.from || range.to
+        ? {
+            invoiceDate: {
+              ...(range.from ? { gte: range.from } : {}),
+              ...(range.to ? { lte: range.to } : {}),
+            },
+          }
+        : {};
+
+    const invoices = await this.prisma.invoice.findMany({
+      where: {
+        ...dateFilter,
+        status: { not: 'CANCELLED' },
+      },
+      include: {
+        customer: true,
+        items: { include: { product: true } },
+      },
+      orderBy: { invoiceDate: 'asc' },
+    });
+
+    const summary = invoices.reduce(
+      (acc, inv) => ({
+        totalItems: acc.totalItems + inv.items.length,
+        totalQuantity:
+          acc.totalQuantity +
+          inv.items.reduce((s, it) => s + it.quantity, 0),
+        subtotal: acc.subtotal + Number(inv.subtotal),
+        discount: acc.discount + Number(inv.discount),
+        tax: acc.tax + Number(inv.tax),
+        grandTotal: acc.grandTotal + Number(inv.grandTotal),
+      }),
+      {
+        totalItems: 0,
+        totalQuantity: 0,
+        subtotal: 0,
+        discount: 0,
+        tax: 0,
+        grandTotal: 0,
+      },
+    );
+
+    return {
+      invoices,
+      totalInvoices: invoices.length,
+      summary,
+      range: { from: range.from ?? null, to: range.to ?? null },
+    };
+  }
 }

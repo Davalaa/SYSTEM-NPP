@@ -8,7 +8,6 @@ interface Props {
   quotations: Quotation[];
   onAction: (quotation: Quotation) => void;
   onDelete: (quotation: Quotation) => void;
-  onConvertToSO: (quotation: Quotation) => void;
 }
 
 const statusConfig: Record<
@@ -40,7 +39,6 @@ export default function QuotationTable({
   quotations,
   onAction,
   onDelete,
-  onConvertToSO,
 }: Props) {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -132,14 +130,6 @@ export default function QuotationTable({
                         className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
                       >
                         Aksi
-                      </button>
-                    )}
-                    {q.status === "APPROVED" && (
-                      <button
-                        onClick={() => onConvertToSO(q)}
-                        className="rounded px-2 py-1 text-xs font-medium text-purple-600 hover:bg-purple-50"
-                      >
-                        → Konversi ke SO
                       </button>
                     )}
                     {q.status === "DRAFT" && (

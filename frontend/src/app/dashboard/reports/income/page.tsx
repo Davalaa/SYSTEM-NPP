@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
-import api from '@/lib/api';
+import api, { downloadExcel, downloadPdf } from '@/lib/api';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('id-ID', {
@@ -76,6 +76,7 @@ export default function IncomeReportPage() {
   const [to, setTo] = useState('');
   const [activeQuick, setActiveQuick] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
 
   const fetchReport = useCallback(async (fromDate?: string, toDate?: string) => {
     setLoading(true);
@@ -122,6 +123,30 @@ export default function IncomeReportPage() {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const exportParams = () => {
+    const params: Record<string, string> = {};
+    if (data?.range.from) params.from = data.range.from;
+    if (data?.range.to) params.to = data.range.to;
+    return params;
+  };
+
+  const handleExport = async (type: 'pdf' | 'excel') => {
+    setExporting(type);
+    try {
+      const params = exportParams();
+      const qs = new URLSearchParams(params).toString();
+      if (type === 'pdf') {
+        await downloadPdf(`/reports/income/pdf?${qs}`, 'laporan-pemasukan.pdf');
+      } else {
+        await downloadExcel(`/reports/income/excel?${qs}`, 'laporan-pemasukan.xlsx');
+      }
+    } catch {
+      alert('Gagal mengunduh laporan');
+    } finally {
+      setExporting(null);
+    }
+  };
+
   return (
     <div>
       <Header title="Laporan Pemasukan" />
@@ -129,7 +154,25 @@ export default function IncomeReportPage() {
 
         {/* Filter Section */}
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <p className="mb-3 text-sm font-semibold text-gray-700">Filter Periode</p>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-700">Filter Periode</p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => handleExport('pdf')}
+                disabled={!data || exporting !== null}
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              >
+                {exporting === 'pdf' ? 'Mengunduh...' : '📄 Export PDF'}
+              </button>
+              <button
+                onClick={() => handleExport('excel')}
+                disabled={!data || exporting !== null}
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              >
+                {exporting === 'excel' ? 'Mengunduh...' : '📊 Export Excel'}
+              </button>
+            </div>
+          </div>
 
           <div className="mb-4 flex flex-wrap gap-2">
             {QUICK_RANGES.map((r) => (

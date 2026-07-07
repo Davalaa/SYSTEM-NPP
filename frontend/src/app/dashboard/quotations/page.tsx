@@ -15,7 +15,6 @@ export default function QuotationsPage() {
   const [statusTarget, setStatusTarget] = useState<Quotation | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Quotation | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [convertLoading, setConvertLoading] = useState(false);
 
   const fetchQuotations = useCallback(async () => {
     setLoading(true);
@@ -30,20 +29,6 @@ export default function QuotationsPage() {
   useEffect(() => {
     fetchQuotations();
   }, [fetchQuotations]);
-
-  const handleConvertToSO = async (quotation: Quotation) => {
-    if (!confirm(`Konversi ${quotation.quotationNo} ke Sales Order?`)) return;
-    setConvertLoading(true);
-    try {
-      await api.post(`/sales-orders/from-quotation/${quotation.id}`, {});
-      fetchQuotations();
-      alert('Sales Order berhasil dibuat! Lihat di menu Sales Order.');
-    } catch (err: any) {
-      alert(err.response?.data?.message ?? 'Gagal mengkonversi');
-    } finally {
-      setConvertLoading(false);
-    }
-  };
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
@@ -93,12 +78,6 @@ export default function QuotationsPage() {
           </button>
         </div>
 
-        {convertLoading && (
-          <div className="mb-4 rounded-lg bg-purple-50 px-4 py-3 text-sm text-purple-700">
-            Sedang mengkonversi ke Sales Order...
-          </div>
-        )}
-
         {loading ? (
           <div className="py-16 text-center text-sm text-gray-400">
             Memuat data...
@@ -108,7 +87,6 @@ export default function QuotationsPage() {
             quotations={quotations}
             onAction={setStatusTarget}
             onDelete={setDeleteTarget}
-            onConvertToSO={handleConvertToSO}
           />
         )}
       </div>

@@ -6,6 +6,7 @@ interface Props {
   products: Product[];
   onEdit: (product: Product) => void;
   onDelete: (product: Product) => void;
+  onManageUnits: (product: Product) => void;
 }
 
 function formatRupiah(value: number) {
@@ -16,7 +17,12 @@ function formatRupiah(value: number) {
   });
 }
 
-export default function ProductTable({ products, onEdit, onDelete }: Props) {
+export default function ProductTable({
+  products,
+  onEdit,
+  onDelete,
+  onManageUnits,
+}: Props) {
   if (products.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center">
@@ -91,6 +97,12 @@ export default function ProductTable({ products, onEdit, onDelete }: Props) {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-2">
+                    <button
+                      onClick={() => onManageUnits(p)}
+                      className="rounded px-2 py-1 text-xs font-medium text-purple-600 hover:bg-purple-50"
+                    >
+                      ⇄ Satuan
+                    </button>
                     <button
                       onClick={() => onEdit(p)}
                       className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"

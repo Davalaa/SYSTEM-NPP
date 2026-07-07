@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import POTable from './_components/POTable';
 import ReceivePOModal from './_components/ReceivePOModal';
+import POFormModal from './_components/POFormModal';
 import api from '@/lib/api';
 import type { PurchaseOrder } from '@/lib/types';
 import CreateVendorBillModal from '../vendor-bills/_components/CreateVendorBillModal';
@@ -11,6 +12,7 @@ import CreateVendorBillModal from '../vendor-bills/_components/CreateVendorBillM
 export default function PurchaseOrdersPage() {
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
   const [receiveTarget, setReceiveTarget] = useState<PurchaseOrder | null>(null);
   const [cancelTarget, setCancelTarget] = useState<PurchaseOrder | null>(null);
   const [cancelLoading, setCancelLoading] = useState(false);
@@ -78,9 +80,17 @@ export default function PurchaseOrdersPage() {
           ))}
         </div>
 
-        <div className="mb-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
-          💡 Purchase Order dibuat dari menu <strong>Purchase Request</strong> — klik
-          &quot;→ Buat PO&quot; pada PR yang sudah <strong>APPROVED</strong>.
+        <div className="mb-4 flex items-center justify-between gap-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
+          <span>
+            💡 PO bisa dibuat langsung, atau dari menu <strong>Purchase Request</strong> —
+            klik &quot;→ Buat PO&quot; pada PR yang sudah <strong>APPROVED</strong>.
+          </span>
+          <button
+            onClick={() => setShowForm(true)}
+            className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+          >
+            + Buat PO Langsung
+          </button>
         </div>
 
         {loading ? (
@@ -95,6 +105,13 @@ export default function PurchaseOrdersPage() {
           />
         )}
       </div>
+
+        {showForm && (
+          <POFormModal
+            onDone={() => { setShowForm(false); fetchOrders(); }}
+            onCancel={() => setShowForm(false)}
+          />
+        )}
 
         {vendorBillTarget && (
           <CreateVendorBillModal

@@ -1,10 +1,31 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { JournalRefType } from '@prisma/client';
 import { AccountingService } from './accounting.service';
+import { PdfService } from '../pdf/pdf.service';
+import { CompanySettingsService } from '../company-settings/company-settings.service';
+import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
+
+const MONTHS = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+
+function formatRupiah(value: number): string {
+  return (
+    'Rp ' +
+    Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })
+  );
+}
 
 @Controller('accounting')
 export class AccountingController {
-  constructor(private readonly service: AccountingService) {}
+  constructor(
+    private readonly service: AccountingService,
+    private readonly pdfService: PdfService,
+    private readonly companySettings: CompanySettingsService,
+  ) {}
 
   @Get('coa')
   getCoA() {
@@ -39,5 +60,92 @@ export class AccountingController {
     return this.service.getMonthlyCashflow(
       Number(year) || new Date().getFullYear(),
     );
+  }
+
+  private async buildCashflowRows(year: number) {
+    const [monthly, { totalIn, totalOut, currentBalance }] =
+      await Promise.all([
+        this.service.getMonthlyCashflow(year),
+        this.service.getCashflowSummary(),
+      ]);
+
+    const rows = monthly.map((m) => ({
+      month: MONTHS[m.month - 1],
+      cashIn: formatRupiah(m.cashIn),
+      cashOut: formatRupiah(m.cashOut),
+      net: formatRupiah(m.net),
+    }));
+
+    return { rows, totalIn, totalOut, currentBalance };
+  }
+
+  @Get('cashflow/pdf')
+  async downloadCashflowPdf(
+    @Query('year') year: string | undefined,
+    @Res() res: Response,
+  ) {
+    const y = Number(year) || new Date().getFullYear();
+    const { rows, totalIn, totalOut, currentBalance } =
+      await this.buildCashflowRows(y);
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Bulan', key: 'month', width: '*' },
+      { header: 'Cash In', key: 'cashIn', align: 'right', width: 110 },
+      { header: 'Cash Out', key: 'cashOut', align: 'right', width: 110 },
+      { header: 'Net', key: 'net', align: 'right', width: 110 },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'LAPORAN CASHFLOW',
+      docSubtitle: `Tahun ${y}`,
+      columns,
+      rows,
+      summaryLines: [
+        { label: 'Total Cash In (semua waktu)', value: formatRupiah(totalIn) },
+        {
+          label: 'Total Cash Out (semua waktu)',
+          value: formatRupiah(totalOut),
+        },
+        {
+          label: 'Saldo Saat Ini',
+          value: formatRupiah(currentBalance),
+          bold: true,
+        },
+      ],
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-cashflow-${y}.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('cashflow/excel')
+  async downloadCashflowExcel(
+    @Query('year') year: string | undefined,
+    @Res() res: Response,
+  ) {
+    const y = Number(year) || new Date().getFullYear();
+    const { rows } = await this.buildCashflowRows(y);
+
+    const columns: ExcelColumn[] = [
+      { header: 'Bulan', key: 'month' },
+      { header: 'Cash In', key: 'cashIn' },
+      { header: 'Cash Out', key: 'cashOut' },
+      { header: 'Net', key: 'net' },
+    ];
+
+    const buffer = buildExcelBuffer(`Cashflow ${y}`, columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="laporan-cashflow-${y}.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
   }
 }

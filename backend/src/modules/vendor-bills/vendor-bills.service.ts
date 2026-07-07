@@ -7,6 +7,10 @@ import { PurchaseOrderStatus, VendorBillStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { stockIn } from '../inventory/stock.helper';
+import {
+  getConversionFactor,
+  resolveBaseQuantity,
+} from '../inventory/unit-conversion.helper';
 import { CreateVendorBillDto } from './dto/create-vendor-bill.dto';
 import { CreateVendorBillFromPurchaseOrderDto } from './dto/create-vendor-bill-from-purchase-order.dto';
 
@@ -129,26 +133,45 @@ export class VendorBillsService {
     }
 
     // Hitung total per item: qty * harga * (1 - disc%) + PPN per item
-    const calculatedItems = dto.items.map((item) => {
-      const product = productMap.get(item.productId)!;
-      const discountPct = item.discount ?? 0;
-      const lineTotal = item.quantity * item.price * (1 - discountPct / 100);
-      const taxRate = item.taxRate ?? 0;
-      const taxAmount = lineTotal * (taxRate / 100);
+    const calculatedItems = await Promise.all(
+      dto.items.map(async (item) => {
+        const product = productMap.get(item.productId)!;
+        const unit = item.unit || product.unit;
+        const discountPct = item.discount ?? 0;
+        const lineTotal = item.quantity * item.price * (1 - discountPct / 100);
+        const taxRate = item.taxRate ?? 0;
+        const taxAmount = lineTotal * (taxRate / 100);
+        const factor = await getConversionFactor(
+          this.prisma,
+          item.productId,
+          unit,
+          product.name,
+        );
+        const baseQuantity = await resolveBaseQuantity(
+          this.prisma,
+          item.productId,
+          unit,
+          item.quantity,
+          product.name,
+        );
 
-      return {
-        productId: item.productId,
-        unit: item.unit || product.unit,
-        quantity: item.quantity,
-        price: item.price,
-        discount: discountPct,
-        taxRate,
-        taxAmount,
-        expiryDate: item.expiryDate ? new Date(item.expiryDate) : null,
-        batchNumber: item.batchNumber?.trim() || null,
-        total: lineTotal,
-      };
-    });
+        return {
+          productId: item.productId,
+          unit,
+          quantity: item.quantity,
+          baseQuantity,
+          basePrice: item.price / factor,
+          baseUnit: product.unit,
+          price: item.price,
+          discount: discountPct,
+          taxRate,
+          taxAmount,
+          expiryDate: item.expiryDate ? new Date(item.expiryDate) : null,
+          batchNumber: item.batchNumber?.trim() || null,
+          total: lineTotal,
+        };
+      }),
+    );
 
     const subtotal = calculatedItems.reduce((sum, i) => sum + i.total, 0);
     const totalItemTax = calculatedItems.reduce(
@@ -178,7 +201,9 @@ export class VendorBillsService {
           note: dto.note,
           createdById,
           items: {
-            create: calculatedItems,
+            create: calculatedItems.map(
+              ({ basePrice, baseUnit, ...item }) => item,
+            ),
           },
         },
         include: {
@@ -200,11 +225,11 @@ export class VendorBillsService {
         await stockIn(tx, {
           productId: item.productId,
           warehouseId: dto.warehouseId,
-          quantity: item.quantity,
+          quantity: item.baseQuantity,
           batchNumber: item.batchNumber,
           expiryDate: item.expiryDate,
-          unit: item.unit,
-          price: item.price,
+          unit: item.baseUnit,
+          price: item.basePrice,
           referenceNo: bill.vendorBillNo,
           note: `Penerimaan barang dari faktur vendor ${
             dto.vendorInvoiceNo || bill.vendorBillNo
@@ -295,8 +320,9 @@ export class VendorBillsService {
         items: {
           create: purchaseOrder.items.map((item) => ({
             productId: item.productId,
-            unit: item.product.unit,
+            unit: item.unit || item.product.unit,
             quantity: item.quantity,
+            baseQuantity: item.baseQuantity || item.quantity,
             price: item.price,
             discount: item.discount,
             total: item.total,

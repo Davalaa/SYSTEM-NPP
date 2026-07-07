@@ -2,6 +2,7 @@
 
 import SearchableSelect from '@/components/SearchableSelect';
 import type { Product } from '@/lib/types';
+import { convertQuantity, getUnitOptions } from '@/lib/unitConversion';
 
 // Baris item seragam untuk faktur vendor, sales order, dan invoice:
 // KD ITEM, NAMA ITEM, JUMLAH, SATUAN, HARGA, ED & BATCH, PPN per item.
@@ -75,6 +76,27 @@ export default function ItemLinesEditor({
     });
   };
 
+  const handleUnitChange = (index: number, newUnit: string) => {
+    const item = items[index];
+    const product = products.find((p) => p.id === item.productId);
+    const options = getUnitOptions(product);
+    const converted = convertQuantity(
+      options,
+      Number(item.quantity) || 0,
+      item.unit,
+      newUnit,
+    );
+
+    if (converted === null) {
+      alert(
+        `Tidak bisa dikonversi dari "${item.unit}" ke "${newUnit}" secara bulat. Gunakan satuan yang lebih kecil.`,
+      );
+      return;
+    }
+
+    setItem(index, { unit: newUnit, quantity: String(converted) });
+  };
+
   const inputCls =
     'w-full rounded border border-gray-300 px-2 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none';
 
@@ -118,13 +140,22 @@ export default function ItemLinesEditor({
                 />
               </td>
               <td className="px-2 py-2">
-                <input
-                  type="text"
+                <select
+                  title="Satuan"
                   value={item.unit}
-                  onChange={(e) => setItem(index, { unit: e.target.value })}
-                  placeholder="btl/box"
+                  onChange={(e) => handleUnitChange(index, e.target.value)}
+                  disabled={!item.productId}
                   className={inputCls}
-                />
+                >
+                  {!item.unit && <option value="">-- pilih --</option>}
+                  {getUnitOptions(
+                    products.find((p) => p.id === item.productId),
+                  ).map((o) => (
+                    <option key={o.unitName} value={o.unitName}>
+                      {o.unitName}
+                    </option>
+                  ))}
+                </select>
               </td>
               <td className="px-2 py-2">
                 <input

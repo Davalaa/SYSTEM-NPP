@@ -1,12 +1,43 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ReportsService } from './reports.service';
+import { PdfService } from '../pdf/pdf.service';
+import { CompanySettingsService } from '../company-settings/company-settings.service';
+import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import { buildSalesDetailReportPdf } from '../pdf/templates/sales-detail-report-template';
+import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
+
+function formatRupiah(value: number): string {
+  return (
+    'Rp ' +
+    Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })
+  );
+}
+
+function formatDate(date: Date | string | null): string {
+  if (!date) return '-';
+  return new Date(date).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function formatPeriod(from?: string, to?: string): string {
+  if (!from && !to) return 'Semua periode';
+  return `Periode: ${from ? formatDate(from) : '...'} s/d ${to ? formatDate(to) : '...'}`;
+}
 
 @ApiTags('Reports')
 @ApiBearerAuth()
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly reportsService: ReportsService) {}
+  constructor(
+    private readonly reportsService: ReportsService,
+    private readonly pdfService: PdfService,
+    private readonly companySettings: CompanySettingsService,
+  ) {}
 
   @Get('ar-aging')
   getArAging() {
@@ -32,5 +63,447 @@ export class ReportsController {
       from: from ? new Date(from) : undefined,
       to: to ? new Date(to) : undefined,
     });
+  }
+
+  // ─── Export: Income ─────────────────────────────────────────────
+
+  private async buildIncomeRows(from?: string, to?: string) {
+    const report = await this.reportsService.getIncomeReport({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+
+    const rows = report.byCustomer.flatMap((c: any) =>
+      c.items.map((item: any) => ({
+        date: formatDate(item.date),
+        refNo: item.refNo,
+        customerName: c.customerName,
+        invoiceNo: item.invoiceNo,
+        salesOrderNo: item.salesOrderNo,
+        method: item.method,
+        amount: formatRupiah(item.amount),
+        createdBy: item.createdBy,
+      })),
+    );
+
+    return { report, rows };
+  }
+
+  @Get('income/pdf')
+  async downloadIncomePdf(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { report, rows } = await this.buildIncomeRows(from, to);
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Tanggal', key: 'date', width: 60 },
+      { header: 'No. Pembayaran', key: 'refNo', width: 80 },
+      { header: 'Customer', key: 'customerName', width: '*' },
+      { header: 'No. Invoice', key: 'invoiceNo', width: 70 },
+      { header: 'No. SO', key: 'salesOrderNo', width: 70 },
+      { header: 'Metode', key: 'method', width: 55 },
+      { header: 'Jumlah', key: 'amount', align: 'right', width: 75 },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'LAPORAN PEMASUKAN',
+      docSubtitle: formatPeriod(from, to),
+      columns,
+      rows,
+      summaryLines: [
+        { label: 'Total Transaksi', value: String(report.totalTransactions) },
+        {
+          label: 'Grand Total',
+          value: formatRupiah(report.grandTotal),
+          bold: true,
+        },
+      ],
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-pemasukan.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('income/excel')
+  async downloadIncomeExcel(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { rows } = await this.buildIncomeRows(from, to);
+
+    const columns: ExcelColumn[] = [
+      { header: 'Tanggal', key: 'date' },
+      { header: 'No. Pembayaran', key: 'refNo' },
+      { header: 'Customer', key: 'customerName' },
+      { header: 'No. Invoice', key: 'invoiceNo' },
+      { header: 'No. SO', key: 'salesOrderNo' },
+      { header: 'Metode', key: 'method' },
+      { header: 'Jumlah', key: 'amount' },
+      { header: 'Dibuat Oleh', key: 'createdBy' },
+    ];
+
+    const buffer = buildExcelBuffer('Pemasukan', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="laporan-pemasukan.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  // ─── Export: Expenses ────────────────────────────────────────────
+
+  private async buildExpenseRows(from?: string, to?: string) {
+    const report = await this.reportsService.getExpenseReport({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+
+    const rows = report.categories.flatMap((cat: any) =>
+      cat.items.map((item: any) => ({
+        category: cat.label,
+        date: formatDate(item.date),
+        refNo: item.refNo,
+        description: item.description,
+        amount: formatRupiah(item.amount),
+        createdBy: item.createdBy,
+      })),
+    );
+
+    return { report, rows };
+  }
+
+  @Get('expenses/pdf')
+  async downloadExpensesPdf(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { report, rows } = await this.buildExpenseRows(from, to);
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Kategori', key: 'category', width: 110 },
+      { header: 'Tanggal', key: 'date', width: 60 },
+      { header: 'No. Referensi', key: 'refNo', width: 80 },
+      { header: 'Deskripsi', key: 'description', width: '*' },
+      { header: 'Jumlah', key: 'amount', align: 'right', width: 75 },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'LAPORAN PENGELUARAN',
+      docSubtitle: formatPeriod(from, to),
+      columns,
+      rows,
+      summaryLines: [
+        { label: 'Total Transaksi', value: String(report.totalTransactions) },
+        ...report.categories.map((c: any) => ({
+          label: c.label,
+          value: formatRupiah(c.total),
+        })),
+        {
+          label: 'Grand Total',
+          value: formatRupiah(report.grandTotal),
+          bold: true,
+        },
+      ],
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-pengeluaran.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('expenses/excel')
+  async downloadExpensesExcel(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { rows } = await this.buildExpenseRows(from, to);
+
+    const columns: ExcelColumn[] = [
+      { header: 'Kategori', key: 'category' },
+      { header: 'Tanggal', key: 'date' },
+      { header: 'No. Referensi', key: 'refNo' },
+      { header: 'Deskripsi', key: 'description' },
+      { header: 'Jumlah', key: 'amount' },
+      { header: 'Dibuat Oleh', key: 'createdBy' },
+    ];
+
+    const buffer = buildExcelBuffer('Pengeluaran', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="laporan-pengeluaran.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  // ─── Export: AR / AP Aging ───────────────────────────────────────
+
+  private buildAgingRow(row: any, nameKey: string, noKey: string) {
+    return {
+      no: row[noKey],
+      name: row[nameKey],
+      dueDate: formatDate(row.dueDate),
+      daysOverdue: row.daysOverdue,
+      current: formatRupiah(row.current),
+      days1to30: formatRupiah(row.days1to30),
+      days31to60: formatRupiah(row.days31to60),
+      days61to90: formatRupiah(row.days61to90),
+      daysOver90: formatRupiah(row.daysOver90),
+      amount: formatRupiah(row.amount),
+    };
+  }
+
+  private agingColumns(idHeader: string, nameHeader: string): ReportColumn[] {
+    return [
+      { header: idHeader, key: 'no', width: 65 },
+      { header: nameHeader, key: 'name', width: '*' },
+      { header: 'Jatuh Tempo', key: 'dueDate', width: 55 },
+      { header: 'Lewat (hr)', key: 'daysOverdue', align: 'right', width: 45 },
+      { header: 'Current', key: 'current', align: 'right', width: 65 },
+      { header: '1-30', key: 'days1to30', align: 'right', width: 60 },
+      { header: '31-60', key: 'days31to60', align: 'right', width: 60 },
+      { header: '61-90', key: 'days61to90', align: 'right', width: 60 },
+      { header: '>90', key: 'daysOver90', align: 'right', width: 60 },
+    ];
+  }
+
+  private agingExcelColumns(
+    idHeader: string,
+    nameHeader: string,
+  ): ExcelColumn[] {
+    return [
+      { header: idHeader, key: 'no' },
+      { header: nameHeader, key: 'name' },
+      { header: 'Jatuh Tempo', key: 'dueDate' },
+      { header: 'Hari Terlambat', key: 'daysOverdue' },
+      { header: 'Current', key: 'current' },
+      { header: '1-30 Hari', key: 'days1to30' },
+      { header: '31-60 Hari', key: 'days31to60' },
+      { header: '61-90 Hari', key: 'days61to90' },
+      { header: '>90 Hari', key: 'daysOver90' },
+      { header: 'Total', key: 'amount' },
+    ];
+  }
+
+  private agingSummaryLines(summary: any, totalLabel: string): {
+    label: string;
+    value: string;
+    bold?: boolean;
+  }[] {
+    return [
+      { label: 'Current', value: formatRupiah(summary.current) },
+      { label: '1-30 hari', value: formatRupiah(summary.days1to30) },
+      { label: '31-60 hari', value: formatRupiah(summary.days31to60) },
+      { label: '61-90 hari', value: formatRupiah(summary.days61to90) },
+      { label: '>90 hari', value: formatRupiah(summary.daysOver90) },
+      { label: totalLabel, value: formatRupiah(summary.total), bold: true },
+    ];
+  }
+
+  @Get('ar-aging/pdf')
+  async downloadArAgingPdf(@Res() res: Response) {
+    const report = await this.reportsService.getArAging();
+    const company = await this.companySettings.get();
+    const rows = report.details.map((r) =>
+      this.buildAgingRow(r, 'customerName', 'invoiceNo'),
+    );
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'LAPORAN AR AGING',
+      docSubtitle: `Per tanggal ${formatDate(new Date())}`,
+      columns: this.agingColumns('No. Invoice', 'Customer'),
+      rows,
+      summaryLines: this.agingSummaryLines(report.summary, 'Total Piutang'),
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-ar-aging.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('ar-aging/excel')
+  async downloadArAgingExcel(@Res() res: Response) {
+    const report = await this.reportsService.getArAging();
+    const rows = report.details.map((r) =>
+      this.buildAgingRow(r, 'customerName', 'invoiceNo'),
+    );
+
+    const buffer = buildExcelBuffer(
+      'AR Aging',
+      this.agingExcelColumns('No. Invoice', 'Customer'),
+      rows,
+    );
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="laporan-ar-aging.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('ap-aging/pdf')
+  async downloadApAgingPdf(@Res() res: Response) {
+    const report = await this.reportsService.getApAging();
+    const company = await this.companySettings.get();
+    const rows = report.details.map((r) =>
+      this.buildAgingRow(r, 'vendorName', 'vendorBillNo'),
+    );
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'LAPORAN AP AGING',
+      docSubtitle: `Per tanggal ${formatDate(new Date())}`,
+      columns: this.agingColumns('No. Faktur', 'Vendor'),
+      rows,
+      summaryLines: this.agingSummaryLines(report.summary, 'Total Hutang'),
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-ap-aging.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('ap-aging/excel')
+  async downloadApAgingExcel(@Res() res: Response) {
+    const report = await this.reportsService.getApAging();
+    const rows = report.details.map((r) =>
+      this.buildAgingRow(r, 'vendorName', 'vendorBillNo'),
+    );
+
+    const buffer = buildExcelBuffer(
+      'AP Aging',
+      this.agingExcelColumns('No. Faktur', 'Vendor'),
+      rows,
+    );
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="laporan-ap-aging.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  // ─── Laporan Penjualan Detail ────────────────────────────────────
+
+  @Get('sales-detail')
+  async getSalesDetail(
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    const { totalInvoices, summary, range } =
+      await this.reportsService.getSalesDetailReport({
+        from: from ? new Date(from) : undefined,
+        to: to ? new Date(to) : undefined,
+      });
+
+    return { totalInvoices, summary, range };
+  }
+
+  @Get('sales-detail/pdf')
+  async downloadSalesDetailPdf(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { invoices } = await this.reportsService.getSalesDetailReport({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+    const company = await this.companySettings.get();
+
+    const docDefinition = buildSalesDetailReportPdf(
+      company,
+      invoices as any,
+      formatPeriod(from, to),
+    );
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-penjualan-detail.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('sales-detail/excel')
+  async downloadSalesDetailExcel(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { invoices } = await this.reportsService.getSalesDetailReport({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+
+    const rows = invoices.flatMap((inv) =>
+      inv.items.map((item) => ({
+        invoiceNo: inv.invoiceNo,
+        date: formatDate(inv.invoiceDate),
+        customerCode: inv.customer.code,
+        customerName: inv.customer.name,
+        productCode: item.product.code,
+        productName: item.product.name,
+        quantity: item.quantity,
+        unit: item.unit,
+        price: formatRupiah(Number(item.price)),
+        discount: `${Number(item.discount)}%`,
+        taxRate: `${Number(item.taxRate)}%`,
+        total: formatRupiah(Number(item.total)),
+      })),
+    );
+
+    const columns: ExcelColumn[] = [
+      { header: 'No. Invoice', key: 'invoiceNo' },
+      { header: 'Tanggal', key: 'date' },
+      { header: 'Kode Pelanggan', key: 'customerCode' },
+      { header: 'Nama Pelanggan', key: 'customerName' },
+      { header: 'Kd. Item', key: 'productCode' },
+      { header: 'Nama Item', key: 'productName' },
+      { header: 'Jumlah', key: 'quantity' },
+      { header: 'Satuan', key: 'unit' },
+      { header: 'Harga', key: 'price' },
+      { header: 'Disc %', key: 'discount' },
+      { header: 'PPN %', key: 'taxRate' },
+      { header: 'Total', key: 'total' },
+    ];
+
+    const buffer = buildExcelBuffer('Penjualan Detail', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="laporan-penjualan-detail.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
   }
 }

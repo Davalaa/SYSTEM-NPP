@@ -212,8 +212,27 @@ model Product {
   purchaseOrderItems   PurchaseOrderItem[]
   invoiceItems         InvoiceItem[]
   vendorBillItems      VendorBillItem[]
+  unitConversions      ProductUnitConversion[]
 
   @@map("products")
+}
+
+// Konversi satuan per produk (mis. 1 BOX = 10 KAPLET). Satu baris isBase=true
+// wajib ada per produk (unitName = Product.unit, factor = 1) — jadi satuan
+// dasar yang dipakai untuk normalisasi stok saat konversi ke satuan lain.
+model ProductUnitConversion {
+  id               String   @id @default(uuid())
+  productId        String
+  unitName         String
+  conversionFactor Decimal  @db.Decimal(18, 4)
+  isBase           Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, unitName])
+  @@map("product_unit_conversions")
 }
 
 model Warehouse {
@@ -400,6 +419,7 @@ model SalesOrderItem {
   productId    String
   unit         String    @default("")
   quantity     Int
+  baseQuantity Int       @default(0)
   price        Decimal   @db.Decimal(18, 2)
   discount     Decimal   @default(0) @db.Decimal(18, 2)
   taxRate      Decimal   @default(0) @db.Decimal(5, 2)
@@ -479,7 +499,9 @@ model PurchaseOrderItem {
   id              String  @id @default(uuid())
   purchaseOrderId String
   productId       String
+  unit            String  @default("")
   quantity        Int
+  baseQuantity    Int     @default(0)
   price           Decimal @db.Decimal(18, 2)
   discount        Decimal @default(0) @db.Decimal(18, 2)
   total           Decimal @db.Decimal(18, 2)
@@ -520,12 +542,13 @@ model Invoice {
 // Snapshot item invoice: NO, KD ITEM, NAMA ITEM, JUMLAH, SATUAN, HARGA,
 // ED & BATCH + PPN per item. Disalin dari sales order saat invoice terbit.
 model InvoiceItem {
-  id          String    @id @default(uuid())
-  invoiceId   String
-  productId   String
-  unit        String    @default("")
-  quantity    Int
-  price       Decimal   @db.Decimal(18, 2)
+  id           String    @id @default(uuid())
+  invoiceId    String
+  productId    String
+  unit         String    @default("")
+  quantity     Int
+  baseQuantity Int       @default(0)
+  price        Decimal   @db.Decimal(18, 2)
   discount    Decimal   @default(0) @db.Decimal(18, 2)
   taxRate     Decimal   @default(0) @db.Decimal(5, 2)
   taxAmount   Decimal   @default(0) @db.Decimal(18, 2)
@@ -600,6 +623,7 @@ model VendorBillItem {
   productId    String
   unit         String    @default("")
   quantity     Int
+  baseQuantity Int       @default(0)
   price        Decimal   @db.Decimal(18, 2)
   discount     Decimal   @default(0) @db.Decimal(18, 2)
   taxRate      Decimal   @default(0) @db.Decimal(5, 2)

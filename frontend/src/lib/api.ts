@@ -33,9 +33,9 @@ api.interceptors.response.use(
 
 export default api;
 
-export async function downloadPdf(url: string, filename: string) {
+async function downloadFile(url: string, filename: string, mimeType: string) {
   const response = await api.get(url, { responseType: 'blob' });
-  const blob = new Blob([response.data], { type: 'application/pdf' });
+  const blob = new Blob([response.data], { type: mimeType });
   const downloadUrl = window.URL.createObjectURL(blob);
 
   const link = document.createElement('a');
@@ -46,4 +46,16 @@ export async function downloadPdf(url: string, filename: string) {
   link.remove();
 
   window.URL.revokeObjectURL(downloadUrl);
+}
+
+export function downloadPdf(url: string, filename: string) {
+  return downloadFile(url, filename, 'application/pdf');
+}
+
+export function downloadExcel(url: string, filename: string) {
+  return downloadFile(
+    url,
+    filename,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  );
 }

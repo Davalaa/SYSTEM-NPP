@@ -59,6 +59,7 @@ const menuItems = [
       { label: 'AP Aging (Hutang)',     href: '/dashboard/reports/ap-aging', icon: '📈' },
       { label: 'Lap. Pengeluaran',      href: '/dashboard/reports/expenses', icon: '🔴' },
       { label: 'Lap. Pemasukan',        href: '/dashboard/reports/income',   icon: '🟢' },
+      { label: 'Lap. Penjualan Detail', href: '/dashboard/reports/sales-detail', icon: '🧾' },
     ],
   },
   {

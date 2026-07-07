@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { QuotationStatus, SalesOrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveBaseQuantity } from '../inventory/unit-conversion.helper';
 import { CreateSalesOrderDto } from './dto/create-sales-order.dto';
 import { UpdateSalesOrderDto } from './dto/update-sales-order.dto';
 
@@ -31,26 +32,37 @@ export class SalesOrdersService {
       }
     }
 
-    const calculatedItems = items.map((item) => {
-      const product = productMap.get(item.productId)!;
-      const discountPct = item.discount ?? 0;
-      const lineTotal = item.quantity * item.price * (1 - discountPct / 100);
-      const taxRate = item.taxRate ?? 0;
-      const taxAmount = lineTotal * (taxRate / 100);
+    const calculatedItems = await Promise.all(
+      items.map(async (item) => {
+        const product = productMap.get(item.productId)!;
+        const unit = item.unit || product.unit;
+        const discountPct = item.discount ?? 0;
+        const lineTotal = item.quantity * item.price * (1 - discountPct / 100);
+        const taxRate = item.taxRate ?? 0;
+        const taxAmount = lineTotal * (taxRate / 100);
+        const baseQuantity = await resolveBaseQuantity(
+          this.prisma,
+          item.productId,
+          unit,
+          item.quantity,
+          product.name,
+        );
 
-      return {
-        productId: item.productId,
-        unit: item.unit || product.unit,
-        quantity: item.quantity,
-        price: item.price,
-        discount: discountPct,
-        taxRate,
-        taxAmount,
-        expiryDate: item.expiryDate ? new Date(item.expiryDate) : null,
-        batchNumber: item.batchNumber?.trim() || null,
-        total: lineTotal,
-      };
-    });
+        return {
+          productId: item.productId,
+          unit,
+          quantity: item.quantity,
+          baseQuantity,
+          price: item.price,
+          discount: discountPct,
+          taxRate,
+          taxAmount,
+          expiryDate: item.expiryDate ? new Date(item.expiryDate) : null,
+          batchNumber: item.batchNumber?.trim() || null,
+          total: lineTotal,
+        };
+      }),
+    );
 
     const subtotal = calculatedItems.reduce((sum, i) => sum + i.total, 0);
     const totalItemTax = calculatedItems.reduce(
@@ -277,6 +289,37 @@ export class SalesOrdersService {
       throw new BadRequestException('Quotation tidak memiliki item');
     }
 
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: quotation.items.map((i) => i.productId) } },
+    });
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    const calculatedItems = await Promise.all(
+      quotation.items.map(async (item) => {
+        const product = productMap.get(item.productId);
+        const unit = item.unit || product?.unit || '';
+        const baseQuantity = await resolveBaseQuantity(
+          this.prisma,
+          item.productId,
+          unit,
+          item.quantity,
+          product?.name,
+        );
+
+        return {
+          productId: item.productId,
+          unit,
+          quantity: item.quantity,
+          baseQuantity,
+          price: item.price,
+          discount: item.discount,
+          taxRate: item.taxRate,
+          taxAmount: item.taxAmount,
+          total: item.total,
+        };
+      }),
+    );
+
     return this.prisma.$transaction(async (tx) => {
       const salesOrder = await tx.salesOrder.create({
         data: {
@@ -292,16 +335,7 @@ export class SalesOrdersService {
           grandTotal: quotation.grandTotal,
           note: `Dibuat dari quotation ${quotation.quotationNo}`,
           items: {
-            create: quotation.items.map((item) => ({
-              productId: item.productId,
-              unit: item.unit,
-              quantity: item.quantity,
-              price: item.price,
-              discount: item.discount,
-              taxRate: item.taxRate,
-              taxAmount: item.taxAmount,
-              total: item.total,
-            })),
+            create: calculatedItems,
           },
         },
         include: {
@@ -357,6 +391,8 @@ export class SalesOrdersService {
     // Validasi ketersediaan stok saja. Stok BARU dipotong saat invoice
     // terbit (barang dikirim), bukan saat konfirmasi SO.
     for (const item of salesOrder.items) {
+      const needed = item.baseQuantity || item.quantity;
+
       if (item.batchNumber) {
         const batch = await this.prisma.stockBatch.findUnique({
           where: {
@@ -368,11 +404,11 @@ export class SalesOrdersService {
           },
         });
 
-        if (!batch || batch.quantity < item.quantity) {
+        if (!batch || batch.quantity < needed) {
           throw new BadRequestException(
             `Stok batch ${item.batchNumber} untuk produk ${
               item.product?.name || item.productId
-            } tidak mencukupi. Tersedia: ${batch?.quantity ?? 0}, dibutuhkan: ${item.quantity}`,
+            } tidak mencukupi. Tersedia: ${batch?.quantity ?? 0}, dibutuhkan: ${needed}`,
           );
         }
       } else {
@@ -385,13 +421,13 @@ export class SalesOrdersService {
           },
         });
 
-        if (!stockBalance || stockBalance.quantity < item.quantity) {
+        if (!stockBalance || stockBalance.quantity < needed) {
           throw new BadRequestException(
             `Stok produk ${
               item.product?.name || item.productId
             } tidak mencukupi. Stok tersedia: ${
               stockBalance?.quantity ?? 0
-            }, dibutuhkan: ${item.quantity}`,
+            }, dibutuhkan: ${needed}`,
           );
         }
       }

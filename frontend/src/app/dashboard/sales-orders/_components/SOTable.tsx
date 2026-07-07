@@ -48,7 +48,7 @@ export default function SOTable({
       <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center">
         <p className="text-gray-400">Belum ada Sales Order.</p>
         <p className="mt-1 text-sm text-gray-400">
-          Konversi Quotation APPROVED atau buat SO langsung.
+          Klik &quot;+ Buat Sales Order&quot; untuk memulai.
         </p>
       </div>
     );

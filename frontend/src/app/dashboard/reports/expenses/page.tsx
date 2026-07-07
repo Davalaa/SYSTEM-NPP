@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
-import api from '@/lib/api';
+import api, { downloadExcel, downloadPdf } from '@/lib/api';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('id-ID', {
@@ -69,6 +69,7 @@ export default function ExpensesReportPage() {
   const [to, setTo] = useState('');
   const [activeQuick, setActiveQuick] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
 
   const fetchReport = useCallback(async (fromDate?: string, toDate?: string) => {
     setLoading(true);
@@ -116,6 +117,29 @@ export default function ExpensesReportPage() {
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const exportParams = () => {
+    const params: Record<string, string> = {};
+    if (data?.range.from) params.from = data.range.from;
+    if (data?.range.to) params.to = data.range.to;
+    return params;
+  };
+
+  const handleExport = async (type: 'pdf' | 'excel') => {
+    setExporting(type);
+    try {
+      const qs = new URLSearchParams(exportParams()).toString();
+      if (type === 'pdf') {
+        await downloadPdf(`/reports/expenses/pdf?${qs}`, 'laporan-pengeluaran.pdf');
+      } else {
+        await downloadExcel(`/reports/expenses/excel?${qs}`, 'laporan-pengeluaran.xlsx');
+      }
+    } catch {
+      alert('Gagal mengunduh laporan');
+    } finally {
+      setExporting(null);
+    }
+  };
+
   const categoryColors: Record<string, { bg: string; border: string; text: string; badge: string }> = {
     vendor_payment: {
       bg: 'bg-blue-50',
@@ -144,7 +168,25 @@ export default function ExpensesReportPage() {
 
         {/* Filter Section */}
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <p className="mb-3 text-sm font-semibold text-gray-700">Filter Periode</p>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-700">Filter Periode</p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => handleExport('pdf')}
+                disabled={!data || exporting !== null}
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              >
+                {exporting === 'pdf' ? 'Mengunduh...' : '📄 Export PDF'}
+              </button>
+              <button
+                onClick={() => handleExport('excel')}
+                disabled={!data || exporting !== null}
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              >
+                {exporting === 'excel' ? 'Mengunduh...' : '📊 Export Excel'}
+              </button>
+            </div>
+          </div>
 
           {/* Quick Buttons */}
           <div className="mb-4 flex flex-wrap gap-2">

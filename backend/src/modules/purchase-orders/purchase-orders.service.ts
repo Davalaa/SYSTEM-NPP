@@ -9,6 +9,8 @@ import {
   StockMovementType,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveBaseQuantity } from '../inventory/unit-conversion.helper';
+import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { CreatePurchaseOrderFromPrDto } from './dto/create-purchase-order-from-pr.dto';
 import { ReceivePurchaseOrderDto } from './dto/receive-purchase-order.dto';
 
@@ -60,6 +62,94 @@ export class PurchaseOrdersService {
     }
 
     return purchaseOrder;
+  }
+
+  /** Buat PO langsung tanpa Purchase Request. */
+  async create(dto: CreatePurchaseOrderDto, createdById: string) {
+    const vendor = await this.prisma.vendor.findUnique({
+      where: { id: dto.vendorId },
+    });
+    if (!vendor) {
+      throw new BadRequestException('Vendor tidak ditemukan');
+    }
+
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: dto.items.map((i) => i.productId) } },
+    });
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    for (const item of dto.items) {
+      if (!productMap.has(item.productId)) {
+        throw new BadRequestException(
+          `Product tidak ditemukan: ${item.productId}`,
+        );
+      }
+    }
+
+    const calculatedItems = await Promise.all(
+      dto.items.map(async (item) => {
+        const product = productMap.get(item.productId)!;
+        const unit = item.unit || product.unit;
+        const discountPct = item.discount ?? 0;
+        const total = item.quantity * item.price * (1 - discountPct / 100);
+        const baseQuantity = await resolveBaseQuantity(
+          this.prisma,
+          item.productId,
+          unit,
+          item.quantity,
+          product.name,
+        );
+
+        return {
+          productId: item.productId,
+          unit,
+          quantity: item.quantity,
+          baseQuantity,
+          price: item.price,
+          discount: discountPct,
+          total,
+        };
+      }),
+    );
+
+    const subtotal = calculatedItems.reduce((sum, i) => sum + i.total, 0);
+    const discount = dto.discount ?? 0;
+    const grandTotal = subtotal - discount;
+
+    const purchaseOrder = await this.prisma.purchaseOrder.create({
+      data: {
+        purchaseOrderNo: `PO-${Date.now()}`,
+        vendorId: dto.vendorId,
+        buyerId: createdById,
+        createdById,
+        status: PurchaseOrderStatus.DRAFT,
+        orderDate: dto.orderDate ? new Date(dto.orderDate) : new Date(),
+        subtotal,
+        discount,
+        tax: 0,
+        grandTotal,
+        note: dto.note,
+        items: {
+          create: calculatedItems,
+        },
+      },
+      include: {
+        vendor: true,
+        buyer: true,
+        createdBy: true,
+        purchaseRequest: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
+      },
+    });
+
+    return {
+      message: 'Purchase order berhasil dibuat',
+      purchaseOrder,
+    };
   }
 
   async createFromPurchaseRequest(
@@ -125,7 +215,9 @@ export class PurchaseOrdersService {
 
       return {
         productId: item.productId,
+        unit: item.product.unit,
         quantity,
+        baseQuantity: quantity, // PR tidak punya satuan sendiri, selalu satuan dasar produk
         price,
         discount: 0,
         total,
@@ -257,6 +349,8 @@ export class PurchaseOrdersService {
 
     return this.prisma.$transaction(async (tx) => {
       for (const item of purchaseOrder.items) {
+        const quantity = item.baseQuantity || item.quantity;
+
         await tx.stockBalance.upsert({
           where: {
             productId_warehouseId: {
@@ -266,13 +360,13 @@ export class PurchaseOrdersService {
           },
           update: {
             quantity: {
-              increment: item.quantity,
+              increment: quantity,
             },
           },
           create: {
             productId: item.productId,
             warehouseId: dto.warehouseId,
-            quantity: item.quantity,
+            quantity,
           },
         });
 
@@ -281,7 +375,7 @@ export class PurchaseOrdersService {
             productId: item.productId,
             warehouseId: dto.warehouseId,
             type: StockMovementType.IN,
-            quantity: item.quantity,
+            quantity,
             referenceNo: purchaseOrder.purchaseOrderNo,
             createdById: receivedById,
             note:

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import api from '@/lib/api';
+import api, { downloadExcel, downloadPdf } from '@/lib/api';
 import type { CashflowProjection, MonthlyCashflow } from '@/lib/types';
 
 const fmt = (n: number) =>
@@ -19,6 +19,28 @@ export default function CashflowPage() {
   const [summary, setSummary] = useState<{ totalIn: number; totalOut: number; currentBalance: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [year, setYear] = useState(new Date().getFullYear());
+  const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
+
+  const handleExport = async (type: 'pdf' | 'excel') => {
+    setExporting(type);
+    try {
+      if (type === 'pdf') {
+        await downloadPdf(
+          `/accounting/cashflow/pdf?year=${year}`,
+          `laporan-cashflow-${year}.pdf`,
+        );
+      } else {
+        await downloadExcel(
+          `/accounting/cashflow/excel?year=${year}`,
+          `laporan-cashflow-${year}.xlsx`,
+        );
+      }
+    } catch {
+      alert('Gagal mengunduh laporan cashflow');
+    } finally {
+      setExporting(null);
+    }
+  };
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -188,6 +210,20 @@ export default function CashflowPage() {
                   className="rounded px-2 py-1 text-xs text-gray-500 hover:bg-gray-100"
                 >
                   ›
+                </button>
+                <button
+                  onClick={() => handleExport('pdf')}
+                  disabled={exporting !== null}
+                  className="ml-2 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  {exporting === 'pdf' ? 'Mengunduh...' : '📄 Export PDF'}
+                </button>
+                <button
+                  onClick={() => handleExport('excel')}
+                  disabled={exporting !== null}
+                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  {exporting === 'excel' ? 'Mengunduh...' : '📊 Export Excel'}
                 </button>
               </div>
             </div>

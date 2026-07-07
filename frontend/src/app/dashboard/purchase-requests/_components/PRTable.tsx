@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { downloadPdf } from '@/lib/api';
 import type { PurchaseRequest, PRStatus } from '@/lib/types';
 
 interface Props {
@@ -18,6 +20,19 @@ const statusConfig: Record<PRStatus, { label: string; className: string }> = {
 };
 
 export default function PRTable({ prs, onAction, onConvertToPO }: Props) {
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownload = async (pr: PurchaseRequest) => {
+    setDownloadingId(pr.id);
+    try {
+      await downloadPdf(`/purchase-requests/${pr.id}/pdf`, `${pr.requestNo}.pdf`);
+    } catch {
+      alert('Gagal mengunduh PDF');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   if (prs.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center">
@@ -74,6 +89,13 @@ export default function PRTable({ prs, onAction, onConvertToPO }: Props) {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-2">
+                    <button
+                      onClick={() => handleDownload(pr)}
+                      disabled={downloadingId === pr.id}
+                      className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                    >
+                      {downloadingId === pr.id ? 'Mengunduh...' : '📄 PDF'}
+                    </button>
                     {(pr.status === 'DRAFT' || pr.status === 'WAITING_APPROVAL') && (
                       <button
                         onClick={() => onAction(pr)}

@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { CreatePurchaseOrderFromPrDto } from './dto/create-purchase-order-from-pr.dto';
 import { PurchaseOrdersService } from './purchase-orders.service';
 import { ReceivePurchaseOrderDto } from './dto/receive-purchase-order.dto';
@@ -27,6 +28,11 @@ export class PurchaseOrdersController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.purchaseOrdersService.findOne(id);
+  }
+
+  @Post()
+  create(@Body() dto: CreatePurchaseOrderDto, @CurrentUser() user: AuthUser) {
+    return this.purchaseOrdersService.create(dto, user.id);
   }
 
   @Post('from-purchase-request/:purchaseRequestId')

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import AgingSummaryCards from '../_components/AgingSummaryCards';
-import api from '@/lib/api';
+import api, { downloadExcel, downloadPdf } from '@/lib/api';
 import type { ApAgingResponse } from '@/lib/types';
 
 function formatRupiah(value: number) {
@@ -23,6 +23,22 @@ export default function ApAgingPage() {
   const [data, setData] = useState<ApAgingResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<'vendor' | 'detail'>('vendor');
+  const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
+
+  const handleExport = async (type: 'pdf' | 'excel') => {
+    setExporting(type);
+    try {
+      if (type === 'pdf') {
+        await downloadPdf('/reports/ap-aging/pdf', 'laporan-ap-aging.pdf');
+      } else {
+        await downloadExcel('/reports/ap-aging/excel', 'laporan-ap-aging.xlsx');
+      }
+    } catch {
+      alert('Gagal mengunduh laporan');
+    } finally {
+      setExporting(null);
+    }
+  };
 
   useEffect(() => {
     api.get('/reports/ap-aging').then((res) => setData(res.data)).finally(() => setLoading(false));
@@ -72,6 +88,20 @@ export default function ApAgingPage() {
               }`}
             >
               Per Vendor Bill
+            </button>
+            <button
+              onClick={() => handleExport('pdf')}
+              disabled={exporting !== null}
+              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+            >
+              {exporting === 'pdf' ? 'Mengunduh...' : '📄 Export PDF'}
+            </button>
+            <button
+              onClick={() => handleExport('excel')}
+              disabled={exporting !== null}
+              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+            >
+              {exporting === 'excel' ? 'Mengunduh...' : '📊 Export Excel'}
             </button>
           </div>
         </div>

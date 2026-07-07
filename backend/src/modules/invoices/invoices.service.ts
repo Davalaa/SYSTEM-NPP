@@ -153,6 +153,7 @@ export class InvoicesService {
               productId: item.productId,
               unit: item.unit,
               quantity: item.quantity,
+              baseQuantity: item.baseQuantity || item.quantity,
               price: item.price,
               discount: item.discount,
               taxRate: item.taxRate,
@@ -187,7 +188,7 @@ export class InvoicesService {
         await stockOut(tx, {
           productId: item.productId,
           warehouseId: salesOrder.warehouseId!,
-          quantity: item.quantity,
+          quantity: item.baseQuantity || item.quantity,
           batchNumber: item.batchNumber,
           referenceNo: created.invoiceNo,
           note: `Pengiriman barang untuk invoice ${created.invoiceNo} (SO ${salesOrder.salesOrderNo})`,
@@ -278,10 +279,10 @@ export class InvoicesService {
           await stockIn(tx, {
             productId: item.productId,
             warehouseId: salesOrder.warehouseId,
-            quantity: item.quantity,
+            quantity: item.baseQuantity || item.quantity,
             batchNumber: item.batchNumber,
             expiryDate: item.expiryDate,
-            unit: item.unit,
+            unit: item.product?.unit,
             referenceNo: invoice.invoiceNo,
             note: `Pengembalian stok karena invoice ${invoice.invoiceNo} dibatalkan`,
           });

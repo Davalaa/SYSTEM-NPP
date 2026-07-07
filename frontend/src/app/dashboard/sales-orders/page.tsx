@@ -75,8 +75,7 @@ export default function SalesOrdersPage() {
         <div className="mb-4 flex items-center justify-between gap-4">
           <div className="flex-1 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
             💡 Catat <strong>form order dari rumah sakit</strong> dengan tombol di samping (isinya boleh
-            beda dari SPH), atau konversi dari <strong>Quotation APPROVED</strong>. Stok berkurang saat
-            invoice terbit, bukan saat konfirmasi SO.
+            beda dari SPH). Stok berkurang saat invoice terbit, bukan saat konfirmasi SO.
           </div>
           <button
             onClick={() => setShowCreateForm(true)}

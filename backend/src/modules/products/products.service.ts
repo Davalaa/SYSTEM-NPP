@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { CreateUnitConversionDto } from './dto/create-unit-conversion.dto';
 
 @Injectable()
 export class ProductsService {
@@ -44,6 +45,7 @@ export class ProductsService {
 
       include: {
         category: true,
+        unitConversions: true,
       },
     });
   }
@@ -53,6 +55,7 @@ export class ProductsService {
       where: { id },
       include: {
         category: true,
+        unitConversions: true,
       },
     });
 
@@ -86,19 +89,32 @@ export class ProductsService {
       }
     }
 
-    return this.prisma.product.create({
-      data: {
-        code: dto.code,
-        name: dto.name,
-        categoryId: dto.categoryId,
-        unit: dto.unit,
-        purchasePrice: dto.purchasePrice,
-        sellingPrice: dto.sellingPrice,
-        minimumStock: dto.minimumStock,
-      },
-      include: {
-        category: true,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.create({
+        data: {
+          code: dto.code,
+          name: dto.name,
+          categoryId: dto.categoryId,
+          unit: dto.unit,
+          purchasePrice: dto.purchasePrice,
+          sellingPrice: dto.sellingPrice,
+          minimumStock: dto.minimumStock,
+        },
+      });
+
+      await tx.productUnitConversion.create({
+        data: {
+          productId: product.id,
+          unitName: product.unit,
+          conversionFactor: 1,
+          isBase: true,
+        },
+      });
+
+      return tx.product.findUniqueOrThrow({
+        where: { id: product.id },
+        include: { category: true, unitConversions: true },
+      });
     });
   }
 
@@ -129,20 +145,51 @@ export class ProductsService {
       }
     }
 
-    return this.prisma.product.update({
-      where: { id },
-      data: {
-        code: dto.code,
-        name: dto.name,
-        categoryId: dto.categoryId,
-        unit: dto.unit,
-        purchasePrice: dto.purchasePrice,
-        sellingPrice: dto.sellingPrice,
-        minimumStock: dto.minimumStock,
-      },
-      include: {
-        category: true,
-      },
+    const current = await this.prisma.product.findUnique({ where: { id } });
+
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.update({
+        where: { id },
+        data: {
+          code: dto.code,
+          name: dto.name,
+          categoryId: dto.categoryId,
+          unit: dto.unit,
+          purchasePrice: dto.purchasePrice,
+          sellingPrice: dto.sellingPrice,
+          minimumStock: dto.minimumStock,
+        },
+      });
+
+      // Jaga baris konversi satuan dasar tetap sinkron dengan Product.unit.
+      if (dto.unit && current && dto.unit !== current.unit) {
+        const clash = await tx.productUnitConversion.findUnique({
+          where: { productId_unitName: { productId: id, unitName: dto.unit } },
+        });
+        if (clash && !clash.isBase) {
+          throw new BadRequestException(
+            `Satuan "${dto.unit}" sudah terdaftar sebagai satuan konversi lain untuk produk ini`,
+          );
+        }
+
+        await tx.productUnitConversion.upsert({
+          where: {
+            productId_unitName: { productId: id, unitName: current.unit },
+          },
+          update: { unitName: dto.unit },
+          create: {
+            productId: id,
+            unitName: dto.unit,
+            conversionFactor: 1,
+            isBase: true,
+          },
+        });
+      }
+
+      return tx.product.findUniqueOrThrow({
+        where: { id },
+        include: { category: true, unitConversions: true },
+      });
     });
   }
 
@@ -165,5 +212,61 @@ export class ProductsService {
     return this.prisma.product.delete({
       where: { id },
     });
+  }
+
+  async listUnitConversions(productId: string) {
+    await this.findOne(productId);
+
+    return this.prisma.productUnitConversion.findMany({
+      where: { productId },
+      orderBy: [{ isBase: 'desc' }, { unitName: 'asc' }],
+    });
+  }
+
+  async addUnitConversion(productId: string, dto: CreateUnitConversionDto) {
+    await this.findOne(productId);
+
+    const existing = await this.prisma.productUnitConversion.findUnique({
+      where: {
+        productId_unitName: { productId, unitName: dto.unitName },
+      },
+    });
+
+    if (existing) {
+      throw new ConflictException(
+        `Satuan "${dto.unitName}" sudah terdaftar untuk produk ini`,
+      );
+    }
+
+    return this.prisma.productUnitConversion.create({
+      data: {
+        productId,
+        unitName: dto.unitName,
+        conversionFactor: dto.conversionFactor,
+        isBase: false,
+      },
+    });
+  }
+
+  async removeUnitConversion(productId: string, conversionId: string) {
+    const conversion = await this.prisma.productUnitConversion.findUnique({
+      where: { id: conversionId },
+    });
+
+    if (!conversion || conversion.productId !== productId) {
+      throw new NotFoundException('Konversi satuan tidak ditemukan');
+    }
+
+    if (conversion.isBase) {
+      throw new BadRequestException(
+        'Satuan dasar produk tidak bisa dihapus. Ubah satuan dasar lewat form edit produk.',
+      );
+    }
+
+    await this.prisma.productUnitConversion.delete({
+      where: { id: conversionId },
+    });
+
+    return { message: 'Konversi satuan berhasil dihapus' };
   }
 }

@@ -9,7 +9,7 @@ import ItemLinesEditor, {
   lineTotal,
   type LineItem,
 } from '@/components/ItemLinesEditor';
-import type { Customer, Product, Quotation, SalesOrder } from '@/lib/types';
+import type { Customer, Product, SalesOrder } from '@/lib/types';
 
 interface Props {
   order?: SalesOrder | null; // isi = edit draft, kosong = buat baru
@@ -31,10 +31,8 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [quotations, setQuotations] = useState<Quotation[]>([]);
 
   const [customerId, setCustomerId] = useState(order?.customerId ?? '');
-  const [quotationId, setQuotationId] = useState(order?.quotationId ?? '');
   const [orderDate, setOrderDate] = useState(
     new Date().toISOString().split('T')[0],
   );
@@ -60,15 +58,12 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([
-      api.get('/customers'),
-      api.get('/products'),
-      api.get('/quotations'),
-    ]).then(([c, p, q]) => {
-      setCustomers(c.data);
-      setProducts(p.data);
-      setQuotations(q.data);
-    });
+    Promise.all([api.get('/customers'), api.get('/products')]).then(
+      ([c, p]) => {
+        setCustomers(c.data);
+        setProducts(p.data);
+      },
+    );
   }, []);
 
   const subtotal = items.reduce((s, it) => s + lineTotal(it), 0);
@@ -85,7 +80,6 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
 
     const payload = {
       customerId,
-      quotationId: quotationId || undefined,
       orderDate: orderDate || undefined,
       note: note || undefined,
       items: validItems.map((it) => ({
@@ -135,7 +129,7 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
           </div>
         )}
 
-        <div className="mb-4 grid grid-cols-3 gap-3">
+        <div className="mb-4 grid grid-cols-2 gap-3">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Customer / Rumah Sakit *
@@ -148,21 +142,6 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
               value={customerId}
               onChange={setCustomerId}
               placeholder="Pilih customer..."
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
-              Referensi SPH (opsional)
-            </label>
-            <SearchableSelect
-              options={quotations.map((q) => ({
-                value: q.id,
-                label: `${q.quotationNo} — ${q.customer.name}`,
-              }))}
-              value={quotationId ?? ''}
-              onChange={setQuotationId}
-              placeholder="Tanpa SPH"
-              isDisabled={isEdit}
             />
           </div>
           <div>
