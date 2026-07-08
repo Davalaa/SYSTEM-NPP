@@ -25,6 +25,9 @@ export default function SettingsPage() {
     bankName: '',
     bankAccountName: '',
     bankAccountNo: '',
+    city: '',
+    signatoryName: '',
+    signatoryTitle: '',
   });
 
   useEffect(() => {
@@ -42,6 +45,9 @@ export default function SettingsPage() {
           bankName: res.data.bankName ?? '',
           bankAccountName: res.data.bankAccountName ?? '',
           bankAccountNo: res.data.bankAccountNo ?? '',
+          city: res.data.city ?? '',
+          signatoryName: res.data.signatoryName ?? '',
+          signatoryTitle: res.data.signatoryTitle ?? '',
         });
       })
       .finally(() => setLoading(false));
@@ -235,6 +241,52 @@ export default function SettingsPage() {
                     />
                   </div>
                 </div>
+              </div>
+
+              <div className="border-t border-gray-100 pt-4">
+                <p className="mb-3 text-sm font-semibold text-gray-800">
+                  Penutup Surat (SPH &amp; Invoice)
+                </p>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Kota
+                    </label>
+                    <input
+                      type="text"
+                      value={form.city}
+                      onChange={(e) => set('city', e.target.value)}
+                      placeholder="Bekasi"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Nama Penandatangan
+                    </label>
+                    <input
+                      type="text"
+                      value={form.signatoryName}
+                      onChange={(e) => set('signatoryName', e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Jabatan
+                    </label>
+                    <input
+                      type="text"
+                      value={form.signatoryTitle}
+                      onChange={(e) => set('signatoryTitle', e.target.value)}
+                      placeholder="General Manager"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-gray-400">
+                  Dipakai untuk penutup surat &quot;Hormat Kami&quot; di SPH dan surat pengantar tagihan Invoice.
+                </p>
               </div>
 
               <div className="flex justify-end">

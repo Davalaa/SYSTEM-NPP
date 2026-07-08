@@ -19,6 +19,7 @@ import { PdfService } from '../pdf/pdf.service';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
 import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
+import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 function formatRupiah(value: number): string {
   return (
@@ -29,6 +30,7 @@ function formatRupiah(value: number): string {
 
 @ApiBearerAuth()
 @Controller('products')
+@RequireModule('products')
 export class ProductsController {
   constructor(
     private readonly productsService: ProductsService,
@@ -37,12 +39,15 @@ export class ProductsController {
   ) {}
 
   @Get()
-  findAll(@Query('search') search?: string) {
-    return this.productsService.findAll(search);
+  findAll(
+    @Query('search') search?: string,
+    @Query('categoryId') categoryId?: string,
+  ) {
+    return this.productsService.findAll(search, categoryId);
   }
 
-  private async buildProductRows(search?: string) {
-    const products = await this.productsService.findAll(search);
+  private async buildProductRows(search?: string, categoryId?: string) {
+    const products = await this.productsService.findAll(search, categoryId);
     return products.map((p) => ({
       code: p.code,
       name: p.name,
@@ -57,9 +62,10 @@ export class ProductsController {
   @Get('export/pdf')
   async downloadProductsPdf(
     @Query('search') search: string | undefined,
+    @Query('categoryId') categoryId: string | undefined,
     @Res() res: Response,
   ) {
-    const rows = await this.buildProductRows(search);
+    const rows = await this.buildProductRows(search, categoryId);
     const company = await this.companySettings.get();
 
     const columns: ReportColumn[] = [
@@ -91,9 +97,10 @@ export class ProductsController {
   @Get('export/excel')
   async downloadProductsExcel(
     @Query('search') search: string | undefined,
+    @Query('categoryId') categoryId: string | undefined,
     @Res() res: Response,
   ) {
-    const rows = await this.buildProductRows(search);
+    const rows = await this.buildProductRows(search, categoryId);
 
     const columns: ExcelColumn[] = [
       { header: 'Kode', key: 'code' },
@@ -115,8 +122,8 @@ export class ProductsController {
     res.end(buffer);
   }
 
-  private async buildPriceListRows(search?: string) {
-    const products = await this.productsService.findAll(search);
+  private async buildPriceListRows(search?: string, categoryId?: string) {
+    const products = await this.productsService.findAll(search, categoryId);
     return products.map((p) => ({
       code: p.code,
       name: p.name,
@@ -131,9 +138,10 @@ export class ProductsController {
   @Get('export/price-list/pdf')
   async downloadPriceListPdf(
     @Query('search') search: string | undefined,
+    @Query('categoryId') categoryId: string | undefined,
     @Res() res: Response,
   ) {
-    const rows = await this.buildPriceListRows(search);
+    const rows = await this.buildPriceListRows(search, categoryId);
     const company = await this.companySettings.get();
 
     const columns: ReportColumn[] = [
@@ -163,9 +171,10 @@ export class ProductsController {
   @Get('export/price-list/excel')
   async downloadPriceListExcel(
     @Query('search') search: string | undefined,
+    @Query('categoryId') categoryId: string | undefined,
     @Res() res: Response,
   ) {
-    const rows = await this.buildPriceListRows(search);
+    const rows = await this.buildPriceListRows(search, categoryId);
 
     const columns: ExcelColumn[] = [
       { header: 'Kode', key: 'code' },

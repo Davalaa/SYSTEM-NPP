@@ -8,6 +8,7 @@ import POFormModal from './_components/POFormModal';
 import api from '@/lib/api';
 import type { PurchaseOrder } from '@/lib/types';
 import CreateVendorBillModal from '../vendor-bills/_components/CreateVendorBillModal';
+import ExportButtons from '@/components/ExportButtons';
 
 export default function PurchaseOrdersPage() {
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
@@ -81,16 +82,16 @@ export default function PurchaseOrdersPage() {
         </div>
 
         <div className="mb-4 flex items-center justify-between gap-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
-          <span>
-            💡 PO bisa dibuat langsung, atau dari menu <strong>Purchase Request</strong> —
-            klik &quot;→ Buat PO&quot; pada PR yang sudah <strong>APPROVED</strong>.
-          </span>
-          <button
-            onClick={() => setShowForm(true)}
-            className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
-          >
-            + Buat PO Langsung
-          </button>
+          <span>💡 Buat purchase order langsung ke vendor.</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <ExportButtons baseUrl="/purchase-orders" filename="daftar-purchase-order" />
+            <button
+              onClick={() => setShowForm(true)}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+            >
+              + Buat PO Langsung
+            </button>
+          </div>
         </div>
 
         {loading ? (

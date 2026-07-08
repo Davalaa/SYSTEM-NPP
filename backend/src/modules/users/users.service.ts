@@ -15,9 +15,14 @@ const userSafeSelect = {
   status: true,
   roleId: true,
   role: true,
+  lastLoginAt: true,
+  lastActiveAt: true,
   createdAt: true,
   updatedAt: true,
 };
+
+// User dianggap "sedang online" kalau ada aktivitas dalam 5 menit terakhir.
+const ONLINE_THRESHOLD_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class UsersService {
@@ -127,6 +132,30 @@ export class UsersService {
   async findAllRoles() {
     return this.prisma.role.findMany({
       orderBy: { name: 'asc' },
+    });
+  }
+
+  async updateRolePermissions(
+    roleId: string,
+    permissions: Record<string, boolean>,
+  ) {
+    const role = await this.prisma.role.findUnique({ where: { id: roleId } });
+    if (!role) {
+      throw new NotFoundException('Role tidak ditemukan');
+    }
+
+    return this.prisma.role.update({
+      where: { id: roleId },
+      data: { permissions },
+    });
+  }
+
+  async findOnline() {
+    const threshold = new Date(Date.now() - ONLINE_THRESHOLD_MS);
+    return this.prisma.user.findMany({
+      where: { lastActiveAt: { gte: threshold } },
+      orderBy: { lastActiveAt: 'desc' },
+      select: userSafeSelect,
     });
   }
 }

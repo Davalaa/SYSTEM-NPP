@@ -82,7 +82,6 @@ export default function CompareTable({ results, search }: Props) {
                 <thead className="text-xs font-semibold text-gray-500 bg-gray-50/60">
                   <tr>
                     <th className="px-4 py-2.5 text-left">Vendor</th>
-                    <th className="px-4 py-2.5 text-right">Harga Awal</th>
                     <th className="px-4 py-2.5 text-right">HNA</th>
                     <th className="px-4 py-2.5 text-right">HNA+PPN</th>
                     <th className="px-4 py-2.5 text-right">HET</th>
@@ -110,7 +109,6 @@ export default function CompareTable({ results, search }: Props) {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right text-gray-500">{fmt(v.hargaAwal)}</td>
                         <td className="px-4 py-3 text-right">
                           <span className={`font-semibold ${isCheapestHna && item.vendors.length > 1 ? 'text-green-700' : 'text-gray-900'}`}>
                             {fmt(v.hna)}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
-import type { Customer, Product, User } from '@/lib/types';
+import type { Customer, Product, Quotation } from '@/lib/types';
 import SearchableSelect from '@/components/SearchableSelect';
 
 interface LineItem {
@@ -15,6 +15,7 @@ interface LineItem {
 }
 
 interface Props {
+  initial?: Quotation | null;
   onSubmit: () => void;
   onCancel: () => void;
 }
@@ -36,44 +37,51 @@ function formatRupiah(value: number) {
   });
 }
 
-export default function QuotationForm({ onSubmit, onCancel }: Props) {
+export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
+  const isEdit = !!initial;
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
 
   const [form, setForm] = useState({
-    customerId: '',
-    salesId: '',
-    validUntil: '',
-    tax: 11,
-    discount: 0,
-    note: '',
+    customerId: initial?.customerId ?? '',
+    recipientName: initial?.recipientName ?? '',
+    subject: initial?.subject ?? '',
+    quotationDate: initial?.quotationDate
+      ? initial.quotationDate.split('T')[0]
+      : new Date().toISOString().split('T')[0],
+    validUntil: initial?.validUntil ? initial.validUntil.split('T')[0] : '',
+    tax: initial ? Number(initial.tax) : 11,
+    discount: initial ? Number(initial.discount) : 0,
+    note: initial?.note ?? '',
   });
 
-  const [items, setItems] = useState<LineItem[]>([emptyLine()]);
+  const [items, setItems] = useState<LineItem[]>(
+    initial && initial.items.length > 0
+      ? initial.items.map((it) => ({
+          productId: it.productId,
+          unit: it.unit || '',
+          quantity: it.quantity,
+          price: Number(it.price),
+          discount: Number(it.discount),
+          taxRate: Number(it.taxRate),
+        }))
+      : [emptyLine()],
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([
-      api.get('/customers'),
-      api.get('/products'),
-      api.get('/users'),
-    ]).then(([cRes, pRes, uRes]) => {
-      setCustomers(cRes.data);
-      setProducts(pRes.data);
-      setUsers(uRes.data.filter((u: User) => u.status === 'ACTIVE'));
-    });
+    Promise.all([api.get('/customers'), api.get('/products')]).then(
+      ([cRes, pRes]) => {
+        setCustomers(cRes.data);
+        setProducts(pRes.data);
+      },
+    );
   }, []);
 
   const customerOptions = customers.map((c) => ({
     value: c.id,
     label: `${c.code} — ${c.name}`,
-  }));
-
-  const userOptions = users.map((u) => ({
-    value: u.id,
-    label: `${u.name} — ${u.role.name}`,
   }));
 
   const productOptions = products.map((p) => ({
@@ -166,7 +174,9 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
 
     const payload = {
       customerId: form.customerId,
-      salesId: form.salesId || undefined,
+      recipientName: form.recipientName || undefined,
+      subject: form.subject || undefined,
+      quotationDate: form.quotationDate || undefined,
       validUntil: form.validUntil || undefined,
       tax: Number(form.tax || 0),
       discount: Number(form.discount || 0),
@@ -181,12 +191,14 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
       })),
     };
 
-    console.log('PAYLOAD QUOTATION:', payload);
-
     setLoading(true);
 
     try {
-      await api.post('/quotations', payload);
+      if (isEdit && initial) {
+        await api.patch(`/quotations/${initial.id}`, payload);
+      } else {
+        await api.post('/quotations', payload);
+      }
       onSubmit();
     } catch (err: any) {
       setError(err.response?.data?.message ?? 'Terjadi kesalahan');
@@ -199,7 +211,7 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 py-8">
       <div className="mx-4 w-full max-w-6xl rounded-xl bg-white p-6 shadow-xl">
         <h3 className="mb-6 text-lg font-semibold text-gray-900">
-          Buat Quotation Baru
+          {isEdit ? `Edit Quotation ${initial?.quotationNo}` : 'Buat Quotation Baru'}
         </h3>
 
         {error && (
@@ -224,13 +236,13 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              Sales
+              Tanggal Surat
             </label>
-            <SearchableSelect
-              value={form.salesId}
-              onChange={(val) => setForm_('salesId', val)}
-              placeholder="-- Pilih Sales (opsional) --"
-              options={userOptions}
+            <input
+              type="date"
+              value={form.quotationDate}
+              onChange={(e) => setForm_('quotationDate', e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -242,6 +254,32 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
               type="date"
               value={form.validUntil}
               onChange={(e) => setForm_('validUntil', e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Kepada Yth (opsional)
+            </label>
+            <input
+              type="text"
+              value={form.recipientName}
+              onChange={(e) => setForm_('recipientName', e.target.value)}
+              placeholder="Default: Bapak/Ibu Pimpinan [Nama Customer]."
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Perihal (opsional)
+            </label>
+            <input
+              type="text"
+              value={form.subject}
+              onChange={(e) => setForm_('subject', e.target.value)}
+              placeholder="Default: Penawaran Harga Obat-Obatan"
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
@@ -465,7 +503,7 @@ export default function QuotationForm({ onSubmit, onCancel }: Props) {
             disabled={loading}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {loading ? 'Menyimpan...' : 'Simpan Quotation'}
+            {loading ? 'Menyimpan...' : isEdit ? 'Simpan Perubahan' : 'Simpan Quotation'}
           </button>
         </div>
       </div>

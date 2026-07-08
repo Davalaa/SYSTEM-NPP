@@ -3,15 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  PurchaseOrderStatus,
-  PurchaseRequestStatus,
-  StockMovementType,
-} from '@prisma/client';
+import { PurchaseOrderStatus, StockMovementType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveBaseQuantity } from '../inventory/unit-conversion.helper';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
-import { CreatePurchaseOrderFromPrDto } from './dto/create-purchase-order-from-pr.dto';
 import { ReceivePurchaseOrderDto } from './dto/receive-purchase-order.dto';
 
 @Injectable()
@@ -26,7 +21,6 @@ export class PurchaseOrdersService {
       include: {
         vendor: true,
         buyer: true,
-        purchaseRequest: true,
         createdBy: true,
         vendorBills: true,
         items: {
@@ -46,7 +40,6 @@ export class PurchaseOrdersService {
       include: {
         vendor: true,
         buyer: true,
-        purchaseRequest: true,
         createdBy: true,
         vendorBills: true,
         items: {
@@ -137,7 +130,6 @@ export class PurchaseOrdersService {
         vendor: true,
         buyer: true,
         createdBy: true,
-        purchaseRequest: true,
         items: {
           include: {
             product: true,
@@ -150,133 +142,6 @@ export class PurchaseOrdersService {
       message: 'Purchase order berhasil dibuat',
       purchaseOrder,
     };
-  }
-
-  async createFromPurchaseRequest(
-    purchaseRequestId: string,
-    dto: CreatePurchaseOrderFromPrDto,
-    buyerId: string,
-  ) {
-    const vendor = await this.prisma.vendor.findUnique({
-      where: {
-        id: dto.vendorId,
-      },
-    });
-
-    if (!vendor) {
-      throw new NotFoundException('Vendor tidak ditemukan');
-    }
-
-    const purchaseRequest = await this.prisma.purchaseRequest.findUnique({
-      where: {
-        id: purchaseRequestId,
-      },
-      include: {
-        items: {
-          include: {
-            product: true,
-          },
-        },
-      },
-    });
-
-    if (!purchaseRequest) {
-      throw new NotFoundException('Purchase request tidak ditemukan');
-    }
-
-    if (purchaseRequest.status !== PurchaseRequestStatus.APPROVED) {
-      throw new BadRequestException(
-        'Purchase request harus APPROVED sebelum dibuat menjadi purchase order',
-      );
-    }
-
-    if (!purchaseRequest.items || purchaseRequest.items.length === 0) {
-      throw new BadRequestException('Purchase request tidak memiliki item');
-    }
-
-    const existingPurchaseOrder = await this.prisma.purchaseOrder.findFirst({
-      where: {
-        purchaseRequestId,
-      },
-    });
-
-    if (existingPurchaseOrder) {
-      throw new BadRequestException(
-        'Purchase request ini sudah pernah dibuat menjadi purchase order',
-      );
-    }
-
-    const purchaseOrderNo = `PO-${Date.now()}`;
-
-    const items = purchaseRequest.items.map((item) => {
-      const quantity = item.quantity;
-      const price = item.product.purchasePrice;
-      const total = Number(price) * quantity;
-
-      return {
-        productId: item.productId,
-        unit: item.product.unit,
-        quantity,
-        baseQuantity: quantity, // PR tidak punya satuan sendiri, selalu satuan dasar produk
-        price,
-        discount: 0,
-        total,
-      };
-    });
-
-    const subtotal = items.reduce((sum, item) => {
-      return sum + Number(item.total);
-    }, 0);
-
-    const discount = 0;
-    const tax = 0;
-    const grandTotal = subtotal - discount + tax;
-
-    return this.prisma.$transaction(async (tx) => {
-      const purchaseOrder = await tx.purchaseOrder.create({
-        data: {
-          purchaseOrderNo,
-          purchaseRequestId,
-          vendorId: dto.vendorId,
-          buyerId,
-          createdById: buyerId,
-          status: PurchaseOrderStatus.DRAFT,
-          subtotal,
-          discount,
-          tax,
-          grandTotal,
-          note: dto.note,
-          items: {
-            create: items,
-          },
-        },
-        include: {
-          vendor: true,
-          buyer: true,
-          createdBy: true,
-          purchaseRequest: true,
-          items: {
-            include: {
-              product: true,
-            },
-          },
-        },
-      });
-
-      await tx.purchaseRequest.update({
-        where: {
-          id: purchaseRequestId,
-        },
-        data: {
-          status: PurchaseRequestStatus.CONVERTED,
-        },
-      });
-
-      return {
-        message: 'Purchase order berhasil dibuat dari purchase request',
-        purchaseOrder,
-      };
-    });
   }
 
   async markAsOrdered(id: string) {
@@ -298,7 +163,6 @@ export class PurchaseOrdersService {
       include: {
         vendor: true,
         buyer: true,
-        purchaseRequest: true,
         createdBy: true,
         items: {
           include: {
@@ -395,7 +259,6 @@ export class PurchaseOrdersService {
         include: {
           vendor: true,
           buyer: true,
-          purchaseRequest: true,
           items: {
             include: {
               product: true,
@@ -431,7 +294,6 @@ export class PurchaseOrdersService {
       include: {
         vendor: true,
         buyer: true,
-        purchaseRequest: true,
         items: {
           include: {
             product: true,

@@ -1,10 +1,12 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { DashboardService } from './dashboard.service';
+import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 @ApiTags('Dashboard')
 @ApiBearerAuth()
 @Controller('dashboard')
+@RequireModule('dashboard')
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 

@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import VendorPaymentTable from './_components/VendorPaymentTable';
+import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { VendorPayment } from '@/lib/types';
 
@@ -43,8 +44,11 @@ export default function VendorPaymentsPage() {
           </div>
         </div>
 
-        <div className="mb-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
-          💡 Vendor Payment dibuat dari halaman <strong>Vendor Bills</strong> — klik &quot;Bayar&quot; pada bill yang belum dibayar.
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <div className="flex-1 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
+            💡 Vendor Payment dibuat dari halaman <strong>Vendor Bills</strong> — klik &quot;Bayar&quot; pada bill yang belum dibayar.
+          </div>
+          <ExportButtons baseUrl="/vendor-payments" filename="daftar-pembayaran-vendor" />
         </div>
 
         {loading ? (

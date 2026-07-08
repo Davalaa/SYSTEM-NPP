@@ -44,15 +44,6 @@ enum SalesOrderStatus {
   CANCELLED
 }
 
-enum PurchaseRequestStatus {
-  DRAFT
-  WAITING_APPROVAL
-  APPROVED
-  REJECTED
-  CONVERTED
-  CANCELLED
-}
-
 enum PurchaseOrderStatus {
   DRAFT
   ORDERED
@@ -92,6 +83,7 @@ model Role {
   id          String   @id @default(uuid())
   name        String   @unique
   description String?  @db.Text
+  permissions Json?
   users       User[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -100,19 +92,19 @@ model Role {
 }
 
 model User {
-  id        String     @id @default(uuid())
-  name      String
-  email     String     @unique
-  password  String
-  status    UserStatus @default(ACTIVE)
-  roleId    String
-  role      Role       @relation(fields: [roleId], references: [id])
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  password     String
+  status       UserStatus @default(ACTIVE)
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id])
+  lastLoginAt  DateTime?
+  lastActiveAt DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
-  quotations       Quotation[]
   salesOrders      SalesOrder[]
-  purchaseRequests PurchaseRequest[]
   purchaseOrders   PurchaseOrder[]
 
   // Audit trail relations
@@ -122,7 +114,6 @@ model User {
   confirmedSalesOrders   SalesOrder[]      @relation("SalesOrderConfirmedBy")
   createdInvoices        Invoice[]         @relation("InvoiceCreatedBy")
   createdPayments        Payment[]         @relation("PaymentCreatedBy")
-  approvedPRs            PurchaseRequest[] @relation("PRApprovedBy")
   createdPOs             PurchaseOrder[]   @relation("POCreatedBy")
   createdVendorBills     VendorBill[]      @relation("VendorBillCreatedBy")
   createdVendorPayments  VendorPayment[]   @relation("VendorPaymentCreatedBy")
@@ -208,7 +199,6 @@ model Product {
   stockMovements       StockMovement[]
   quotationItems       QuotationItem[]
   salesOrderItems      SalesOrderItem[]
-  purchaseRequestItems PurchaseRequestItem[]
   purchaseOrderItems   PurchaseOrderItem[]
   invoiceItems         InvoiceItem[]
   vendorBillItems      VendorBillItem[]
@@ -247,6 +237,7 @@ model Warehouse {
   stockBatches   StockBatch[]
   stockMovements StockMovement[]
   vendorBills    VendorBill[]
+  salesOrders    SalesOrder[]
 
   @@map("warehouses")
 }
@@ -337,7 +328,8 @@ model Quotation {
   id            String          @id @default(uuid())
   quotationNo   String          @unique
   customerId    String
-  salesId       String?
+  recipientName String?         @db.Text // Salutation "Kepada Yth" (override manual, boleh beda dari nama customer)
+  subject       String?         // Perihal surat penawaran
   status        QuotationStatus @default(DRAFT)
   quotationDate DateTime        @default(now())
   validUntil    DateTime?
@@ -350,7 +342,6 @@ model Quotation {
   updatedAt     DateTime        @updatedAt
 
   customer    Customer        @relation(fields: [customerId], references: [id])
-  sales       User?           @relation(fields: [salesId], references: [id])
   items       QuotationItem[]
   salesOrders SalesOrder[]
 
@@ -401,6 +392,7 @@ model SalesOrder {
   quotation Quotation?       @relation(fields: [quotationId], references: [id])
   customer  Customer         @relation(fields: [customerId], references: [id])
   sales     User?            @relation(fields: [salesId], references: [id])
+  warehouse Warehouse?       @relation(fields: [warehouseId], references: [id])
   items     SalesOrderItem[]
   invoices  Invoice[]
 
@@ -434,44 +426,9 @@ model SalesOrderItem {
   @@map("sales_order_items")
 }
 
-model PurchaseRequest {
-  id            String                @id @default(uuid())
-  requestNo     String                @unique
-  requestedById String?
-  status        PurchaseRequestStatus @default(DRAFT)
-  requestDate   DateTime              @default(now())
-  note          String?               @db.Text
-  createdAt     DateTime              @default(now())
-  updatedAt     DateTime              @updatedAt
-
-  requestedBy    User?                 @relation(fields: [requestedById], references: [id])
-  approvedById   String?
-  approvedBy     User?                 @relation("PRApprovedBy", fields: [approvedById], references: [id])
-  approvedAt     DateTime?
-  items          PurchaseRequestItem[]
-  purchaseOrders PurchaseOrder[]
-  vendorBills    VendorBill[]
-
-  @@map("purchase_requests")
-}
-
-model PurchaseRequestItem {
-  id                String  @id @default(uuid())
-  purchaseRequestId String
-  productId         String
-  quantity          Int
-  note              String? @db.Text
-
-  purchaseRequest PurchaseRequest @relation(fields: [purchaseRequestId], references: [id], onDelete: Cascade)
-  product         Product         @relation(fields: [productId], references: [id])
-
-  @@map("purchase_request_items")
-}
-
 model PurchaseOrder {
   id                String              @id @default(uuid())
   purchaseOrderNo   String              @unique
-  purchaseRequestId String?
   vendorId          String
   buyerId           String?
   status            PurchaseOrderStatus @default(DRAFT)
@@ -484,7 +441,6 @@ model PurchaseOrder {
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
-  purchaseRequest PurchaseRequest?    @relation(fields: [purchaseRequestId], references: [id])
   vendor          Vendor              @relation(fields: [vendorId], references: [id])
   buyer           User?               @relation(fields: [buyerId], references: [id])
   createdById     String?
@@ -513,21 +469,25 @@ model PurchaseOrderItem {
 }
 
 model Invoice {
-  id           String        @id @default(uuid())
-  invoiceNo    String        @unique
-  salesOrderId String
-  customerId   String
-  status       InvoiceStatus @default(UNPAID)
-  invoiceDate  DateTime      @default(now())
-  dueDate      DateTime?
-  subtotal     Decimal       @default(0) @db.Decimal(18, 2)
-  discount     Decimal       @default(0) @db.Decimal(18, 2)
-  tax          Decimal       @default(0) @db.Decimal(18, 2)
-  grandTotal   Decimal       @default(0) @db.Decimal(18, 2)
-  paidAt       DateTime?
-  note         String?       @db.Text
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id            String        @id @default(uuid())
+  invoiceNo     String        @unique
+  salesOrderId  String
+  customerId    String
+  recipientName String?       @db.Text // Salutation "Kepada Yth" di surat pengantar tagihan
+  subject       String?       // Perihal surat pengantar tagihan
+  status        InvoiceStatus @default(UNPAID)
+  invoiceDate   DateTime      @default(now())
+  dueDate       DateTime?
+  subtotal      Decimal       @default(0) @db.Decimal(18, 2)
+  discount      Decimal       @default(0) @db.Decimal(18, 2)
+  tax           Decimal       @default(0) @db.Decimal(18, 2)
+  shippingCost  Decimal       @default(0) @db.Decimal(18, 2)
+  cogsAmount    Decimal       @default(0) @db.Decimal(18, 2)
+  grandTotal    Decimal       @default(0) @db.Decimal(18, 2)
+  paidAt        DateTime?
+  note          String?       @db.Text
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   salesOrder  SalesOrder @relation(fields: [salesOrderId], references: [id])
   customer    Customer   @relation(fields: [customerId], references: [id])
@@ -549,6 +509,7 @@ model InvoiceItem {
   quantity     Int
   baseQuantity Int       @default(0)
   price        Decimal   @db.Decimal(18, 2)
+  costPrice   Decimal   @default(0) @db.Decimal(18, 2)
   discount    Decimal   @default(0) @db.Decimal(18, 2)
   taxRate     Decimal   @default(0) @db.Decimal(5, 2)
   taxAmount   Decimal   @default(0) @db.Decimal(18, 2)
@@ -586,8 +547,7 @@ model VendorBill {
   id              String           @id @default(uuid())
   vendorBillNo    String           @unique
   vendorInvoiceNo String? // nomor faktur asli dari vendor
-  purchaseOrderId String? // opsional: faktur bisa langsung dari PR tanpa PO
-  purchaseRequestId String? // referensi PR yang diajukan ke vendor
+  purchaseOrderId String? // opsional: faktur bisa langsung dari vendor tanpa PO
   warehouseId     String? // gudang penerima barang (untuk stok masuk)
   vendorId        String
   status          VendorBillStatus @default(UNPAID)
@@ -603,7 +563,6 @@ model VendorBill {
   updatedAt       DateTime         @updatedAt
 
   purchaseOrder   PurchaseOrder?   @relation(fields: [purchaseOrderId], references: [id])
-  purchaseRequest PurchaseRequest? @relation(fields: [purchaseRequestId], references: [id])
   warehouse       Warehouse?       @relation(fields: [warehouseId], references: [id])
   vendor          Vendor           @relation(fields: [vendorId], references: [id])
   createdById     String?
@@ -683,7 +642,6 @@ model VendorPricelistItem {
   komposisi   String?  @db.Text
   kemasan     String?
   sediaan     String?
-  hargaAwal   Decimal? @db.Decimal(18, 2)
   hna         Decimal? @db.Decimal(18, 2)
   hnaPpn      Decimal? @db.Decimal(18, 2)
   het         Decimal? @db.Decimal(18, 2)
@@ -805,6 +763,9 @@ model CompanySetting {
   bankAccountName String?
   bankAccountNo   String?
   logoBase64      String?  @db.LongText // data URL logo untuk kop surat PDF
+  city            String?  // kota penutup surat, mis. "Bekasi, 25 Juni 2026"
+  signatoryName   String?  // nama penandatangan surat (Hormat Kami)
+  signatoryTitle  String?  // jabatan penandatangan, mis. "General Manager"
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

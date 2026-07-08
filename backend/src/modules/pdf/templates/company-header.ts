@@ -13,6 +13,9 @@ export interface CompanyInfo {
   bankAccountName?: string | null;
   bankAccountNo?: string | null;
   logoBase64?: string | null;
+  city?: string | null;
+  signatoryName?: string | null;
+  signatoryTitle?: string | null;
 }
 
 export const FALLBACK_COMPANY: CompanyInfo = {
@@ -22,6 +25,7 @@ export const FALLBACK_COMPANY: CompanyInfo = {
   email: 'info@nusapharmapersada.co.id',
   npwp: '01.234.567.8-051.000',
   licenseNumbers: 'NIB: 1234567890123',
+  city: 'Bekasi',
 };
 
 /**
@@ -103,4 +107,79 @@ export function buildCompanyHeader(
       ],
     },
   ];
+}
+
+/** Logo + nama perusahaan (center) + garis pemisah, tanpa judul dokumen. */
+export function buildLetterLogoBlock(
+  company: CompanyInfo | null | undefined,
+): Content[] {
+  const info = company ?? FALLBACK_COMPANY;
+  const logo = info.logoBase64 || NPP_LOGO_BASE64;
+
+  return [
+    { image: logo, width: 70, alignment: 'center' },
+    {
+      text: info.companyName,
+      style: 'letterCompanyName',
+      alignment: 'center',
+      margin: [0, 4, 0, 6],
+    },
+    {
+      canvas: [
+        { type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1, lineColor: '#333333' },
+      ],
+    },
+  ];
+}
+
+/**
+ * Kop surat resmi bergaya "Surat" (logo & nama perusahaan center, judul
+ * dokumen di bawahnya) — dipakai untuk SPH dan surat pengantar Invoice,
+ * beda gaya dari buildCompanyHeader yang dipakai dokumen transaksi biasa.
+ */
+export function buildLetterHeader(
+  company: CompanyInfo | null | undefined,
+  docTitle: string,
+): Content[] {
+  return [
+    ...buildLetterLogoBlock(company),
+    {
+      text: docTitle,
+      style: 'letterDocTitle',
+      alignment: 'center',
+      margin: [0, 8, 0, 10],
+    },
+  ];
+}
+
+/** Footer alamat perusahaan, tampil di tiap halaman surat (SPH & Invoice). */
+export function buildLetterFooterFn(
+  company: CompanyInfo | null | undefined,
+): () => Content {
+  const info = company ?? FALLBACK_COMPANY;
+  const contact = [
+    info.address,
+    info.phone ? `PHONE : ${info.phone}` : null,
+  ]
+    .filter(Boolean)
+    .join('  ');
+
+  return () => ({
+    margin: [40, 10, 40, 0],
+    stack: [
+      {
+        text: info.companyName,
+        alignment: 'center',
+        bold: true,
+        fontSize: 10,
+        color: '#111827',
+      },
+      {
+        text: contact,
+        alignment: 'center',
+        fontSize: 8,
+        color: '#6b7280',
+      },
+    ],
+  });
 }

@@ -9,10 +9,21 @@ import type { Response } from 'express';
 import { PdfService } from '../pdf/pdf.service';
 import { buildInvoicePdf } from '../pdf/templates/invoice-template';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
+import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
+
+function formatRupiah(value: number): string {
+  return (
+    'Rp ' +
+    Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })
+  );
+}
 
 @ApiTags('Invoices')
 @ApiBearerAuth()
 @Controller('invoices')
+@RequireModule('invoices')
 export class InvoicesController {
   constructor(
     private readonly invoicesService: InvoicesService,
@@ -23,6 +34,71 @@ export class InvoicesController {
   @Get()
   findAll() {
     return this.invoicesService.findAll();
+  }
+
+  private async buildRows() {
+    const invoices = await this.invoicesService.findAll();
+    return invoices.map((inv) => ({
+      invoiceNo: inv.invoiceNo,
+      customerName: inv.customer.name,
+      date: new Date(inv.invoiceDate).toLocaleDateString('id-ID'),
+      dueDate: inv.dueDate ? new Date(inv.dueDate).toLocaleDateString('id-ID') : '-',
+      status: inv.status,
+      grandTotal: formatRupiah(Number(inv.grandTotal)),
+    }));
+  }
+
+  @Get('export/pdf')
+  async downloadListPdf(@Res() res: Response) {
+    const rows = await this.buildRows();
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'No. Invoice', key: 'invoiceNo', width: 90 },
+      { header: 'Customer', key: 'customerName', width: '*' },
+      { header: 'Tanggal', key: 'date', width: 70 },
+      { header: 'Jatuh Tempo', key: 'dueDate', width: 70 },
+      { header: 'Status', key: 'status', width: 70 },
+      { header: 'Grand Total', key: 'grandTotal', align: 'right', width: 90 },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'DAFTAR INVOICE',
+      docSubtitle: `Total: ${rows.length} invoice`,
+      columns,
+      rows,
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="daftar-invoice.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('export/excel')
+  async downloadListExcel(@Res() res: Response) {
+    const rows = await this.buildRows();
+
+    const columns: ExcelColumn[] = [
+      { header: 'No. Invoice', key: 'invoiceNo' },
+      { header: 'Customer', key: 'customerName' },
+      { header: 'Tanggal', key: 'date' },
+      { header: 'Jatuh Tempo', key: 'dueDate' },
+      { header: 'Status', key: 'status' },
+      { header: 'Grand Total', key: 'grandTotal' },
+    ];
+
+    const buffer = buildExcelBuffer('Invoice', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="daftar-invoice.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
   }
 
   @Get(':id')

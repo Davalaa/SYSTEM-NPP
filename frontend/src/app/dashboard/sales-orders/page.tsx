@@ -6,6 +6,7 @@ import SOTable from './_components/SOTable';
 import ConfirmSOModal from './_components/ConfirmSOModal';
 import CreateInvoiceModal from './_components/CreateInvoiceModal';
 import SOFormModal from './_components/SOFormModal';
+import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { SalesOrder } from '@/lib/types';
 
@@ -77,12 +78,15 @@ export default function SalesOrdersPage() {
             💡 Catat <strong>form order dari rumah sakit</strong> dengan tombol di samping (isinya boleh
             beda dari SPH). Stok berkurang saat invoice terbit, bukan saat konfirmasi SO.
           </div>
-          <button
-            onClick={() => setShowCreateForm(true)}
-            className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            + Catat Order RS
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <ExportButtons baseUrl="/sales-orders" filename="daftar-sales-order" />
+            <button
+              onClick={() => setShowCreateForm(true)}
+              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              + Catat Order RS
+            </button>
+          </div>
         </div>
 
         {loading ? (

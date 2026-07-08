@@ -13,31 +13,20 @@ import { CreateUnitConversionDto } from './dto/create-unit-conversion.dto';
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(search?: string) {
+  async findAll(search?: string, categoryId?: string) {
     return this.prisma.product.findMany({
-      where: search
-        ? {
-            OR: [
-              {
-                code: {
-                  contains: search,
-                },
-              },
-              {
-                name: {
-                  contains: search,
-                },
-              },
-              {
-                category: {
-                  name: {
-                    contains: search,
-                  },
-                },
-              },
-            ],
-          }
-        : undefined,
+      where: {
+        ...(categoryId ? { categoryId } : {}),
+        ...(search
+          ? {
+              OR: [
+                { code: { contains: search } },
+                { name: { contains: search } },
+                { category: { name: { contains: search } } },
+              ],
+            }
+          : {}),
+      },
 
       orderBy: {
         createdAt: 'desc',

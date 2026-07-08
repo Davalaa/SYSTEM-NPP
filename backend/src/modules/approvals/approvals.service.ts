@@ -172,7 +172,7 @@ export class ApprovalsService {
 
   /**
    * Cari ApprovalRequest PENDING terkait sebuah module + referenceId.
-   * Dipakai oleh QuotationsService/PurchaseRequestsService saat user approve
+   * Dipakai oleh QuotationsService saat user approve
    * atau reject langsung dari modul asalnya (bukan dari halaman Approvals).
    *
    * Pakai findFirst + orderBy createdAt desc, BUKAN findUnique, karena

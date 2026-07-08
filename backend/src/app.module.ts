@@ -5,6 +5,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 
 import { PrismaModule } from './prisma/prisma.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
+import { PermissionsGuard } from './modules/auth/guards/permissions.guard';
 
 import { AuthModule } from './modules/auth/auth.module';
 import { CustomersModule } from './modules/customers/customers.module';
@@ -16,7 +17,6 @@ import { InventoryModule } from './modules/inventory/inventory.module';
 import { ApprovalsModule } from './modules/approvals/approvals.module';
 import { QuotationsModule } from './modules/quotations/quotations.module';
 import { SalesOrdersModule } from './modules/sales-orders/sales-orders.module';
-import { PurchaseRequestsModule } from './modules/purchase-requests/purchase-requests.module';
 import { PurchaseOrdersModule } from './modules/purchase-orders/purchase-orders.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
@@ -54,7 +54,6 @@ import { CompanySettingsModule } from './modules/company-settings/company-settin
     ApprovalsModule,
     QuotationsModule,
     SalesOrdersModule,
-    PurchaseRequestsModule,
     PurchaseOrdersModule,
     DashboardModule,
     InvoicesModule,
@@ -78,6 +77,10 @@ import { CompanySettingsModule } from './modules/company-settings/company-settin
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: PermissionsGuard,
     },
   ],
 })

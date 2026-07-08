@@ -36,4 +36,16 @@ export class UpdateCompanySettingDto {
   @IsOptional()
   @IsString()
   bankAccountNo?: string;
+
+  @IsOptional()
+  @IsString()
+  city?: string;
+
+  @IsOptional()
+  @IsString()
+  signatoryName?: string;
+
+  @IsOptional()
+  @IsString()
+  signatoryTitle?: string;
 }

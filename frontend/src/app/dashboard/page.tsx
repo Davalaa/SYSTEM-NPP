@@ -17,7 +17,6 @@ type DashboardSummary = {
     totalConfirmedSalesValue: number;
   };
   purchasing: {
-    totalPurchaseRequests: number;
     totalPurchaseOrders: number;
     totalReceivedPurchaseValue: number;
   };
@@ -220,14 +219,7 @@ export default function DashboardPage() {
                   Ringkasan Purchasing
                 </h3>
 
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="rounded-lg bg-gray-50 p-4">
-                    <p className="text-xs text-gray-500">Purchase Request</p>
-                    <p className="mt-1 text-xl font-bold text-gray-900">
-                      {summary.purchasing.totalPurchaseRequests}
-                    </p>
-                  </div>
-
+                <div className="mt-4 grid grid-cols-1 gap-3">
                   <div className="rounded-lg bg-gray-50 p-4">
                     <p className="text-xs text-gray-500">Purchase Order</p>
                     <p className="mt-1 text-xl font-bold text-gray-900">

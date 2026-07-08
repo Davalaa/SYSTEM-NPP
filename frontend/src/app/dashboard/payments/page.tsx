@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import PaymentTable from './_components/PaymentTable';
+import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { Payment } from '@/lib/types';
 
@@ -43,8 +44,11 @@ export default function PaymentsPage() {
           </div>
         </div>
 
-        <div className="mb-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
-          💡 Payment dibuat dari halaman <strong>Invoice</strong> — klik &quot;Catat Payment&quot; pada invoice yang belum lunas.
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <div className="flex-1 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
+            💡 Payment dibuat dari halaman <strong>Invoice</strong> — klik &quot;Catat Payment&quot; pada invoice yang belum lunas.
+          </div>
+          <ExportButtons baseUrl="/payments" filename="daftar-pembayaran" />
         </div>
 
         {loading ? (

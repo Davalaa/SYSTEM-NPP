@@ -117,12 +117,16 @@ export interface CompanySetting {
   bankAccountName: string | null;
   bankAccountNo: string | null;
   logoBase64: string | null;
+  city: string | null;
+  signatoryName: string | null;
+  signatoryTitle: string | null;
 }
 
 export interface Role {
   id: string;
   name: string;
   description: string | null;
+  permissions?: Record<string, boolean> | null;
 }
 
 export interface User {
@@ -132,6 +136,8 @@ export interface User {
   status: 'ACTIVE' | 'INACTIVE';
   roleId: string;
   role: Role;
+  lastLoginAt?: string | null;
+  lastActiveAt?: string | null;
   createdAt: string;
 }
 
@@ -146,9 +152,12 @@ export interface QuotationItem {
   id: string;
   productId: string;
   product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  unit: string;
   quantity: number;
   price: number;
   discount: number;
+  taxRate: number;
+  taxAmount: number;
   total: number;
 }
 
@@ -157,8 +166,9 @@ export interface Quotation {
   quotationNo: string;
   customerId: string;
   customer: Pick<Customer, 'id' | 'name' | 'code'>;
-  salesId: string | null;
-  sales: Pick<User, 'id' | 'name'> | null;
+  recipientName: string | null;
+  subject: string | null;
+  quotationDate: string;
   validUntil: string | null;
   status: QuotationStatus;
   note: string | null;
@@ -238,48 +248,23 @@ export interface Invoice {
   salesOrder: Pick<SalesOrder, 'id' | 'salesOrderNo' | 'items'>;
   customerId: string;
   customer: Pick<Customer, 'id' | 'name' | 'code'>;
+  recipientName?: string | null;
+  subject?: string | null;
+  invoiceDate?: string;
   status: InvoiceStatus;
   dueDate: string | null;
   paidAt: string | null;
   subtotal: number;
   discount: number;
   tax: number;
+  shippingCost?: number;
+  cogsAmount?: number;
   grandTotal: number;
   note: string | null;
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
   items?: InvoiceItem[];
   payments?: Pick<Payment, 'id' | 'amount' | 'paymentDate' | 'method'>[];
-}
-
-export type PRStatus =
-  | 'DRAFT'
-  | 'WAITING_APPROVAL'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'CONVERTED'
-  | 'CANCELLED';
-
-export interface PRItem {
-  id: string;
-  productId: string;
-  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
-  quantity: number;
-  note: string | null;
-}
-
-export interface PurchaseRequest {
-  id: string;
-  requestNo: string;
-  requestedById: string | null;
-  requestedBy: Pick<User, 'id' | 'name'> | null;
-  status: PRStatus;
-  note: string | null;
-  items: PRItem[];
-  purchaseOrders: { id: string; purchaseOrderNo: string }[];
-  createdAt: string;
-  approvedBy: Pick<User, 'id' | 'name'> | null;
-  approvedAt: string | null;
 }
 
 export type POStatus = 'DRAFT' | 'ORDERED' | 'RECEIVED' | 'CANCELLED';
@@ -297,8 +282,6 @@ export interface POItem {
 export interface PurchaseOrder {
   id: string;
   purchaseOrderNo: string;
-  purchaseRequestId: string | null;
-  purchaseRequest: { id: string; requestNo: string } | null;
   vendorId: string;
   vendor: Pick<Vendor, 'id' | 'name' | 'code'>;
   buyerId: string | null;
@@ -355,8 +338,6 @@ export interface VendorBill {
   vendorInvoiceNo?: string | null;
   purchaseOrderId: string | null;
   purchaseOrder: Pick<PurchaseOrder, 'id' | 'purchaseOrderNo' | 'items'> | null;
-  purchaseRequestId?: string | null;
-  purchaseRequest?: { id: string; requestNo: string } | null;
   warehouseId?: string | null;
   warehouse?: Pick<Warehouse, 'id' | 'name'> | null;
   items?: VendorBillItem[];
@@ -398,7 +379,6 @@ export interface VendorPricelistItem {
   komposisi: string | null;
   kemasan: string | null;
   sediaan: string | null;
-  hargaAwal: number | null;
   hna: number | null;
   hnaPpn: number | null;
   het: number | null;
@@ -427,7 +407,6 @@ export interface PriceCompareItem {
     vendorId: string;
     vendorCode: string;
     vendorName: string;
-    hargaAwal: number | null;
     hna: number | null;
     hnaPpn: number | null;
     het: number | null;

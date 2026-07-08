@@ -7,7 +7,7 @@ import { useState } from "react";
 interface Props {
   quotations: Quotation[];
   onAction: (quotation: Quotation) => void;
-  onDelete: (quotation: Quotation) => void;
+  onEdit: (quotation: Quotation) => void;
 }
 
 const statusConfig: Record<
@@ -38,7 +38,7 @@ function formatRupiah(value: number) {
 export default function QuotationTable({
   quotations,
   onAction,
-  onDelete,
+  onEdit,
 }: Props) {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -73,7 +73,6 @@ export default function QuotationTable({
             <th className="px-4 py-3">Berlaku Sampai</th>
             <th className="px-4 py-3 text-right">Grand Total</th>
             <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Sales</th>
             <th className="px-4 py-3">Dibuat Oleh</th>
             <th className="px-4 py-3"></th>
           </tr>
@@ -105,9 +104,6 @@ export default function QuotationTable({
                   </span>
                 </td>
                 <td className="px-4 py-3 text-xs text-gray-500">
-                  {q.sales?.name ?? "-"}
-                </td>
-                <td className="px-4 py-3 text-xs text-gray-500">
                   {q.createdBy?.name ?? "-"}
                 </td>
                 <td className="px-4 py-3">
@@ -134,10 +130,10 @@ export default function QuotationTable({
                     )}
                     {q.status === "DRAFT" && (
                       <button
-                        onClick={() => onDelete(q)}
-                        className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                        onClick={() => onEdit(q)}
+                        className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
                       >
-                        Hapus
+                        Edit
                       </button>
                     )}
                   </div>

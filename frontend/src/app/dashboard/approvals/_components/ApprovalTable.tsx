@@ -92,7 +92,7 @@ export default function ApprovalTable({ approvals }: Props) {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <Link
-                    href={a.module === 'QUOTATION' ? '/dashboard/quotations' : '/dashboard/purchase-requests'}
+                    href="/dashboard/quotations"
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       a.status === 'PENDING'
                         ? 'bg-blue-600 text-white shadow-sm hover:bg-blue-700'

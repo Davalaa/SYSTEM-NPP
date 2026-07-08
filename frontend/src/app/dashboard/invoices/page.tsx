@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import InvoiceTable from './_components/InvoiceTable';
+import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { Invoice } from '@/lib/types';
 import CreatePaymentModal from '../payments/_components/CreatePaymentModal';
@@ -146,6 +147,10 @@ export default function InvoicesPage() {
             )}
           </div>
         )}
+
+        <div className="mb-4 flex justify-end">
+          <ExportButtons baseUrl="/invoices" filename="daftar-invoice" />
+        </div>
 
         {loading ? (
           <div className="py-16 text-center text-sm text-gray-400">

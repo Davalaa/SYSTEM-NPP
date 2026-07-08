@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import VendorForm from './_components/VendorForm';
 import VendorTable from './_components/VendorTable';
+import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { Vendor } from '@/lib/types';
 
@@ -78,15 +79,18 @@ export default function VendorsPage() {
             vendor
           </p>
 
-          <button
-            onClick={() => {
-              setEditTarget(null);
-              setShowForm(true);
-            }}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            + Tambah Vendor
-          </button>
+          <div className="flex items-center gap-2">
+            <ExportButtons baseUrl="/vendors" filename="daftar-vendor" />
+            <button
+              onClick={() => {
+                setEditTarget(null);
+                setShowForm(true);
+              }}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              + Tambah Vendor
+            </button>
+          </div>
         </div>
 
         {loading ? (

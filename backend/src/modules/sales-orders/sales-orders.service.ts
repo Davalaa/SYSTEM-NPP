@@ -240,6 +240,7 @@ export class SalesOrdersService {
         quotation: true,
         customer: true,
         sales: true,
+        warehouse: true,
         items: {
           include: {
             product: true,
@@ -326,7 +327,6 @@ export class SalesOrdersService {
           salesOrderNo: this.generateSalesOrderNo(),
           quotationId: quotation.id,
           customerId: quotation.customerId,
-          salesId: quotation.salesId,
           createdById,
           status: SalesOrderStatus.DRAFT,
           subtotal: quotation.subtotal,

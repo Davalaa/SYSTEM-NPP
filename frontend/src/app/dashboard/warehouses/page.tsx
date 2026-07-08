@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import WarehouseForm from './_components/WarehouseForm';
 import WarehouseTable from './_components/WarehouseTable';
+import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { Warehouse } from '@/lib/types';
 
@@ -67,12 +68,15 @@ export default function WarehousesPage() {
             <span className="font-medium text-gray-800">{warehouses.length}</span>{' '}
             gudang
           </p>
-          <button
-            onClick={() => { setEditTarget(null); setShowForm(true); }}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            + Tambah Gudang
-          </button>
+          <div className="flex items-center gap-2">
+            <ExportButtons baseUrl="/warehouses" filename="daftar-gudang" />
+            <button
+              onClick={() => { setEditTarget(null); setShowForm(true); }}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              + Tambah Gudang
+            </button>
+          </div>
         </div>
 
         {loading ? (

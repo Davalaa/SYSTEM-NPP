@@ -29,6 +29,7 @@ export interface StockOutParams {
   note?: string | null;
   createdById?: string | null;
   productName?: string; // hanya untuk pesan error yang lebih jelas
+  fallbackUnitCost?: number; // dipakai untuk stok lama tanpa data batch
 }
 
 export async function stockIn(tx: Tx, params: StockInParams) {
@@ -113,6 +114,7 @@ export async function stockOut(tx: Tx, params: StockOutParams) {
   }
 
   let expiryDate: Date | null = null;
+  let totalCost = 0;
 
   if (batchNumber) {
     // Potong dari batch spesifik yang diminta
@@ -133,6 +135,7 @@ export async function stockOut(tx: Tx, params: StockOutParams) {
     }
 
     expiryDate = batch.expiryDate;
+    totalCost = Number(batch.price) * params.quantity;
 
     await tx.stockBatch.update({
       where: { id: batch.id },
@@ -158,9 +161,14 @@ export async function stockOut(tx: Tx, params: StockOutParams) {
         where: { id: batch.id },
         data: { quantity: { decrement: take } },
       });
+      totalCost += Number(batch.price) * take;
       remaining -= take;
     }
-    // Sisa (stok lama tanpa data batch) tetap dipotong dari agregat saja.
+    // Sisa (stok lama tanpa data batch) tetap dipotong dari agregat saja,
+    // pakai fallbackUnitCost (mis. purchasePrice produk) untuk estimasi HPP.
+    if (remaining > 0) {
+      totalCost += remaining * (params.fallbackUnitCost ?? 0);
+    }
   }
 
   await tx.stockBalance.update({
@@ -173,7 +181,7 @@ export async function stockOut(tx: Tx, params: StockOutParams) {
     data: { quantity: { decrement: params.quantity } },
   });
 
-  return tx.stockMovement.create({
+  const movement = await tx.stockMovement.create({
     data: {
       productId: params.productId,
       warehouseId: params.warehouseId,
@@ -186,4 +194,6 @@ export async function stockOut(tx: Tx, params: StockOutParams) {
       createdById: params.createdById ?? null,
     },
   });
+
+  return { movement, totalCost };
 }

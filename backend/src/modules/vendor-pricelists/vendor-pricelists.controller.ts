@@ -16,8 +16,10 @@ import type { Response } from 'express';
 import { VendorPricelistsService } from './vendor-pricelists.service';
 import { UploadPricelistDto } from './dto/upload-pricelist.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 @Controller('vendor-pricelists')
+@RequireModule('vendor-pricelists')
 export class VendorPricelistsController {
   constructor(private readonly service: VendorPricelistsService) {}
 

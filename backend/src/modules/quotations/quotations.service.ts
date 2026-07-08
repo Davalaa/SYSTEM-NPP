@@ -66,16 +66,6 @@ export class QuotationsService {
       throw new BadRequestException('Customer tidak ditemukan');
     }
 
-    if (dto.salesId) {
-      const sales = await this.prisma.user.findUnique({
-        where: { id: dto.salesId },
-      });
-
-      if (!sales) {
-        throw new BadRequestException('Sales/User tidak ditemukan');
-      }
-    }
-
     for (const item of dto.items) {
       const product = await this.prisma.product.findUnique({
         where: { id: item.productId },
@@ -98,7 +88,9 @@ export class QuotationsService {
       data: {
         quotationNo: this.generateQuotationNo(),
         customerId: dto.customerId,
-        salesId: dto.salesId,
+        recipientName: dto.recipientName,
+        subject: dto.subject,
+        quotationDate: dto.quotationDate ? new Date(dto.quotationDate) : undefined,
         validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
         discount: dto.discount || 0,
         tax: dto.tax || 0,
@@ -122,7 +114,6 @@ export class QuotationsService {
       },
       include: {
         customer: true,
-        sales: true,
         createdBy: true,
         items: {
           include: {
@@ -137,7 +128,6 @@ export class QuotationsService {
     return this.prisma.quotation.findMany({
       include: {
         customer: true,
-        sales: true,
         createdBy: true,
         approvedBy: true,
         items: {
@@ -157,7 +147,6 @@ export class QuotationsService {
       where: { id },
       include: {
         customer: true,
-        sales: true,
         createdBy: true,
         approvedBy: true,
         items: {
@@ -194,16 +183,6 @@ export class QuotationsService {
       }
     }
 
-    if (dto.salesId) {
-      const sales = await this.prisma.user.findUnique({
-        where: { id: dto.salesId },
-      });
-
-      if (!sales) {
-        throw new BadRequestException('Sales/User tidak ditemukan');
-      }
-    }
-
     if (dto.items && dto.items.length > 0) {
       for (const item of dto.items) {
         const product = await this.prisma.product.findUnique({
@@ -232,7 +211,9 @@ export class QuotationsService {
           where: { id },
           data: {
             customerId: dto.customerId,
-            salesId: dto.salesId,
+            recipientName: dto.recipientName,
+            subject: dto.subject,
+            quotationDate: dto.quotationDate ? new Date(dto.quotationDate) : undefined,
             validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
             discount: dto.discount || 0,
             tax: dto.tax || 0,
@@ -254,7 +235,6 @@ export class QuotationsService {
           },
           include: {
             customer: true,
-            sales: true,
             createdBy: true,
             approvedBy: true,
             items: {
@@ -271,7 +251,9 @@ export class QuotationsService {
       where: { id },
       data: {
         customerId: dto.customerId,
-        salesId: dto.salesId,
+        recipientName: dto.recipientName,
+        subject: dto.subject,
+        quotationDate: dto.quotationDate ? new Date(dto.quotationDate) : undefined,
         validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
         discount: dto.discount,
         tax: dto.tax,
@@ -279,7 +261,6 @@ export class QuotationsService {
       },
       include: {
         customer: true,
-        sales: true,
         items: {
           include: {
             product: true,
@@ -348,7 +329,6 @@ export class QuotationsService {
         },
         include: {
           customer: true,
-          sales: true,
           createdBy: true,
           approvedBy: true,
           items: {
@@ -408,7 +388,6 @@ export class QuotationsService {
         },
         include: {
           customer: true,
-          sales: true,
           createdBy: true,
           approvedBy: true,
           items: {

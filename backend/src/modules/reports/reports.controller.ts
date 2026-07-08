@@ -7,6 +7,7 @@ import { CompanySettingsService } from '../company-settings/company-settings.ser
 import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
 import { buildSalesDetailReportPdf } from '../pdf/templates/sales-detail-report-template';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
+import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 function formatRupiah(value: number): string {
   return (
@@ -32,6 +33,7 @@ function formatPeriod(from?: string, to?: string): string {
 @ApiTags('Reports')
 @ApiBearerAuth()
 @Controller('reports')
+@RequireModule('reports')
 export class ReportsController {
   constructor(
     private readonly reportsService: ReportsService,
@@ -505,5 +507,206 @@ export class ReportsController {
       'Content-Length': buffer.length,
     });
     res.end(buffer);
+  }
+
+  // ─── Laba Rugi & Margin ─────────────────────────────────────────────
+
+  @Get('profit-loss')
+  getProfitLoss(@Query('from') from?: string, @Query('to') to?: string) {
+    return this.reportsService.getProfitLoss({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+  }
+
+  @Get('profit-loss/pdf')
+  async downloadProfitLossPdf(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getProfitLoss({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Keterangan', key: 'label' },
+      { header: 'Jumlah', key: 'value', align: 'right', width: 150 },
+    ];
+    const rows = [
+      { label: 'Pendapatan Penjualan', value: formatRupiah(data.revenue) },
+      { label: 'HPP (Harga Pokok Penjualan)', value: '- ' + formatRupiah(data.cogs) },
+      { label: 'Laba Kotor', value: formatRupiah(data.grossProfit) },
+      { label: `Margin Kotor`, value: `${data.marginPercent.toFixed(1)}%` },
+      { label: 'Beban Payroll', value: '- ' + formatRupiah(data.operatingExpenses.payroll) },
+      ...Object.entries(data.operatingExpenses.manualExpenseByCategory).map(
+        ([cat, amount]) => ({
+          label: `Beban ${cat}`,
+          value: '- ' + formatRupiah(amount),
+        }),
+      ),
+      { label: 'Total Beban Operasional', value: '- ' + formatRupiah(data.operatingExpenses.total) },
+      { label: 'LABA BERSIH', value: formatRupiah(data.netProfit) },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'LAPORAN LABA RUGI',
+      docSubtitle: formatPeriod(from, to),
+      columns,
+      rows,
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-laba-rugi.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('profit-loss/excel')
+  async downloadProfitLossExcel(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getProfitLoss({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+
+    const columns: ExcelColumn[] = [
+      { header: 'Keterangan', key: 'label' },
+      { header: 'Jumlah', key: 'value' },
+    ];
+    const rows = [
+      { label: 'Pendapatan Penjualan', value: data.revenue },
+      { label: 'HPP', value: data.cogs },
+      { label: 'Laba Kotor', value: data.grossProfit },
+      { label: 'Margin Kotor (%)', value: data.marginPercent.toFixed(1) },
+      { label: 'Beban Payroll', value: data.operatingExpenses.payroll },
+      ...Object.entries(data.operatingExpenses.manualExpenseByCategory).map(
+        ([cat, amount]) => ({ label: `Beban ${cat}`, value: amount }),
+      ),
+      { label: 'Total Beban Operasional', value: data.operatingExpenses.total },
+      { label: 'Laba Bersih', value: data.netProfit },
+    ];
+
+    const buffer = buildExcelBuffer('Laba Rugi', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="laporan-laba-rugi.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  // ─── Neraca (Sederhana) ─────────────────────────────────────────────
+
+  @Get('balance-sheet')
+  getBalanceSheet(@Query('asOfDate') asOfDate?: string) {
+    return this.reportsService.getBalanceSheet(
+      asOfDate ? new Date(asOfDate) : undefined,
+    );
+  }
+
+  @Get('balance-sheet/pdf')
+  async downloadBalanceSheetPdf(
+    @Query('asOfDate') asOfDate: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getBalanceSheet(
+      asOfDate ? new Date(asOfDate) : undefined,
+    );
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Keterangan', key: 'label' },
+      { header: 'Jumlah', key: 'value', align: 'right', width: 150 },
+    ];
+    const rows = [
+      { label: 'ASET', value: '' },
+      { label: 'Kas & Bank', value: formatRupiah(data.assets.cash) },
+      { label: 'Piutang Usaha', value: formatRupiah(data.assets.accountsReceivable) },
+      { label: 'Persediaan', value: formatRupiah(data.assets.inventoryValue) },
+      { label: 'TOTAL ASET', value: formatRupiah(data.assets.total) },
+      { label: 'LIABILITAS', value: '' },
+      { label: 'Hutang Usaha', value: formatRupiah(data.liabilities.accountsPayable) },
+      { label: 'TOTAL LIABILITAS', value: formatRupiah(data.liabilities.total) },
+      { label: 'EKUITAS', value: '' },
+      { label: 'Laba Ditahan (akumulasi)', value: formatRupiah(data.equity.retainedEarnings) },
+      { label: 'TOTAL EKUITAS', value: formatRupiah(data.equity.total) },
+      { label: 'TOTAL LIABILITAS + EKUITAS', value: formatRupiah(data.totalLiabilitiesAndEquity) },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'NERACA (SEDERHANA)',
+      docSubtitle: `Per Tanggal: ${formatDate(data.asOfDate)}`,
+      columns,
+      rows,
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="neraca.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('balance-sheet/excel')
+  async downloadBalanceSheetExcel(
+    @Query('asOfDate') asOfDate: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getBalanceSheet(
+      asOfDate ? new Date(asOfDate) : undefined,
+    );
+
+    const columns: ExcelColumn[] = [
+      { header: 'Keterangan', key: 'label' },
+      { header: 'Jumlah', key: 'value' },
+    ];
+    const rows = [
+      { label: 'Kas & Bank', value: data.assets.cash },
+      { label: 'Piutang Usaha', value: data.assets.accountsReceivable },
+      { label: 'Persediaan', value: data.assets.inventoryValue },
+      { label: 'Total Aset', value: data.assets.total },
+      { label: 'Hutang Usaha', value: data.liabilities.accountsPayable },
+      { label: 'Total Liabilitas', value: data.liabilities.total },
+      { label: 'Laba Ditahan (akumulasi)', value: data.equity.retainedEarnings },
+      { label: 'Total Ekuitas', value: data.equity.total },
+    ];
+
+    const buffer = buildExcelBuffer('Neraca', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="neraca.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  // ─── Tracking Barang ────────────────────────────────────────────────
+
+  @Get('stock-traceability')
+  getStockTraceability(
+    @Query('productId') productId: string,
+    @Query('batchNumber') batchNumber?: string,
+  ) {
+    return this.reportsService.getStockTraceability(productId, batchNumber);
+  }
+
+  @Get('product-sales-activity')
+  getProductSalesActivity(@Query('fromDate') fromDate?: string) {
+    return this.reportsService.getProductSalesActivity(
+      fromDate ? new Date(fromDate) : undefined,
+    );
   }
 }

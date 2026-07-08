@@ -60,6 +60,54 @@ export class InventoryService {
     }));
   }
 
+  // Stok yang mendekati kadaluarsa (ED dalam N hari ke depan), untuk
+  // peringatan antisipasi: prioritas dijual duluan (FEFO) atau diretur.
+  // urgency: 'danger' (<=6 bulan), 'warning' (<=12 bulan).
+  async getExpiringBatches(withinDays = 365) {
+    const now = new Date();
+    const threshold = new Date(now.getTime() + withinDays * 24 * 60 * 60 * 1000);
+    const dangerThreshold = new Date(now.getTime() + 180 * 24 * 60 * 60 * 1000);
+
+    const batches = await this.prisma.stockBatch.findMany({
+      where: {
+        quantity: { gt: 0 },
+        expiryDate: { not: null, lte: threshold },
+      },
+      orderBy: [{ expiryDate: 'asc' }],
+      include: {
+        product: { include: { category: true } },
+        warehouse: true,
+      },
+    });
+
+    return batches.map((batch) => {
+      const daysUntilExpiry = batch.expiryDate
+        ? Math.ceil(
+            (batch.expiryDate.getTime() - now.getTime()) /
+              (24 * 60 * 60 * 1000),
+          )
+        : null;
+
+      return {
+        id: batch.id,
+        productId: batch.productId,
+        kdItem: batch.product.code,
+        namaItem: batch.product.name,
+        category: batch.product.category?.name ?? null,
+        jumlah: batch.quantity,
+        satuan: batch.unit || batch.product.unit,
+        expiryDate: batch.expiryDate,
+        batchNumber: batch.batchNumber,
+        warehouseId: batch.warehouseId,
+        warehouseName: batch.warehouse.name,
+        daysUntilExpiry,
+        urgency: batch.expiryDate && batch.expiryDate <= dangerThreshold
+          ? 'danger'
+          : 'warning',
+      };
+    });
+  }
+
   async getStockMovements() {
     return this.prisma.stockMovement.findMany({
       orderBy: {
@@ -109,7 +157,7 @@ export class InventoryService {
     );
 
     return this.prisma.$transaction(async (tx) => {
-      const stockMovement = await stockOut(tx, {
+      const { movement: stockMovement } = await stockOut(tx, {
         productId: dto.productId,
         warehouseId: dto.warehouseId,
         quantity: dto.quantity,

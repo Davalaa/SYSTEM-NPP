@@ -66,7 +66,7 @@ export default function POTable({
       <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center">
         <p className="text-gray-400">Belum ada Purchase Order.</p>
         <p className="mt-1 text-sm text-gray-400">
-          Buat PO dari Purchase Request yang sudah APPROVED.
+          Buat purchase order langsung ke vendor.
         </p>
       </div>
     );
@@ -79,7 +79,6 @@ export default function POTable({
           <tr>
             <th className="px-4 py-3">No. PO</th>
             <th className="px-4 py-3">Vendor</th>
-            <th className="px-4 py-3">Dari PR</th>
             <th className="px-4 py-3 text-right">Grand Total</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3">Dibuat Oleh</th>
@@ -100,10 +99,6 @@ export default function POTable({
 
                 <td className="px-4 py-3 font-medium text-gray-900">
                   {po.vendor.name}
-                </td>
-
-                <td className="px-4 py-3 text-xs text-gray-500">
-                  {po.purchaseRequest?.requestNo ?? "-"}
                 </td>
 
                 <td className="px-4 py-3 text-right font-semibold text-gray-900">

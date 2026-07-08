@@ -1,8 +1,12 @@
 import type {
   TDocumentDefinitions,
   TableCell,
-  TableLayout,
 } from 'pdfmake/interfaces';
+import {
+  buildCompanyHeader,
+  CompanyInfo,
+  FALLBACK_COMPANY,
+} from './company-header';
 
 interface POItem {
   product: { name: string; code: string; unit: string };
@@ -15,10 +19,10 @@ interface POItem {
 interface PurchaseOrderData {
   purchaseOrderNo: string;
   createdAt: Date;
+  orderDate?: Date;
   status: string;
   vendor: { name: string; address: string | null; phone: string | null };
   buyer: { name: string } | null;
-  purchaseRequest: { requestNo: string } | null;
   items: POItem[];
   subtotal: number;
   discount: number;
@@ -34,7 +38,7 @@ function formatRupiah(value: number): string {
   );
 }
 
-function formatDate(date: Date | null): string {
+function formatDate(date: Date | null | undefined): string {
   if (!date) return '-';
 
   return new Date(date).toLocaleDateString('id-ID', {
@@ -53,8 +57,10 @@ const statusLabel: Record<string, { text: string; color: string }> = {
 
 export function buildPurchaseOrderPdf(
   po: PurchaseOrderData,
+  company?: CompanyInfo | null,
 ): TDocumentDefinitions {
-  // ✅ FIX PENTING: HARUS TableCell[][]
+  const info = company ?? FALLBACK_COMPANY;
+
   const itemRows: TableCell[][] = po.items.map((item, index) => [
     { text: String(index + 1), alignment: 'center' as const },
     { text: `${item.product.name}\n${item.product.code}`, fontSize: 9 },
@@ -74,44 +80,60 @@ export function buildPurchaseOrderPdf(
     pageMargins: [40, 60, 40, 60],
 
     content: [
+      // Kop surat: logo, alamat, no HP, no izin legal (dari Pengaturan Perusahaan)
+      ...buildCompanyHeader(info, 'PURCHASE ORDER', po.purchaseOrderNo),
+
       {
         columns: [
           {
-            width: '*',
+            width: '50%',
             stack: [
-              { text: 'PT NPP DISTRIBUSI', style: 'companyName' },
-              { text: 'Bekasi, Jawa Barat', style: 'companyInfo' },
-              { text: 'Telp: (021) 0000-0000', style: 'companyInfo' },
+              { text: 'Kepada Yth:', style: 'label', margin: [0, 15, 0, 4] },
+              { text: po.vendor.name, style: 'value', bold: true },
+              { text: po.vendor.address ?? '-', style: 'value' },
+              { text: po.vendor.phone ?? '-', style: 'value' },
             ],
           },
           {
-            width: 'auto',
+            width: '50%',
             stack: [
               {
-                text: 'PURCHASE ORDER',
-                style: 'docTitle',
-                alignment: 'right' as const,
+                columns: [
+                  { text: 'Tanggal', style: 'label', width: 110 },
+                  {
+                    text: formatDate(po.orderDate ?? po.createdAt),
+                    style: 'value',
+                  },
+                ],
+                margin: [0, 15, 0, 2],
               },
               {
-                text: po.purchaseOrderNo,
-                style: 'docNumber',
-                alignment: 'right' as const,
+                columns: [
+                  { text: 'No. PO', style: 'label', width: 110 },
+                  { text: po.purchaseOrderNo, style: 'value' },
+                ],
+                margin: [0, 0, 0, 2],
+              },
+              {
+                columns: [
+                  { text: 'Dibuat Oleh', style: 'label', width: 110 },
+                  { text: po.buyer?.name ?? '-', style: 'value' },
+                ],
+                margin: [0, 0, 0, 2],
+              },
+              {
+                columns: [
+                  { text: 'Status', style: 'label', width: 110 },
+                  {
+                    text: status.text,
+                    style: 'value',
+                    bold: true,
+                    color: status.color,
+                  },
+                ],
+                margin: [0, 0, 0, 2],
               },
             ],
-          },
-        ],
-      },
-
-      {
-        canvas: [
-          {
-            type: 'line',
-            x1: 0,
-            y1: 10,
-            x2: 515,
-            y2: 10,
-            lineWidth: 1,
-            lineColor: '#cccccc',
           },
         ],
       },
@@ -224,6 +246,8 @@ export function buildPurchaseOrderPdf(
       companyInfo: { fontSize: 9 },
       docTitle: { fontSize: 20, bold: true },
       docNumber: { fontSize: 10 },
+      label: { fontSize: 9, color: '#6b7280' },
+      value: { fontSize: 10, color: '#111827' },
       tableHeader: { fontSize: 9, bold: true, color: '#ffffff' },
     },
 

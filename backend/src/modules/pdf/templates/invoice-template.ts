@@ -5,7 +5,9 @@ import type {
 } from 'pdfmake/interfaces';
 import { terbilang } from '../terbilang';
 import {
-  buildCompanyHeader,
+  buildLetterHeader,
+  buildLetterLogoBlock,
+  buildLetterFooterFn,
   CompanyInfo,
   FALLBACK_COMPANY,
 } from './company-header';
@@ -29,6 +31,8 @@ interface InvoiceData {
   invoiceDate?: Date;
   dueDate: Date | null;
   status: string;
+  recipientName?: string | null;
+  subject?: string | null;
   customer: {
     name: string;
     address: string | null;
@@ -42,6 +46,7 @@ interface InvoiceData {
   subtotal: number;
   discount: number;
   tax: number;
+  shippingCost?: number;
   grandTotal: number;
   note: string | null;
 }
@@ -55,7 +60,7 @@ function formatRupiah(value: number): string {
   );
 }
 
-function formatDate(date: Date | string | null): string {
+function formatDate(date: Date | string | null | undefined): string {
   if (!date) return '-';
 
   return new Date(date).toLocaleDateString('id-ID', {
@@ -73,6 +78,17 @@ function formatEd(date: Date | string | null | undefined): string {
   });
 }
 
+function labelRow(label: string, value: string, bold = false): Content {
+  return {
+    columns: [
+      { text: label, width: 85 },
+      { text: ':', width: 10 },
+      { text: value, bold, width: '*' },
+    ],
+    margin: [0, 1, 0, 1],
+  };
+}
+
 export function buildInvoicePdf(
   invoice: InvoiceData,
   company?: CompanyInfo | null,
@@ -85,7 +101,80 @@ export function buildInvoicePdf(
       ? invoice.items
       : invoice.salesOrder.items;
 
-  // Tabel: NO | KD ITEM | NAMA ITEM | JUMLAH | SATUAN | HARGA | ED & BATCH | PPN | SUBTOTAL
+  const letterDate = invoice.invoiceDate ?? invoice.createdAt;
+  const cityDate = info.city
+    ? `${info.city}, ${formatDate(letterDate)}`
+    : formatDate(letterDate);
+  const recipient =
+    invoice.recipientName?.trim() ||
+    `Bapak/Ibu Pimpinan ${invoice.customer.name}.`;
+  const subject = invoice.subject?.trim() || 'Tagihan Pembayaran';
+
+  // ─── Halaman 1: Surat Pengantar Tagihan ────────────────────────────
+  const letterBody: Content[] = [
+    ...buildLetterHeader(info, 'SURAT PENGANTAR TAGIHAN'),
+
+    labelRow('Nomor Invoice', invoice.invoiceNo),
+    labelRow('No. Sales Order', invoice.salesOrder.salesOrderNo),
+    labelRow('Perihal', subject, true),
+
+    { text: 'Kepada Yth,', bold: true, margin: [0, 10, 0, 3] },
+    { text: recipient, bold: true },
+    ...(invoice.customer.address
+      ? [{ text: invoice.customer.address }]
+      : []),
+
+    { text: 'Dengan Hormat,', margin: [0, 10, 0, 3] },
+    {
+      text: `Bersama ini kami ${info.companyName} menyampaikan tagihan pembayaran atas pengiriman barang sesuai Sales Order No. ${invoice.salesOrder.salesOrderNo} kepada ${invoice.customer.name}. Rincian tagihan sebagaimana terlampir.`,
+      alignment: 'justify',
+      margin: [0, 0, 0, 8],
+    },
+
+    { text: 'Kondisi Pembayaran :', bold: true, margin: [0, 0, 0, 3] },
+    {
+      ol: [
+        invoice.dueDate
+          ? `Pembayaran ditunggu paling lambat tanggal ${formatDate(invoice.dueDate)}.`
+          : 'Pembayaran ditunggu segera setelah tagihan ini diterima.',
+        info.bankName && info.bankAccountNo
+          ? `Pembayaran melalui transfer Bank ${info.bankName} No. Rek ${info.bankAccountNo} an. ${info.bankAccountName ?? info.companyName}.`
+          : 'Pembayaran melalui transfer bank sesuai rekening yang tercantum pada lampiran.',
+        `Total tagihan: ${formatRupiah(Number(invoice.grandTotal))} (${terbilang(Number(invoice.grandTotal))}).`,
+      ],
+      margin: [0, 0, 0, 8],
+    },
+
+    {
+      text: 'Demikian surat pengantar tagihan ini kami sampaikan, atas perhatian dan kerjasamanya kami ucapkan terima kasih.',
+      alignment: 'justify',
+      margin: [0, 0, 0, 14],
+    },
+
+    { text: 'Hormat Kami,', margin: [0, 0, 0, 2] },
+    { text: cityDate, margin: [0, 0, 0, 2] },
+    { text: info.companyName, bold: true, margin: [0, 0, 0, 20] },
+    ...(info.signatoryName
+      ? [
+          { text: info.signatoryName, bold: true, decoration: 'underline' as const },
+          ...(info.signatoryTitle
+            ? [{ text: info.signatoryTitle, bold: true }]
+            : []),
+        ]
+      : [{ text: '(________________________)' }]),
+  ];
+
+  const letterPage: Content[] = [
+    {
+      columns: [
+        { width: '*', text: '' },
+        { width: 480, stack: letterBody },
+        { width: '*', text: '' },
+      ],
+    },
+  ];
+
+  // ─── Halaman 2: Lampiran (tabel item invoice) ──────────────────────
   const itemRows: TableCell[][] = items.map((item, index) => {
     const displayUnit =
       item.unit && item.unit.trim() !== '' ? item.unit : item.product.unit;
@@ -158,278 +247,174 @@ export function buildInvoicePdf(
         ]
       : [];
 
+  const lampiranPage: Content[] = [
+    { stack: buildLetterLogoBlock(info), pageBreak: 'before' as const },
+    {
+      text: `Lampiran : ${invoice.invoiceNo}`,
+      bold: true,
+      margin: [0, 10, 0, 10],
+    },
+
+    {
+      table: {
+        headerRows: 1,
+        widths: [18, 55, '*', 35, 42, 70, 70, 55, 78],
+        body: [
+          [
+            { text: 'No', style: 'tableHeader', alignment: 'center' },
+            { text: 'Kd Item', style: 'tableHeader', alignment: 'center' },
+            { text: 'Nama Item', style: 'tableHeader' },
+            { text: 'Jumlah', style: 'tableHeader', alignment: 'center' },
+            { text: 'Satuan', style: 'tableHeader', alignment: 'center' },
+            { text: 'Harga', style: 'tableHeader', alignment: 'right' },
+            {
+              text: 'ED & Batch',
+              style: 'tableHeader',
+              alignment: 'center',
+            },
+            { text: 'PPN', style: 'tableHeader', alignment: 'center' },
+            { text: 'Subtotal', style: 'tableHeader', alignment: 'right' },
+          ],
+          ...itemRows,
+        ],
+      },
+      layout: {
+        fillColor: (rowIndex: number) => {
+          if (rowIndex === 0) return '#1f2937';
+          if (rowIndex % 2 === 0) return '#f9fafb';
+          return null;
+        },
+        hLineWidth: () => 0.5,
+        vLineWidth: () => 0,
+        hLineColor: () => '#e5e7eb',
+      },
+    },
+
+    {
+      margin: [0, 10, 0, 0],
+      columns: [
+        {
+          width: '*',
+          stack: [...bankContent, ...noteContent],
+        },
+        {
+          width: 230,
+          table: {
+            widths: ['*', 110],
+            body: [
+              [
+                { text: 'Subtotal', style: 'summaryLabel' },
+                {
+                  text: formatRupiah(Number(invoice.subtotal)),
+                  style: 'summaryValue',
+                  alignment: 'right',
+                },
+              ],
+              [
+                { text: 'Diskon', style: 'summaryLabel' },
+                {
+                  text: '- ' + formatRupiah(Number(invoice.discount)),
+                  style: 'summaryValue',
+                  alignment: 'right',
+                },
+              ],
+              [
+                { text: 'PPN', style: 'summaryLabel' },
+                {
+                  text: formatRupiah(
+                    totalItemTax > 0 ? totalItemTax : Number(invoice.tax),
+                  ),
+                  style: 'summaryValue',
+                  alignment: 'right',
+                },
+              ],
+              [
+                { text: 'Biaya Ekspedisi', style: 'summaryLabel' },
+                {
+                  text: formatRupiah(Number(invoice.shippingCost ?? 0)),
+                  style: 'summaryValue',
+                  alignment: 'right',
+                },
+              ],
+              [
+                { text: 'TOTAL', style: 'summaryLabelBold' },
+                {
+                  text: formatRupiah(Number(invoice.grandTotal)),
+                  style: 'summaryValueBold',
+                  alignment: 'right',
+                },
+              ],
+            ],
+          },
+          layout: 'noBorders',
+        },
+      ],
+    },
+
+    // Tanda tangan: Hormat Kami & Penerima
+    {
+      margin: [0, 30, 0, 0],
+      columns: [
+        {
+          width: '*',
+          stack: [
+            { text: 'Penerima,', alignment: 'center', fontSize: 10 },
+            {
+              text: '\n\n\n(________________________)',
+              alignment: 'center',
+              fontSize: 10,
+            },
+            {
+              text: 'Nama jelas, tanggal & stempel',
+              alignment: 'center',
+              fontSize: 7,
+              color: '#9ca3af',
+              margin: [0, 2, 0, 0],
+            },
+          ],
+        },
+        { width: '30%', text: '' },
+        {
+          width: '*',
+          stack: [
+            { text: 'Hormat Kami,', alignment: 'center', fontSize: 10 },
+            {
+              text: `\n\n\n(________________________)`,
+              alignment: 'center',
+              fontSize: 10,
+            },
+            {
+              text: info.companyName,
+              alignment: 'center',
+              fontSize: 7,
+              color: '#9ca3af',
+              margin: [0, 2, 0, 0],
+            },
+          ],
+        },
+      ],
+    },
+  ];
+
   return {
     pageSize: 'A4',
     pageOrientation: 'landscape',
-    pageMargins: [40, 40, 40, 40],
+    pageMargins: [40, 40, 40, 60],
+    footer: buildLetterFooterFn(info),
 
-    content: [
-      // Kop surat: logo, alamat, no HP, no izin legal
-      ...buildCompanyHeader(info, 'INVOICE', invoice.invoiceNo),
-
-      {
-        columns: [
-          {
-            width: '50%',
-            stack: [
-              {
-                text: 'Ditagihkan Kepada:',
-                style: 'label',
-                margin: [0, 12, 0, 4],
-              },
-              { text: invoice.customer.name, style: 'value', bold: true },
-              { text: invoice.customer.address ?? '-', style: 'value' },
-              { text: invoice.customer.phone ?? '-', style: 'value' },
-            ],
-          },
-          {
-            width: '50%',
-            stack: [
-              {
-                columns: [
-                  { text: 'Tanggal Invoice', style: 'label', width: 110 },
-                  { text: formatDate(invoice.createdAt), style: 'value' },
-                ],
-                margin: [0, 12, 0, 2],
-              },
-              {
-                columns: [
-                  { text: 'Jatuh Tempo', style: 'label', width: 110 },
-                  { text: formatDate(invoice.dueDate), style: 'value' },
-                ],
-                margin: [0, 0, 0, 2],
-              },
-              {
-                columns: [
-                  { text: 'No. Sales Order', style: 'label', width: 110 },
-                  { text: invoice.salesOrder.salesOrderNo, style: 'value' },
-                ],
-                margin: [0, 0, 0, 2],
-              },
-              {
-                columns: [
-                  { text: 'Status', style: 'label', width: 110 },
-                  {
-                    text:
-                      invoice.status === 'PAID'
-                        ? 'LUNAS'
-                        : invoice.status === 'PARTIAL'
-                          ? 'DIBAYAR SEBAGIAN'
-                          : invoice.status === 'CANCELLED'
-                            ? 'DIBATALKAN'
-                            : 'BELUM LUNAS',
-                    style: 'value',
-                    bold: true,
-                    color:
-                      invoice.status === 'PAID'
-                        ? '#16a34a'
-                        : invoice.status === 'PARTIAL'
-                          ? '#2563eb'
-                          : invoice.status === 'CANCELLED'
-                            ? '#6b7280'
-                            : '#ca8a04',
-                  },
-                ],
-                margin: [0, 0, 0, 2],
-              },
-            ],
-          },
-        ],
-      },
-
-      // Tabel item: NO | KD ITEM | NAMA ITEM | JUMLAH | SATUAN | HARGA | ED & BATCH | PPN | SUBTOTAL
-      {
-        margin: [0, 16, 0, 0],
-        table: {
-          headerRows: 1,
-          widths: [18, 55, '*', 35, 42, 70, 70, 55, 78],
-          body: [
-            [
-              { text: 'No', style: 'tableHeader', alignment: 'center' },
-              { text: 'Kd Item', style: 'tableHeader', alignment: 'center' },
-              { text: 'Nama Item', style: 'tableHeader' },
-              { text: 'Jumlah', style: 'tableHeader', alignment: 'center' },
-              { text: 'Satuan', style: 'tableHeader', alignment: 'center' },
-              { text: 'Harga', style: 'tableHeader', alignment: 'right' },
-              {
-                text: 'ED & Batch',
-                style: 'tableHeader',
-                alignment: 'center',
-              },
-              { text: 'PPN', style: 'tableHeader', alignment: 'center' },
-              { text: 'Subtotal', style: 'tableHeader', alignment: 'right' },
-            ],
-            ...itemRows,
-          ],
-        },
-        layout: {
-          fillColor: (rowIndex: number) => {
-            if (rowIndex === 0) return '#1f2937';
-            if (rowIndex % 2 === 0) return '#f9fafb';
-            return null;
-          },
-          hLineWidth: () => 0.5,
-          vLineWidth: () => 0,
-          hLineColor: () => '#e5e7eb',
-        },
-      },
-
-      {
-        margin: [0, 10, 0, 0],
-        columns: [
-          {
-            width: '*',
-            stack: [
-              // Terbilang dari total semua item
-              {
-                margin: [0, 4, 30, 0],
-                table: {
-                  widths: ['*'],
-                  body: [
-                    [
-                      {
-                        text: [
-                          { text: 'Terbilang: ', bold: true, italics: true },
-                          {
-                            text: `${terbilang(Number(invoice.grandTotal))}`,
-                            italics: true,
-                          },
-                        ],
-                        fontSize: 9,
-                        margin: [6, 6, 6, 6],
-                      },
-                    ],
-                  ],
-                },
-                layout: {
-                  hLineWidth: () => 0.5,
-                  vLineWidth: () => 0.5,
-                  hLineColor: () => '#d1d5db',
-                  vLineColor: () => '#d1d5db',
-                },
-              },
-              ...bankContent,
-              ...noteContent,
-            ],
-          },
-          {
-            width: 230,
-            table: {
-              widths: ['*', 110],
-              body: [
-                [
-                  { text: 'Subtotal', style: 'summaryLabel' },
-                  {
-                    text: formatRupiah(Number(invoice.subtotal)),
-                    style: 'summaryValue',
-                    alignment: 'right',
-                  },
-                ],
-                [
-                  { text: 'Diskon', style: 'summaryLabel' },
-                  {
-                    text: '- ' + formatRupiah(Number(invoice.discount)),
-                    style: 'summaryValue',
-                    alignment: 'right',
-                  },
-                ],
-                [
-                  { text: 'PPN', style: 'summaryLabel' },
-                  {
-                    text: formatRupiah(
-                      totalItemTax > 0 ? totalItemTax : Number(invoice.tax),
-                    ),
-                    style: 'summaryValue',
-                    alignment: 'right',
-                  },
-                ],
-                [
-                  { text: 'TOTAL', style: 'summaryLabelBold' },
-                  {
-                    text: formatRupiah(Number(invoice.grandTotal)),
-                    style: 'summaryValueBold',
-                    alignment: 'right',
-                  },
-                ],
-              ],
-            },
-            layout: 'noBorders',
-          },
-        ],
-      },
-
-      // Tanda tangan: Hormat Kami & Penerima
-      {
-        margin: [0, 30, 0, 0],
-        columns: [
-          {
-            width: '*',
-            stack: [
-              { text: 'Penerima,', alignment: 'center', fontSize: 10 },
-              {
-                text: '\n\n\n(________________________)',
-                alignment: 'center',
-                fontSize: 10,
-              },
-              {
-                text: 'Nama jelas, tanggal & stempel',
-                alignment: 'center',
-                fontSize: 7,
-                color: '#9ca3af',
-                margin: [0, 2, 0, 0],
-              },
-            ],
-          },
-          { width: '30%', text: '' },
-          {
-            width: '*',
-            stack: [
-              { text: 'Hormat Kami,', alignment: 'center', fontSize: 10 },
-              {
-                text: `\n\n\n(________________________)`,
-                alignment: 'center',
-                fontSize: 10,
-              },
-              {
-                text: info.companyName,
-                alignment: 'center',
-                fontSize: 7,
-                color: '#9ca3af',
-                margin: [0, 2, 0, 0],
-              },
-            ],
-          },
-        ],
-      },
-
-      {
-        margin: [0, 24, 0, 0],
-        text: 'Dokumen ini dibuat secara otomatis oleh sistem NPP Business Operating System.',
-        fontSize: 8,
-        color: '#9ca3af',
-        alignment: 'center',
-      },
-    ],
+    content: [...letterPage, ...lampiranPage],
 
     styles: {
-      companyName: {
-        fontSize: 13,
+      letterCompanyName: {
+        fontSize: 14,
         bold: true,
-        color: '#111827',
+        color: '#0f766e',
       },
-      companyInfo: {
-        fontSize: 8,
-        color: '#6b7280',
-      },
-      docTitle: {
-        fontSize: 20,
+      letterDocTitle: {
+        fontSize: 15,
         bold: true,
+        decoration: 'underline',
         color: '#111827',
-      },
-      docNumber: {
-        fontSize: 10,
-        color: '#6b7280',
-        margin: [0, 4, 0, 0],
       },
       label: {
         fontSize: 9,

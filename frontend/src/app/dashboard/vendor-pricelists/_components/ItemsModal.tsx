@@ -49,7 +49,6 @@ export default function ItemsModal({ pricelist, onClose }: Props) {
                 <th className="px-3 py-3 text-left min-w-[200px]">Komposisi</th>
                 <th className="px-3 py-3 text-left">Kemasan</th>
                 <th className="px-3 py-3 text-left">Sediaan</th>
-                <th className="px-3 py-3 text-right">Harga Awal</th>
                 <th className="px-3 py-3 text-right">HNA</th>
                 <th className="px-3 py-3 text-right">HNA+PPN</th>
                 <th className="px-3 py-3 text-right">HET</th>
@@ -71,7 +70,6 @@ export default function ItemsModal({ pricelist, onClose }: Props) {
                       </span>
                     ) : '-'}
                   </td>
-                  <td className="px-3 py-3 text-right text-gray-600">{fmt(item.hargaAwal)}</td>
                   <td className="px-3 py-3 text-right font-medium text-gray-900">{fmt(item.hna)}</td>
                   <td className="px-3 py-3 text-right text-gray-700">{fmt(item.hnaPpn)}</td>
                   <td className="px-3 py-3 text-right text-gray-700">{fmt(item.het)}</td>

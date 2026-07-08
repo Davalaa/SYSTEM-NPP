@@ -9,7 +9,7 @@ import ItemLinesEditor, {
   lineTotal,
   type LineItem,
 } from '@/components/ItemLinesEditor';
-import type { Product, PurchaseRequest, Vendor, Warehouse } from '@/lib/types';
+import type { Product, Vendor, Warehouse } from '@/lib/types';
 
 interface Props {
   onDone: () => void;
@@ -24,17 +24,15 @@ const fmt = (n: number) =>
   });
 
 // Input faktur vendor saat barang sampai di gudang NPP.
-// Item diisi sesuai faktur yang datang (vendor bisa kirim sebagian dari PR).
+// Item diisi sesuai faktur yang datang dari vendor.
 // Saat disimpan: stok masuk per batch + hutang vendor tercatat.
 export default function ReceiveVendorInvoiceModal({ onDone, onCancel }: Props) {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [requests, setRequests] = useState<PurchaseRequest[]>([]);
 
   const [vendorId, setVendorId] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
-  const [purchaseRequestId, setPurchaseRequestId] = useState('');
   const [vendorInvoiceNo, setVendorInvoiceNo] = useState('');
   const [billDate, setBillDate] = useState(
     new Date().toISOString().split('T')[0],
@@ -51,12 +49,10 @@ export default function ReceiveVendorInvoiceModal({ onDone, onCancel }: Props) {
       api.get('/vendors'),
       api.get('/warehouses'),
       api.get('/products'),
-      api.get('/purchase-requests'),
-    ]).then(([v, w, p, pr]) => {
+    ]).then(([v, w, p]) => {
       setVendors(v.data);
       setWarehouses(w.data);
       setProducts(p.data);
-      setRequests(pr.data);
     });
   }, []);
 
@@ -78,7 +74,6 @@ export default function ReceiveVendorInvoiceModal({ onDone, onCancel }: Props) {
       await api.post('/vendor-bills', {
         vendorId,
         warehouseId,
-        purchaseRequestId: purchaseRequestId || undefined,
         vendorInvoiceNo: vendorInvoiceNo || undefined,
         billDate: billDate || undefined,
         dueDate: dueDate || undefined,
@@ -110,8 +105,7 @@ export default function ReceiveVendorInvoiceModal({ onDone, onCancel }: Props) {
         </h3>
         <p className="mb-4 mt-1 text-xs text-gray-500">
           Catat faktur dari vendor saat barang sampai di gudang. Stok akan
-          bertambah sesuai item, ED &amp; batch di faktur. Pembayaran ke vendor
-          berdasarkan faktur ini, bukan purchase request.
+          bertambah sesuai item, ED &amp; batch di faktur.
         </p>
 
         {error && (
@@ -147,20 +141,6 @@ export default function ReceiveVendorInvoiceModal({ onDone, onCancel }: Props) {
               value={warehouseId}
               onChange={setWarehouseId}
               placeholder="Pilih gudang..."
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
-              Referensi PR (opsional)
-            </label>
-            <SearchableSelect
-              options={requests.map((r) => ({
-                value: r.id,
-                label: r.requestNo,
-              }))}
-              value={purchaseRequestId}
-              onChange={setPurchaseRequestId}
-              placeholder="Tanpa PR"
             />
           </div>
           <div>

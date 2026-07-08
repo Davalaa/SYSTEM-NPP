@@ -131,79 +131,106 @@ export class InvoicesService {
     }
 
     const invoiceNo = `INV-${Date.now()}`;
+    const shippingCost = dto.shippingCost ?? 0;
+    const grandTotal = Number(salesOrder.grandTotal) + shippingCost;
 
     // Stok berkurang saat invoice terbit (barang dikirim), per batch
-    // sesuai item sales order.
-    const invoice = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.invoice.create({
-        data: {
-          invoiceNo,
-          salesOrderId,
-          customerId: salesOrder.customerId,
-          status: InvoiceStatus.UNPAID,
-          dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
-          subtotal: salesOrder.subtotal,
-          discount: salesOrder.discount,
-          tax: salesOrder.tax,
-          grandTotal: salesOrder.grandTotal,
-          note: dto.note,
-          createdById,
-          items: {
-            create: salesOrder.items.map((item) => ({
-              productId: item.productId,
-              unit: item.unit,
-              quantity: item.quantity,
-              baseQuantity: item.baseQuantity || item.quantity,
-              price: item.price,
-              discount: item.discount,
-              taxRate: item.taxRate,
-              taxAmount: item.taxAmount,
-              expiryDate: item.expiryDate,
-              batchNumber: item.batchNumber,
-              total: item.total,
-            })),
-          },
-        },
-        include: {
-          customer: true,
-          createdBy: true,
-          items: {
-            include: {
-              product: true,
+    // sesuai item sales order. HPP riil ditangkap dari batch yang benar-benar
+    // dipotong, dipakai untuk laporan margin.
+    const { invoice, cogsAmount } = await this.prisma.$transaction(
+      async (tx) => {
+        const itemCosts: number[] = [];
+
+        for (const item of salesOrder.items) {
+          const { totalCost } = await stockOut(tx, {
+            productId: item.productId,
+            warehouseId: salesOrder.warehouseId!,
+            quantity: item.baseQuantity || item.quantity,
+            batchNumber: item.batchNumber,
+            referenceNo: invoiceNo,
+            note: `Pengiriman barang untuk invoice ${invoiceNo} (SO ${salesOrder.salesOrderNo})`,
+            createdById,
+            productName: item.product?.name,
+            fallbackUnitCost: Number(item.product?.purchasePrice ?? 0),
+          });
+          itemCosts.push(totalCost);
+        }
+
+        const totalCogs = itemCosts.reduce((sum, c) => sum + c, 0);
+
+        const created = await tx.invoice.create({
+          data: {
+            invoiceNo,
+            salesOrderId,
+            customerId: salesOrder.customerId,
+            recipientName: dto.recipientName,
+            subject: dto.subject,
+            status: InvoiceStatus.UNPAID,
+            invoiceDate: dto.invoiceDate ? new Date(dto.invoiceDate) : undefined,
+            dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+            subtotal: salesOrder.subtotal,
+            discount: salesOrder.discount,
+            tax: salesOrder.tax,
+            shippingCost,
+            cogsAmount: totalCogs,
+            grandTotal,
+            note: dto.note,
+            createdById,
+            items: {
+              create: salesOrder.items.map((item, idx) => {
+                const qty = item.baseQuantity || item.quantity;
+                return {
+                  productId: item.productId,
+                  unit: item.unit,
+                  quantity: item.quantity,
+                  baseQuantity: qty,
+                  price: item.price,
+                  costPrice: qty > 0 ? itemCosts[idx] / qty : 0,
+                  discount: item.discount,
+                  taxRate: item.taxRate,
+                  taxAmount: item.taxAmount,
+                  expiryDate: item.expiryDate,
+                  batchNumber: item.batchNumber,
+                  total: item.total,
+                };
+              }),
             },
           },
-          salesOrder: {
-            include: {
-              items: {
-                include: {
-                  product: true,
+          include: {
+            customer: true,
+            createdBy: true,
+            items: {
+              include: {
+                product: true,
+              },
+            },
+            salesOrder: {
+              include: {
+                items: {
+                  include: {
+                    product: true,
+                  },
                 },
               },
             },
           },
-        },
-      });
-
-      for (const item of salesOrder.items) {
-        await stockOut(tx, {
-          productId: item.productId,
-          warehouseId: salesOrder.warehouseId!,
-          quantity: item.baseQuantity || item.quantity,
-          batchNumber: item.batchNumber,
-          referenceNo: created.invoiceNo,
-          note: `Pengiriman barang untuk invoice ${created.invoiceNo} (SO ${salesOrder.salesOrderNo})`,
-          createdById,
-          productName: item.product?.name,
         });
-      }
 
-      return created;
-    });
+        return { invoice: created, cogsAmount: totalCogs };
+      },
+    );
 
     // Auto journal: Piutang Usaha (D) vs Pendapatan Penjualan (K)
     await this.accounting.journalInvoiceCreated(
       invoice.id,
       Number(invoice.grandTotal),
+      createdById,
+    );
+
+    // Auto journal: HPP (D) vs Persediaan (K)
+    await this.accounting.journalCogsRecognized(
+      invoice.id,
+      cogsAmount,
       createdById,
     );
 

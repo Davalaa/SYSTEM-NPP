@@ -3,34 +3,127 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
+  Patch,
   Post,
   Put,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthUser } from '../auth/decorators/current-user.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdateRolePermissionsDto } from './dto/update-role-permissions.dto';
 import { UsersService } from './users.service';
+import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { PdfService } from '../pdf/pdf.service';
+import { CompanySettingsService } from '../company-settings/company-settings.service';
+import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 
 @ApiTags('Users')
 @ApiBearerAuth()
 @Roles('SUPERADMIN', 'ADMIN')
 @Controller('users')
+@RequireModule('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly pdfService: PdfService,
+    private readonly companySettings: CompanySettingsService,
+  ) {}
 
   @Get()
   findAll() {
     return this.usersService.findAll();
   }
 
+  private async buildRows() {
+    const users = await this.usersService.findAll();
+    return users.map((u) => ({
+      name: u.name,
+      email: u.email,
+      role: u.role.name,
+      status: u.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif',
+    }));
+  }
+
+  @Get('export/pdf')
+  async downloadPdf(@Res() res: Response) {
+    const rows = await this.buildRows();
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Nama', key: 'name', width: '*' },
+      { header: 'Email', key: 'email', width: 160 },
+      { header: 'Role', key: 'role', width: 90 },
+      { header: 'Status', key: 'status', width: 70 },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'DAFTAR USER',
+      docSubtitle: `Total: ${rows.length} user`,
+      columns,
+      rows,
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="daftar-user.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('export/excel')
+  async downloadExcel(@Res() res: Response) {
+    const rows = await this.buildRows();
+
+    const columns: ExcelColumn[] = [
+      { header: 'Nama', key: 'name' },
+      { header: 'Email', key: 'email' },
+      { header: 'Role', key: 'role' },
+      { header: 'Status', key: 'status' },
+    ];
+
+    const buffer = buildExcelBuffer('User', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="daftar-user.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
   @Get('roles')
   findAllRoles() {
     return this.usersService.findAllRoles();
+  }
+
+  @Get('online')
+  findOnline() {
+    return this.usersService.findOnline();
+  }
+
+  @Patch('roles/:id/permissions')
+  updateRolePermissions(
+    @Param('id') id: string,
+    @Body() dto: UpdateRolePermissionsDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    if (user.role !== 'SUPERADMIN') {
+      throw new ForbiddenException(
+        'Hanya SUPERADMIN yang bisa mengubah hak akses role',
+      );
+    }
+    return this.usersService.updateRolePermissions(id, dto.permissions);
   }
 
   @Get(':id')

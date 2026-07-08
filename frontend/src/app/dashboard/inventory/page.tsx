@@ -5,32 +5,51 @@ import Header from '@/components/Header';
 import StockBalanceTable from './_components/StockBalanceTable';
 import StockMovementTable from './_components/StockMovementTable';
 import StockBatchTable from './_components/StockBatchTable';
+import ExpiringBatchesTable from './_components/ExpiringBatchesTable';
 import StockForm from './_components/StockForm';
+import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { StockBalance, StockBatchRow, StockMovement } from '@/lib/types';
 
 type StockFormType = 'IN' | 'OUT' | 'ADJUSTMENT';
 
+interface ExpiringBatch {
+  id: string;
+  kdItem: string;
+  namaItem: string;
+  category: string | null;
+  jumlah: number;
+  satuan: string;
+  expiryDate: string | null;
+  batchNumber: string | null;
+  warehouseName: string;
+  daysUntilExpiry: number | null;
+  urgency: 'danger' | 'warning';
+}
+
 export default function InventoryPage() {
   const [balances, setBalances] = useState<StockBalance[]>([]);
   const [batches, setBatches] = useState<StockBatchRow[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [expiringBatches, setExpiringBatches] = useState<ExpiringBatch[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'balance' | 'batch' | 'movement'>('balance');
+  const [activeTab, setActiveTab] = useState<'balance' | 'batch' | 'movement' | 'expiring'>('balance');
   const [showForm, setShowForm] = useState<StockFormType | null>(null);
   const [search, setSearch] = useState('');
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [bRes, batRes, mRes] = await Promise.all([
+      const [bRes, batRes, mRes, eRes] = await Promise.all([
         api.get('/inventory/stock-balances'),
         api.get('/inventory/stock-batches'),
         api.get('/inventory/stock-movements'),
+        api.get('/inventory/expiring-batches'),
       ]);
       setBalances(bRes.data);
       setBatches(batRes.data);
       setMovements(mRes.data);
+      setExpiringBatches(eRes.data);
     } finally {
       setLoading(false);
     }
@@ -112,6 +131,16 @@ export default function InventoryPage() {
             >
               Riwayat Pergerakan
             </button>
+            <button
+              onClick={() => setActiveTab('expiring')}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === 'expiring'
+                  ? 'bg-gray-900 text-white'
+                  : 'bg-white text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              ⚠️ Mendekati ED{expiringBatches.length > 0 ? ` (${expiringBatches.length})` : ''}
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -122,6 +151,7 @@ export default function InventoryPage() {
               onChange={(e) => setSearch(e.target.value)}
               className="w-64 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
+            <ExportButtons baseUrl="/inventory" filename="saldo-stok" />
             <button
               onClick={() => setShowForm('IN')}
               className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
@@ -150,6 +180,8 @@ export default function InventoryPage() {
           <StockBalanceTable balances={filteredBalances} />
         ) : activeTab === 'batch' ? (
           <StockBatchTable batches={filteredBatches} />
+        ) : activeTab === 'expiring' ? (
+          <ExpiringBatchesTable batches={expiringBatches} />
         ) : (
           <StockMovementTable movements={filteredMovements} />
         )}

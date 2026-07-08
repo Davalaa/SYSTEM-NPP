@@ -32,6 +32,11 @@ export class AuthService {
       throw new UnauthorizedException('Email atau password salah');
     }
 
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date(), lastActiveAt: new Date() },
+    });
+
     const payload = {
       sub: user.id,
       email: user.email,
@@ -45,6 +50,7 @@ export class AuthService {
         name: user.name,
         email: user.email,
         role: user.role.name,
+        permissions: (user.role.permissions as Record<string, boolean>) ?? null,
       },
     };
   }

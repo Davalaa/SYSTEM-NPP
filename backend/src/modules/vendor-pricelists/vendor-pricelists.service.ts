@@ -23,7 +23,6 @@ const COL = {
   komposisi: ['Komposisi', 'komposisi', 'Composition'],
   kemasan: ['Kemasan', 'kemasan', 'Packaging'],
   sediaan: ['Sediaan', 'sediaan', 'Dosage Form'],
-  hargaAwal: ['Harga Awal', 'harga_awal', 'harga awal', 'Base Price'],
   hna: ['HNA', 'hna'],
   hnaPpn: ['HNA+PPN', 'hna+ppn', 'hna ppn', 'hna_ppn'],
   het: ['HET', 'het'],
@@ -121,7 +120,6 @@ export class VendorPricelistsService {
         sediaan: pickCol(row, COL.sediaan)
           ? String(pickCol(row, COL.sediaan)).trim()
           : null,
-        hargaAwal: toDecimal(pickCol(row, COL.hargaAwal)),
         hna: toDecimal(pickCol(row, COL.hna)),
         hnaPpn: toDecimal(pickCol(row, COL.hnaPpn)),
         het: toDecimal(pickCol(row, COL.het)),
@@ -129,7 +127,7 @@ export class VendorPricelistsService {
 
     if (items.length === 0)
       throw new BadRequestException(
-        'Tidak ada data valid. Pastikan kolom: Nama Produk, Komposisi, Kemasan, Sediaan, Harga Awal, HNA, HNA+PPN, HET',
+        'Tidak ada data valid. Pastikan kolom: Nama Produk, Komposisi, Kemasan, Sediaan, HNA, HNA+PPN, HET',
       );
 
     return items;
@@ -206,7 +204,6 @@ export class VendorPricelistsService {
           vendorId: string;
           vendorCode: string;
           vendorName: string;
-          hargaAwal: number | null;
           hna: number | null;
           hnaPpn: number | null;
           het: number | null;
@@ -231,7 +228,6 @@ export class VendorPricelistsService {
         vendorId: item.pricelist.vendor.id,
         vendorCode: item.pricelist.vendor.code,
         vendorName: item.pricelist.vendor.name,
-        hargaAwal: item.hargaAwal ? Number(item.hargaAwal) : null,
         hna: item.hna ? Number(item.hna) : null,
         hnaPpn: item.hnaPpn ? Number(item.hnaPpn) : null,
         het: item.het ? Number(item.het) : null,
@@ -250,7 +246,6 @@ export class VendorPricelistsService {
         Komposisi: 'Amoxicillin trihydrate setara amoxicillin 500mg',
         Kemasan: 'Box/100 Kapsul',
         Sediaan: 'Kapsul',
-        'Harga Awal': 75000,
         HNA: 82500,
         'HNA+PPN': 91575,
         HET: 105000,
@@ -260,7 +255,6 @@ export class VendorPricelistsService {
         Komposisi: 'Paracetamol 500mg',
         Kemasan: 'Strip/10 Tablet',
         Sediaan: 'Tablet',
-        'Harga Awal': 8000,
         HNA: 9000,
         'HNA+PPN': 9990,
         HET: 12000,
@@ -270,7 +264,6 @@ export class VendorPricelistsService {
         Komposisi: 'Omeprazole 20mg',
         Kemasan: 'Box/30 Kapsul',
         Sediaan: 'Kapsul',
-        'Harga Awal': 35000,
         HNA: 38500,
         'HNA+PPN': 42735,
         HET: 55000,
@@ -286,7 +279,6 @@ export class VendorPricelistsService {
       { wch: 45 }, // Komposisi
       { wch: 18 }, // Kemasan
       { wch: 12 }, // Sediaan
-      { wch: 14 }, // Harga Awal
       { wch: 14 }, // HNA
       { wch: 14 }, // HNA+PPN
       { wch: 14 }, // HET

@@ -57,10 +57,6 @@ export class CreateVendorBillDto {
 
   @IsOptional()
   @IsString()
-  purchaseRequestId?: string;
-
-  @IsOptional()
-  @IsString()
   vendorInvoiceNo?: string;
 
   @IsOptional()

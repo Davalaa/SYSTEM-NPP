@@ -3,10 +3,12 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ApprovalsService } from './approvals.service';
 import { ApprovalActionDto } from './dto/approval-action.dto';
 import { CreateApprovalDto } from './dto/create-approval.dto';
+import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 @ApiTags('Approvals')
 @ApiBearerAuth()
 @Controller('approvals')
+@RequireModule('approvals')
 export class ApprovalsController {
   constructor(private readonly approvalsService: ApprovalsService) {}
 

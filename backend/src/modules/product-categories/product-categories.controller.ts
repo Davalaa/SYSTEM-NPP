@@ -11,9 +11,11 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { ProductCategoriesService } from './product-categories.service';
 import { CreateProductCategoryDto } from './dto/create-product-category.dto';
 import { UpdateProductCategoryDto } from './dto/update-product-category.dto';
+import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 @ApiBearerAuth()
 @Controller('product-categories')
+@RequireModule('product-categories')
 export class ProductCategoriesController {
   constructor(
     private readonly productCategoriesService: ProductCategoriesService,

@@ -7,7 +7,7 @@ import api from '@/lib/api';
 interface SummaryData {
   masterData: { totalCustomers: number; totalProducts: number; totalVendors: number };
   sales: { totalQuotations: number; totalSalesOrders: number; totalConfirmedSalesValue: number };
-  purchasing: { totalPurchaseRequests: number; totalPurchaseOrders: number; totalReceivedPurchaseValue: number };
+  purchasing: { totalPurchaseOrders: number; totalReceivedPurchaseValue: number };
   invoice: { totalInvoices: number; unpaid: number; paid: number; cancelled: number; totalUnpaidAmount: number; totalPaidAmount: number };
   cashflow: { totalCashIn: number; totalCashOut: number; netCashflow: number };
   inventory: { totalStockIn: number; totalStockOut: number; totalLowStockProducts: number; lowStockProducts: LowStockItem[] };
@@ -227,11 +227,7 @@ export default function DashboardPage() {
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-400">
             Pembelian
           </h2>
-          <div className="grid grid-cols-3 gap-4">
-            <StatCard
-              label="Purchase Request"
-              value={summary.purchasing.totalPurchaseRequests}
-            />
+          <div className="grid grid-cols-2 gap-4">
             <StatCard
               label="Purchase Order"
               value={summary.purchasing.totalPurchaseOrders}

@@ -18,12 +18,18 @@ function formatEd(date: string | null) {
   });
 }
 
-// ED dalam 6 bulan ke depan = perlu perhatian
-function isNearExpiry(date: string | null) {
-  if (!date) return false;
+// ED dalam 6 bulan = mendesak (merah), dalam 12 bulan = perlu diantisipasi (kuning)
+function expiryUrgency(date: string | null): 'danger' | 'warning' | null {
+  if (!date) return null;
+  const target = new Date(date);
   const sixMonths = new Date();
   sixMonths.setMonth(sixMonths.getMonth() + 6);
-  return new Date(date) <= sixMonths;
+  const twelveMonths = new Date();
+  twelveMonths.setMonth(twelveMonths.getMonth() + 12);
+
+  if (target <= sixMonths) return 'danger';
+  if (target <= twelveMonths) return 'warning';
+  return null;
 }
 
 export default function StockBatchTable({ batches }: Props) {
@@ -56,7 +62,9 @@ export default function StockBatchTable({ batches }: Props) {
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">
-          {batches.map((b) => (
+          {batches.map((b) => {
+            const urgency = expiryUrgency(b.expiryDate);
+            return (
             <tr key={b.id} className="hover:bg-gray-50">
               <td className="px-4 py-3 text-gray-500">{b.no}</td>
               <td className="px-4 py-3 font-mono text-xs text-gray-700">
@@ -75,13 +83,16 @@ export default function StockBatchTable({ batches }: Props) {
               <td className="px-4 py-3">
                 <span
                   className={
-                    isNearExpiry(b.expiryDate)
+                    urgency === 'danger'
                       ? 'font-medium text-red-600'
-                      : 'text-gray-600'
+                      : urgency === 'warning'
+                        ? 'font-medium text-yellow-600'
+                        : 'text-gray-600'
                   }
                 >
                   {formatEd(b.expiryDate)}
-                  {isNearExpiry(b.expiryDate) && ' ⚠'}
+                  {urgency === 'danger' && ' ⚠'}
+                  {urgency === 'warning' && ' ⚡'}
                 </span>
               </td>
               <td className="px-4 py-3 font-mono text-xs text-gray-700">
@@ -91,7 +102,8 @@ export default function StockBatchTable({ batches }: Props) {
                 {b.warehouseName}
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>

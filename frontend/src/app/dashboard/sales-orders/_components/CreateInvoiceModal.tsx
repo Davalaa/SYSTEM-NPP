@@ -22,9 +22,17 @@ function formatRupiah(value: number) {
 export default function CreateInvoiceModal({ order, onDone, onCancel }: Props) {
   const router = useRouter();
   const [dueDate, setDueDate] = useState('');
+  const [shippingCost, setShippingCost] = useState(0);
   const [note, setNote] = useState('');
+  const [invoiceDate, setInvoiceDate] = useState(
+    new Date().toISOString().split('T')[0],
+  );
+  const [recipientName, setRecipientName] = useState('');
+  const [subject, setSubject] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const grandTotalWithShipping = Number(order.grandTotal) + Number(shippingCost || 0);
 
   const handleSubmit = async () => {
     setError('');
@@ -32,6 +40,10 @@ export default function CreateInvoiceModal({ order, onDone, onCancel }: Props) {
     try {
       await api.post(`/invoices/from-sales-order/${order.id}`, {
         dueDate: dueDate || undefined,
+        shippingCost: Number(shippingCost || 0),
+        invoiceDate: invoiceDate || undefined,
+        recipientName: recipientName || undefined,
+        subject: subject || undefined,
         note: note || undefined,
       });
       onDone();
@@ -71,9 +83,13 @@ export default function CreateInvoiceModal({ order, onDone, onCancel }: Props) {
             <span>Pajak</span>
             <span>{formatRupiah(order.tax)}</span>
           </div>
+          <div className="mt-1 flex justify-between text-gray-600">
+            <span>Biaya Ekspedisi</span>
+            <span>{formatRupiah(shippingCost)}</span>
+          </div>
           <div className="mt-2 flex justify-between border-t border-gray-200 pt-2 font-semibold text-gray-900">
             <span>Grand Total</span>
-            <span>{formatRupiah(order.grandTotal)}</span>
+            <span>{formatRupiah(grandTotalWithShipping)}</span>
           </div>
         </div>
 
@@ -88,14 +104,67 @@ export default function CreateInvoiceModal({ order, onDone, onCancel }: Props) {
         )}
 
         <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Tanggal Surat
+              </label>
+              <input
+                type="date"
+                value={invoiceDate}
+                onChange={(e) => setInvoiceDate(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Jatuh Tempo
+              </label>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              Jatuh Tempo
+              Kepada Yth (opsional)
             </label>
             <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              type="text"
+              value={recipientName}
+              onChange={(e) => setRecipientName(e.target.value)}
+              placeholder={`Default: Bapak/Ibu Pimpinan ${order.customer.name}.`}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Perihal (opsional)
+            </label>
+            <input
+              type="text"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder="Default: Tagihan Pembayaran"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Biaya Ekspedisi
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={shippingCost}
+              onChange={(e) => setShippingCost(Number(e.target.value))}
+              placeholder="0"
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>

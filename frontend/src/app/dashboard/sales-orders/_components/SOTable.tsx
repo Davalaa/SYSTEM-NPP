@@ -1,6 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import type { SalesOrder, SalesOrderStatus } from '@/lib/types';
+import { downloadPdf } from '@/lib/api';
 
 interface Props {
   orders: SalesOrder[];
@@ -43,6 +45,22 @@ export default function SOTable({
   onCreateInvoice,
   onEdit,
 }: Props) {
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownloadSuratJalan = async (o: SalesOrder) => {
+    setDownloadingId(o.id);
+    try {
+      await downloadPdf(
+        `/sales-orders/${o.id}/pdf`,
+        `Surat-Jalan-${o.salesOrderNo}.pdf`,
+      );
+    } catch (err) {
+      alert('Gagal mengunduh surat jalan');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   if (orders.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center">
@@ -143,12 +161,21 @@ export default function SOTable({
                     )}
 
                     {o.status === 'CONFIRMED' && (
-                      <button
-                        onClick={() => onCreateInvoice(o)}
-                        className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
-                      >
-                        Buat Invoice
-                      </button>
+                      <>
+                        <button
+                          onClick={() => handleDownloadSuratJalan(o)}
+                          disabled={downloadingId === o.id}
+                          className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                        >
+                          {downloadingId === o.id ? 'Mengunduh...' : '📄 Surat Jalan'}
+                        </button>
+                        <button
+                          onClick={() => onCreateInvoice(o)}
+                          className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                        >
+                          Buat Invoice
+                        </button>
+                      </>
                     )}
                   </div>
                 </td>

@@ -12,9 +12,8 @@ export default function QuotationsPage() {
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editTarget, setEditTarget] = useState<Quotation | null>(null);
   const [statusTarget, setStatusTarget] = useState<Quotation | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Quotation | null>(null);
-  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const fetchQuotations = useCallback(async () => {
     setLoading(true);
@@ -29,18 +28,6 @@ export default function QuotationsPage() {
   useEffect(() => {
     fetchQuotations();
   }, [fetchQuotations]);
-
-  const handleDeleteConfirm = async () => {
-    if (!deleteTarget) return;
-    setDeleteLoading(true);
-    try {
-      await api.delete(`/quotations/${deleteTarget.id}`);
-      setDeleteTarget(null);
-      fetchQuotations();
-    } finally {
-      setDeleteLoading(false);
-    }
-  };
 
   const draftCount = quotations.filter((q) => q.status === 'DRAFT').length;
   const approvedCount = quotations.filter((q) => q.status === 'APPROVED').length;
@@ -86,15 +73,16 @@ export default function QuotationsPage() {
           <QuotationTable
             quotations={quotations}
             onAction={setStatusTarget}
-            onDelete={setDeleteTarget}
+            onEdit={setEditTarget}
           />
         )}
       </div>
 
-      {showForm && (
+      {(showForm || editTarget) && (
         <QuotationForm
-          onSubmit={() => { setShowForm(false); fetchQuotations(); }}
-          onCancel={() => setShowForm(false)}
+          initial={editTarget}
+          onSubmit={() => { setShowForm(false); setEditTarget(null); fetchQuotations(); }}
+          onCancel={() => { setShowForm(false); setEditTarget(null); }}
         />
       )}
 
@@ -104,35 +92,6 @@ export default function QuotationsPage() {
           onDone={() => { setStatusTarget(null); fetchQuotations(); }}
           onCancel={() => setStatusTarget(null)}
         />
-      )}
-
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-gray-900">
-              Hapus Quotation
-            </h3>
-            <p className="mt-2 text-sm text-gray-600">
-              Yakin ingin menghapus{' '}
-              <span className="font-medium">{deleteTarget.quotationNo}</span>?
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                onClick={() => setDeleteTarget(null)}
-                className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleDeleteConfirm}
-                disabled={deleteLoading}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                {deleteLoading ? 'Menghapus...' : 'Hapus'}
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

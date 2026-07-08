@@ -112,6 +112,26 @@ export class AccountingService implements OnModuleInit {
     });
   }
 
+  /** Invoice terbit, barang keluar → HPP (D) vs Persediaan (K) */
+  async journalCogsRecognized(
+    invoiceId: string,
+    amount: number,
+    createdById?: string,
+  ) {
+    if (amount <= 0) return null;
+
+    return this.createJournal({
+      date: new Date(),
+      description: `HPP - Invoice #${invoiceId}`,
+      refType: 'INVOICE',
+      refId: invoiceId,
+      lines: [
+        { debitCode: ACC.HPP, creditCode: ACC.PERSEDIAAN, amount },
+      ],
+      createdById,
+    });
+  }
+
   /** Customer bayar invoice → Kas/Bank (D) vs Piutang Usaha (K) */
   async journalPaymentReceived(
     paymentId: string,

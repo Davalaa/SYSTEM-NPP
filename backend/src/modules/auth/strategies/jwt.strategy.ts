@@ -34,12 +34,25 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('User tidak ditemukan atau tidak aktif');
     }
 
+    // Tandai user sedang aktif, di-throttle 60 detik supaya tidak menulis
+    // ke DB di setiap request. Dipakai untuk fitur "siapa sedang online".
+    const now = new Date();
+    if (
+      !user.lastActiveAt ||
+      now.getTime() - user.lastActiveAt.getTime() > 60_000
+    ) {
+      this.prisma.user
+        .update({ where: { id: user.id }, data: { lastActiveAt: now } })
+        .catch(() => undefined);
+    }
+
     // Object ini yang jadi request.user
     return {
       id: user.id,
       name: user.name,
       email: user.email,
       role: user.role.name,
+      permissions: (user.role.permissions as Record<string, boolean>) ?? null,
     };
   }
 }

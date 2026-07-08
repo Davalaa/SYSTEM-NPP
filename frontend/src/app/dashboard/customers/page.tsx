@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import CustomerForm from './_components/CustomerForm';
 import CustomerTable from './_components/CustomerTable';
+import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { Customer } from '@/lib/types';
 
@@ -79,15 +80,18 @@ export default function CustomersPage() {
             customer
           </p>
 
-          <button
-            onClick={() => {
-              setEditTarget(null);
-              setShowForm(true);
-            }}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            + Tambah Customer
-          </button>
+          <div className="flex items-center gap-2">
+            <ExportButtons baseUrl="/customers" filename="daftar-customer" />
+            <button
+              onClick={() => {
+                setEditTarget(null);
+                setShowForm(true);
+              }}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              + Tambah Customer
+            </button>
+          </div>
         </div>
 
         {/* Tabel */}

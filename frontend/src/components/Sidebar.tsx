@@ -3,82 +3,84 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { getUser } from '@/lib/auth';
+import { getUser, canAccessModule, type AuthUser } from '@/lib/auth';
 
 const menuItems = [
   {
     group: 'Utama',
-    items: [{ label: 'Dashboard', href: '/dashboard', icon: '◻' }],
+    items: [{ label: 'Dashboard', href: '/dashboard', icon: '◻', module: 'dashboard' }],
   },
   {
     group: 'Master Data',
     items: [
-      { label: 'Customer', href: '/dashboard/customers', icon: '👥' },
-      { label: 'Vendor', href: '/dashboard/vendors', icon: '🏭' },
-      { label: 'Produk', href: '/dashboard/products', icon: '📦' },
-      { label: 'Kategori', href: '/dashboard/product-categories', icon: '🏷️' },
-      { label: 'Gudang', href: '/dashboard/warehouses', icon: '🏬' },
+      { label: 'Customer', href: '/dashboard/customers', icon: '👥', module: 'customers' },
+      { label: 'Vendor', href: '/dashboard/vendors', icon: '🏭', module: 'vendors' },
+      { label: 'Produk', href: '/dashboard/products', icon: '📦', module: 'products' },
+      { label: 'Kategori', href: '/dashboard/product-categories', icon: '🏷️', module: 'product-categories' },
+      { label: 'Gudang', href: '/dashboard/warehouses', icon: '🏬', module: 'warehouses' },
     ],
   },
   {
     group: 'Penjualan',
     items: [
-      { label: 'Quotation', href: '/dashboard/quotations', icon: '📋' },
-      { label: 'Sales Order', href: '/dashboard/sales-orders', icon: '🧾' },
-      { label: 'Invoice', href: '/dashboard/invoices', icon: '🧮' },
-      { label: 'Payments', href: '/dashboard/payments', icon: '💳' },
+      { label: 'Quotation', href: '/dashboard/quotations', icon: '📋', module: 'quotations' },
+      { label: 'Sales Order', href: '/dashboard/sales-orders', icon: '🧾', module: 'sales-orders' },
+      { label: 'Invoice', href: '/dashboard/invoices', icon: '🧮', module: 'invoices' },
+      { label: 'Payments', href: '/dashboard/payments', icon: '💳', module: 'payments' },
     ],
   },
   {
     group: 'Pembelian',
     items: [
-      { label: 'Purchase Request', href: '/dashboard/purchase-requests', icon: '📝' },
-      { label: 'Purchase Order', href: '/dashboard/purchase-orders', icon: '🛒' },
-      { label: 'Vendor Bills', href: '/dashboard/vendor-bills', icon: '📄' },
-      { label: 'Vendor Payments', href: '/dashboard/vendor-payments', icon: '💸' },
-      { label: 'Pricelist Vendor', href: '/dashboard/vendor-pricelists', icon: '💰' },
+      { label: 'Purchase Order', href: '/dashboard/purchase-orders', icon: '🛒', module: 'purchase-orders' },
+      { label: 'Vendor Bills', href: '/dashboard/vendor-bills', icon: '📄', module: 'vendor-bills' },
+      { label: 'Vendor Payments', href: '/dashboard/vendor-payments', icon: '💸', module: 'vendor-payments' },
+      { label: 'Pricelist Vendor', href: '/dashboard/vendor-pricelists', icon: '💰', module: 'vendor-pricelists' },
     ],
   },
   {
     group: 'Inventory',
-    items: [{ label: 'Stok', href: '/dashboard/inventory', icon: '📊' }],
+    items: [{ label: 'Stok', href: '/dashboard/inventory', icon: '📊', module: 'inventory' }],
   },
   {
     group: 'Keuangan & Akuntansi',
     items: [
-      { label: 'Cashflow',         href: '/dashboard/cashflow',        icon: '📈' },
-      { label: 'Jurnal Otomatis',  href: '/dashboard/accounting',      icon: '📒' },
-      { label: 'Payroll / Gaji',   href: '/dashboard/payroll',         icon: '💼' },
-      { label: 'Pengeluaran',      href: '/dashboard/manual-expenses', icon: '🧾' },
+      { label: 'Cashflow',         href: '/dashboard/cashflow',        icon: '📈', module: 'accounting' },
+      { label: 'Jurnal Otomatis',  href: '/dashboard/accounting',      icon: '📒', module: 'accounting' },
+      { label: 'Payroll / Gaji',   href: '/dashboard/payroll',         icon: '💼', module: 'payroll' },
+      { label: 'Pengeluaran',      href: '/dashboard/manual-expenses', icon: '🧾', module: 'manual-expenses' },
     ],
   },
   {
     group: 'Laporan',
     items: [
-      { label: 'AR Aging (Piutang)',    href: '/dashboard/reports/ar-aging', icon: '📉' },
-      { label: 'AP Aging (Hutang)',     href: '/dashboard/reports/ap-aging', icon: '📈' },
-      { label: 'Lap. Pengeluaran',      href: '/dashboard/reports/expenses', icon: '🔴' },
-      { label: 'Lap. Pemasukan',        href: '/dashboard/reports/income',   icon: '🟢' },
-      { label: 'Lap. Penjualan Detail', href: '/dashboard/reports/sales-detail', icon: '🧾' },
+      { label: 'AR Aging (Piutang)',    href: '/dashboard/reports/ar-aging', icon: '📉', module: 'reports' },
+      { label: 'AP Aging (Hutang)',     href: '/dashboard/reports/ap-aging', icon: '📈', module: 'reports' },
+      { label: 'Lap. Pengeluaran',      href: '/dashboard/reports/expenses', icon: '🔴', module: 'reports' },
+      { label: 'Lap. Pemasukan',        href: '/dashboard/reports/income',   icon: '🟢', module: 'reports' },
+      { label: 'Lap. Penjualan Detail', href: '/dashboard/reports/sales-detail', icon: '🧾', module: 'reports' },
+      { label: 'Laba Rugi & Margin',    href: '/dashboard/reports/profit-loss', icon: '💹', module: 'reports' },
+      { label: 'Neraca',                href: '/dashboard/reports/balance-sheet', icon: '⚖️', module: 'reports' },
+      { label: 'Tracking Barang',       href: '/dashboard/reports/tracking', icon: '🔍', module: 'reports' },
     ],
   },
   {
     group: 'Sistem',
-    items: [{ label: 'Approvals', href: '/dashboard/approvals', icon: '✅' }],
+    items: [{ label: 'Approvals', href: '/dashboard/approvals', icon: '✅', module: 'approvals' }],
   },
   {
     group: 'Admin',
-    roles: ['SUPERADMIN', 'ADMIN'],
     items: [
-      { label: 'Users', href: '/dashboard/users', icon: '🔑' },
-      { label: 'Pengaturan Perusahaan', href: '/dashboard/settings', icon: '⚙️' },
+      { label: 'Users', href: '/dashboard/users', icon: '🔑', module: 'users' },
+      { label: 'Pengaturan Perusahaan', href: '/dashboard/settings', icon: '⚙️', module: 'company-settings' },
+      { label: 'Role & Hak Akses', href: '/dashboard/settings/roles', icon: '🛡️', superadminOnly: true },
     ],
   },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -95,14 +97,19 @@ export default function Sidebar() {
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {menuItems.map((group) => {
-          if (
-            mounted &&
-            group.roles &&
-            user &&
-            !group.roles.includes(user.role)
-          ) {
-            return null;
-          }
+          const visibleItems = group.items.filter((item) => {
+            // Sebelum user termuat (SSR/hydration awal), tampilkan semua agar tidak flicker.
+            if (!mounted || !user) return true;
+            if ('superadminOnly' in item && item.superadminOnly) {
+              return user.role === 'SUPERADMIN';
+            }
+            if ('module' in item && item.module) {
+              return canAccessModule(user, item.module);
+            }
+            return true;
+          });
+
+          if (visibleItems.length === 0) return null;
 
           return (
             <div key={group.group}>
@@ -111,7 +118,7 @@ export default function Sidebar() {
               </p>
 
               <ul className="space-y-0.5">
-                {group.items.map((item) => {
+                {visibleItems.map((item) => {
                   const isActive = pathname === item.href;
 
                   return (

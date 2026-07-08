@@ -6,10 +6,11 @@ import ProductForm from "./_components/ProductForm";
 import ProductTable from "./_components/ProductTable";
 import UnitConversionModal from "./_components/UnitConversionModal";
 import api, { downloadExcel, downloadPdf } from "@/lib/api";
-import type { Product } from "@/lib/types";
+import type { Product, ProductCategory } from "@/lib/types";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<Product | null>(null);
@@ -18,16 +19,24 @@ export default function ProductsPage() {
   const [deleteError, setDeleteError] = useState("");
   const [unitTarget, setUnitTarget] = useState<Product | null>(null);
   const [search, setSearch] = useState("");
+  const [categoryId, setCategoryId] = useState("");
   const [exporting, setExporting] = useState<
     "pdf" | "excel" | "price-pdf" | "price-excel" | null
   >(null);
+
+  useEffect(() => {
+    api.get("/product-categories").then((res) => setCategories(res.data));
+  }, []);
 
   const handleExport = async (
     type: "pdf" | "excel" | "price-pdf" | "price-excel",
   ) => {
     setExporting(type);
     try {
-      const qs = search ? `?search=${encodeURIComponent(search)}` : "";
+      const params = new URLSearchParams();
+      if (search) params.set("search", search);
+      if (categoryId) params.set("categoryId", categoryId);
+      const qs = params.toString() ? `?${params.toString()}` : "";
       if (type === "pdf") {
         await downloadPdf(`/products/export/pdf${qs}`, "daftar-produk.pdf");
       } else if (type === "excel") {
@@ -56,7 +65,8 @@ export default function ProductsPage() {
     try {
       const res = await api.get("/products", {
         params: {
-          search,
+          search: search || undefined,
+          categoryId: categoryId || undefined,
         },
       });
 
@@ -64,7 +74,7 @@ export default function ProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, categoryId]);
 
   useEffect(() => {
     fetchProducts();
@@ -119,6 +129,19 @@ export default function ProductsPage() {
               className="w-80 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-blue-500 focus:outline-none"
             />
 
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="">Semua Kategori</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
             <p className="text-sm text-gray-500">
               Total:{" "}
               <span className="font-medium text-gray-800">
@@ -127,11 +150,6 @@ export default function ProductsPage() {
               produk
             </p>
           </div>
-          <p className="text-sm text-gray-500">
-            Total:{" "}
-            <span className="font-medium text-gray-800">{products.length}</span>{" "}
-            produk
-          </p>
 
           <div className="flex gap-2">
             <button

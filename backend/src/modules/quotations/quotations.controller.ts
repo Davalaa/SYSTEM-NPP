@@ -11,6 +11,7 @@ import type { Response } from 'express';
 import { PdfService } from '../pdf/pdf.service';
 import { buildQuotationPdf } from '../pdf/templates/quotation-template';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
+import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 class SubmitQuotationApprovalDto {
   @ApiProperty({
@@ -25,6 +26,7 @@ class SubmitQuotationApprovalDto {
 @ApiTags('Quotations')
 @ApiBearerAuth()
 @Controller('quotations')
+@RequireModule('quotations')
 export class QuotationsController {
   constructor(
     private readonly quotationsService: QuotationsService,

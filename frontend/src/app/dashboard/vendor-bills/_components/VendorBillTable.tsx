@@ -92,8 +92,7 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
                 </td>
                 <td className="px-4 py-3 font-medium text-gray-900">{bill.vendor.name}</td>
                 <td className="px-4 py-3 text-xs text-gray-500">
-                  {bill.purchaseOrder?.purchaseOrderNo ??
-                    (bill.purchaseRequest ? `PR ${bill.purchaseRequest.requestNo}` : 'Faktur langsung')}
+                  {bill.purchaseOrder?.purchaseOrderNo ?? 'Faktur langsung'}
                 </td>
                 <td className="px-4 py-3 text-sm">
                   {bill.dueDate ? (

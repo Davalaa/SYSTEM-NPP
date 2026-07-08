@@ -3,7 +3,6 @@ import {
   InvoiceStatus,
   PaymentMethod,
   PurchaseOrderStatus,
-  PurchaseRequestStatus,
   QuotationStatus,
   SalesOrderStatus,
   StockMovementType,
@@ -22,7 +21,6 @@ export class DashboardService {
       totalVendors,
       totalQuotations,
       totalSalesOrders,
-      totalPurchaseRequests,
       totalPurchaseOrders,
       totalInvoices,
       totalPayments,
@@ -47,7 +45,6 @@ export class DashboardService {
       this.prisma.vendor.count(),
       this.prisma.quotation.count(),
       this.prisma.salesOrder.count(),
-      this.prisma.purchaseRequest.count(),
       this.prisma.purchaseOrder.count(),
       this.prisma.invoice.count(),
       this.prisma.payment.count(),
@@ -185,7 +182,6 @@ export class DashboardService {
             confirmedSalesAggregate._sum.grandTotal ?? 0,
         },
         purchasing: {
-          totalPurchaseRequests,
           totalPurchaseOrders,
           totalReceivedPurchaseValue:
             receivedPurchaseAggregate._sum.grandTotal ?? 0,
@@ -444,7 +440,6 @@ export class DashboardService {
         },
         include: {
           customer: true,
-          sales: true,
           items: {
             include: {
               product: true,
@@ -498,8 +493,6 @@ export class DashboardService {
           quotationNo: quotation.quotationNo,
           customerId: quotation.customerId,
           customerName: quotation.customer.name,
-          salesId: quotation.salesId,
-          salesName: quotation.sales?.name ?? null,
           status: quotation.status,
           quotationDate: quotation.quotationDate,
           validUntil: quotation.validUntil,
@@ -528,60 +521,14 @@ export class DashboardService {
 
   async getPurchasingSummary() {
     const [
-      totalPurchaseRequests,
-      purchaseRequestDraft,
-      purchaseRequestWaitingApproval,
-      purchaseRequestApproved,
-      purchaseRequestRejected,
-      purchaseRequestConverted,
-      purchaseRequestCancelled,
       totalPurchaseOrders,
       purchaseOrderDraft,
       purchaseOrderOrdered,
       purchaseOrderReceived,
       purchaseOrderCancelled,
       receivedPurchaseAggregate,
-      latestPurchaseRequests,
       latestPurchaseOrders,
     ] = await Promise.all([
-      this.prisma.purchaseRequest.count(),
-
-      this.prisma.purchaseRequest.count({
-        where: {
-          status: PurchaseRequestStatus.DRAFT,
-        },
-      }),
-
-      this.prisma.purchaseRequest.count({
-        where: {
-          status: PurchaseRequestStatus.WAITING_APPROVAL,
-        },
-      }),
-
-      this.prisma.purchaseRequest.count({
-        where: {
-          status: PurchaseRequestStatus.APPROVED,
-        },
-      }),
-
-      this.prisma.purchaseRequest.count({
-        where: {
-          status: PurchaseRequestStatus.REJECTED,
-        },
-      }),
-
-      this.prisma.purchaseRequest.count({
-        where: {
-          status: PurchaseRequestStatus.CONVERTED,
-        },
-      }),
-
-      this.prisma.purchaseRequest.count({
-        where: {
-          status: PurchaseRequestStatus.CANCELLED,
-        },
-      }),
-
       this.prisma.purchaseOrder.count(),
 
       this.prisma.purchaseOrder.count({
@@ -617,21 +564,6 @@ export class DashboardService {
         },
       }),
 
-      this.prisma.purchaseRequest.findMany({
-        take: 5,
-        orderBy: {
-          createdAt: 'desc',
-        },
-        include: {
-          requestedBy: true,
-          items: {
-            include: {
-              product: true,
-            },
-          },
-        },
-      }),
-
       this.prisma.purchaseOrder.findMany({
         take: 5,
         orderBy: {
@@ -640,7 +572,6 @@ export class DashboardService {
         include: {
           vendor: true,
           buyer: true,
-          purchaseRequest: true,
           items: {
             include: {
               product: true,
@@ -654,18 +585,9 @@ export class DashboardService {
       message: 'Purchasing summary berhasil diambil',
       data: {
         overview: {
-          totalPurchaseRequests,
           totalPurchaseOrders,
           totalReceivedPurchaseValue:
             receivedPurchaseAggregate._sum.grandTotal ?? 0,
-        },
-        purchaseRequestStatus: {
-          draft: purchaseRequestDraft,
-          waitingApproval: purchaseRequestWaitingApproval,
-          approved: purchaseRequestApproved,
-          rejected: purchaseRequestRejected,
-          converted: purchaseRequestConverted,
-          cancelled: purchaseRequestCancelled,
         },
         purchaseOrderStatus: {
           draft: purchaseOrderDraft,
@@ -673,23 +595,9 @@ export class DashboardService {
           received: purchaseOrderReceived,
           cancelled: purchaseOrderCancelled,
         },
-        latestPurchaseRequests: latestPurchaseRequests.map(
-          (purchaseRequest) => ({
-            id: purchaseRequest.id,
-            requestNo: purchaseRequest.requestNo,
-            requestedById: purchaseRequest.requestedById,
-            requestedByName: purchaseRequest.requestedBy?.name ?? null,
-            status: purchaseRequest.status,
-            requestDate: purchaseRequest.requestDate,
-            totalItems: purchaseRequest.items.length,
-            createdAt: purchaseRequest.createdAt,
-          }),
-        ),
         latestPurchaseOrders: latestPurchaseOrders.map((purchaseOrder) => ({
           id: purchaseOrder.id,
           purchaseOrderNo: purchaseOrder.purchaseOrderNo,
-          purchaseRequestId: purchaseOrder.purchaseRequestId,
-          requestNo: purchaseOrder.purchaseRequest?.requestNo ?? null,
           vendorId: purchaseOrder.vendorId,
           vendorName: purchaseOrder.vendor.name,
           buyerId: purchaseOrder.buyerId,

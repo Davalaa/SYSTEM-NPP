@@ -63,11 +63,28 @@ export class CreateQuotationDto {
   customerId: string;
 
   @ApiPropertyOptional({
-    example: 'user-uuid-here',
+    example: 'Bapak/Ibu Pimpinan PT Mandala Medika Sakti.',
+    description: 'Salutation "Kepada Yth" di surat. Default dari nama customer kalau kosong.',
   })
   @IsOptional()
   @IsString()
-  salesId?: string;
+  recipientName?: string;
+
+  @ApiPropertyOptional({
+    example: 'Penawaran Harga Obat-Obatan',
+    description: 'Perihal surat penawaran harga',
+  })
+  @IsOptional()
+  @IsString()
+  subject?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-06-25',
+    description: 'Tanggal surat penawaran (default hari ini)',
+  })
+  @IsOptional()
+  @IsDateString()
+  quotationDate?: string;
 
   @ApiPropertyOptional({
     example: '2026-07-01',

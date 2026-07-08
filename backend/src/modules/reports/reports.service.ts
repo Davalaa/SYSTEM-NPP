@@ -477,4 +477,308 @@ export class ReportsService {
       range: { from: range.from ?? null, to: range.to ?? null },
     };
   }
+
+  // ─── Laporan Laba Rugi & Margin ─────────────────────────────────────
+
+  async getProfitLoss(range: DateRange) {
+    const invoiceDateFilter =
+      range.from || range.to
+        ? {
+            invoiceDate: {
+              ...(range.from ? { gte: range.from } : {}),
+              ...(range.to ? { lte: range.to } : {}),
+            },
+          }
+        : {};
+
+    const invoices = await this.prisma.invoice.findMany({
+      where: { ...invoiceDateFilter, status: { not: 'CANCELLED' } },
+      select: { grandTotal: true, cogsAmount: true, shippingCost: true },
+    });
+
+    const revenue = invoices.reduce((s, i) => s + Number(i.grandTotal), 0);
+    const cogs = invoices.reduce((s, i) => s + Number(i.cogsAmount), 0);
+    const grossProfit = revenue - cogs;
+
+    const payrollDateFilter =
+      range.from || range.to
+        ? {
+            payDate: {
+              ...(range.from ? { gte: range.from } : {}),
+              ...(range.to ? { lte: range.to } : {}),
+            },
+            status: 'PAID' as const,
+          }
+        : { status: 'PAID' as const };
+
+    const expenseDateFilter =
+      range.from || range.to
+        ? {
+            date: {
+              ...(range.from ? { gte: range.from } : {}),
+              ...(range.to ? { lte: range.to } : {}),
+            },
+          }
+        : {};
+
+    const [payrolls, manualExpenses] = await Promise.all([
+      this.prisma.payroll.findMany({
+        where: payrollDateFilter,
+        select: { amount: true },
+      }),
+      this.prisma.manualExpense.findMany({
+        where: expenseDateFilter,
+        select: { amount: true, category: true },
+      }),
+    ]);
+
+    const payrollTotal = payrolls.reduce((s, p) => s + Number(p.amount), 0);
+    const expenseByCategory: Record<string, number> = {};
+    for (const e of manualExpenses) {
+      expenseByCategory[e.category] =
+        (expenseByCategory[e.category] ?? 0) + Number(e.amount);
+    }
+    const manualExpenseTotal = Object.values(expenseByCategory).reduce(
+      (s, v) => s + v,
+      0,
+    );
+
+    const operatingExpenses = payrollTotal + manualExpenseTotal;
+    const netProfit = grossProfit - operatingExpenses;
+    const marginPercent = revenue > 0 ? (grossProfit / revenue) * 100 : 0;
+    const netMarginPercent = revenue > 0 ? (netProfit / revenue) * 100 : 0;
+
+    return {
+      range: { from: range.from ?? null, to: range.to ?? null },
+      revenue,
+      cogs,
+      grossProfit,
+      marginPercent,
+      operatingExpenses: {
+        payroll: payrollTotal,
+        manualExpenseByCategory: expenseByCategory,
+        total: operatingExpenses,
+      },
+      netProfit,
+      netMarginPercent,
+      totalInvoices: invoices.length,
+    };
+  }
+
+  // ─── Laporan Neraca (Sederhana) ──────────────────────────────────────
+
+  // Aset = Kas/Bank + Piutang + Persediaan. Liabilitas = Hutang Usaha.
+  // Ekuitas = plug (Aset - Liabilitas), tidak ada modal awal terpisah
+  // karena sistem ini tidak melacak saldo awal akun secara formal.
+  async getBalanceSheet(asOfDate: Date = new Date()) {
+    const [
+      paymentsIn,
+      vendorPaymentsOut,
+      payrollsOut,
+      manualExpensesOut,
+      unpaidInvoices,
+      unpaidVendorBills,
+      stockBatches,
+    ] = await Promise.all([
+      this.prisma.payment.aggregate({
+        where: { paymentDate: { lte: asOfDate } },
+        _sum: { amount: true },
+      }),
+      this.prisma.vendorPayment.aggregate({
+        where: { paymentDate: { lte: asOfDate } },
+        _sum: { amount: true },
+      }),
+      this.prisma.payroll.aggregate({
+        where: { status: 'PAID', payDate: { lte: asOfDate } },
+        _sum: { amount: true },
+      }),
+      this.prisma.manualExpense.aggregate({
+        where: { date: { lte: asOfDate } },
+        _sum: { amount: true },
+      }),
+      this.prisma.invoice.findMany({
+        where: {
+          status: { in: ['UNPAID', 'PARTIAL'] },
+          invoiceDate: { lte: asOfDate },
+        },
+        include: { payments: { where: { paymentDate: { lte: asOfDate } } } },
+      }),
+      this.prisma.vendorBill.findMany({
+        where: {
+          status: { in: ['UNPAID', 'PARTIAL'] },
+          billDate: { lte: asOfDate },
+        },
+        include: {
+          vendorPayments: { where: { paymentDate: { lte: asOfDate } } },
+        },
+      }),
+      this.prisma.stockBatch.findMany({
+        where: { quantity: { gt: 0 } },
+        select: { quantity: true, price: true },
+      }),
+    ]);
+
+    const cash =
+      Number(paymentsIn._sum.amount ?? 0) -
+      Number(vendorPaymentsOut._sum.amount ?? 0) -
+      Number(payrollsOut._sum.amount ?? 0) -
+      Number(manualExpensesOut._sum.amount ?? 0);
+
+    const accountsReceivable = unpaidInvoices.reduce((sum, inv) => {
+      const paid = inv.payments.reduce((s, p) => s + Number(p.amount), 0);
+      return sum + Math.max(0, Number(inv.grandTotal) - paid);
+    }, 0);
+
+    const inventoryValue = stockBatches.reduce(
+      (sum, b) => sum + b.quantity * Number(b.price),
+      0,
+    );
+
+    const accountsPayable = unpaidVendorBills.reduce((sum, bill) => {
+      const paid = bill.vendorPayments.reduce(
+        (s, p) => s + Number(p.amount),
+        0,
+      );
+      return sum + Math.max(0, Number(bill.grandTotal) - paid);
+    }, 0);
+
+    const totalAssets = cash + accountsReceivable + inventoryValue;
+    const totalLiabilities = accountsPayable;
+    const equity = totalAssets - totalLiabilities;
+
+    return {
+      asOfDate,
+      assets: {
+        cash,
+        accountsReceivable,
+        inventoryValue,
+        total: totalAssets,
+      },
+      liabilities: {
+        accountsPayable,
+        total: totalLiabilities,
+      },
+      equity: {
+        retainedEarnings: equity,
+        total: equity,
+      },
+      totalLiabilitiesAndEquity: totalLiabilities + equity,
+    };
+  }
+
+  // ─── Tracking Barang ────────────────────────────────────────────────
+
+  // Riwayat lengkap pergerakan satu produk (opsional per batch): barang
+  // masuk dari faktur vendor & barang keluar dari invoice, urut tanggal.
+  async getStockTraceability(productId: string, batchNumber?: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, code: true, name: true, unit: true },
+    });
+
+    if (!product) {
+      return { product: null, movements: [] };
+    }
+
+    const movements = await this.prisma.stockMovement.findMany({
+      where: {
+        productId,
+        ...(batchNumber ? { batchNumber } : {}),
+      },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        warehouse: { select: { id: true, name: true } },
+        createdBy: { select: { id: true, name: true } },
+      },
+    });
+
+    return {
+      product,
+      movements: movements.map((m) => ({
+        id: m.id,
+        type: m.type,
+        quantity: m.quantity,
+        unit: m.unit,
+        batchNumber: m.batchNumber,
+        expiryDate: m.expiryDate,
+        warehouseName: m.warehouse.name,
+        referenceNo: m.referenceNo,
+        note: m.note,
+        createdByName: m.createdBy?.name ?? null,
+        createdAt: m.createdAt,
+      })),
+    };
+  }
+
+  // Aktivitas penjualan per produk sejak tanggal tertentu: kapan terakhir
+  // terjual & berapa qty, supaya kelihatan produk yang belum/lama tidak laku.
+  async getProductSalesActivity(fromDate?: Date) {
+    const [products, invoiceItems] = await Promise.all([
+      this.prisma.product.findMany({
+        include: { category: { select: { id: true, name: true } } },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.invoiceItem.findMany({
+        where: { invoice: { status: { not: 'CANCELLED' } } },
+        select: {
+          productId: true,
+          quantity: true,
+          invoice: { select: { invoiceDate: true } },
+        },
+      }),
+    ]);
+
+    const statsByProduct: Record<
+      string,
+      { lastSaleDate: Date; totalQtyAllTime: number; totalQtySinceFrom: number }
+    > = {};
+
+    for (const item of invoiceItems) {
+      const date = item.invoice.invoiceDate;
+      const stat = statsByProduct[item.productId] ?? {
+        lastSaleDate: date,
+        totalQtyAllTime: 0,
+        totalQtySinceFrom: 0,
+      };
+      if (date > stat.lastSaleDate) stat.lastSaleDate = date;
+      stat.totalQtyAllTime += item.quantity;
+      if (fromDate && date >= fromDate) {
+        stat.totalQtySinceFrom += item.quantity;
+      }
+      statsByProduct[item.productId] = stat;
+    }
+
+    const rows = products.map((p) => {
+      const stat = statsByProduct[p.id];
+      const soldSinceFrom = fromDate
+        ? !!stat && stat.totalQtySinceFrom > 0
+        : !!stat;
+
+      return {
+        productId: p.id,
+        code: p.code,
+        name: p.name,
+        category: p.category?.name ?? null,
+        lastSaleDate: stat?.lastSaleDate ?? null,
+        totalQtyAllTime: stat?.totalQtyAllTime ?? 0,
+        totalQtySinceFrom: fromDate ? (stat?.totalQtySinceFrom ?? 0) : (stat?.totalQtyAllTime ?? 0),
+        soldSinceFrom,
+      };
+    });
+
+    // Belum pernah terjual dulu, lalu yang paling lama tidak terjual.
+    rows.sort((a, b) => {
+      if (!a.lastSaleDate && !b.lastSaleDate) return a.name.localeCompare(b.name);
+      if (!a.lastSaleDate) return -1;
+      if (!b.lastSaleDate) return 1;
+      return a.lastSaleDate.getTime() - b.lastSaleDate.getTime();
+    });
+
+    return {
+      fromDate: fromDate ?? null,
+      totalProducts: rows.length,
+      notSoldSinceCount: rows.filter((r) => !r.soldSinceFrom).length,
+      rows,
+    };
+  }
 }

@@ -31,7 +31,6 @@ export class VendorBillsService {
         warehouse: true,
         createdBy: true,
         vendorPayments: true,
-        purchaseRequest: true,
         items: {
           include: {
             product: true,
@@ -60,7 +59,6 @@ export class VendorBillsService {
         warehouse: true,
         createdBy: true,
         vendorPayments: true,
-        purchaseRequest: true,
         items: {
           include: {
             product: true,
@@ -70,7 +68,6 @@ export class VendorBillsService {
           include: {
             vendor: true,
             buyer: true,
-            purchaseRequest: true,
             items: {
               include: {
                 product: true,
@@ -108,15 +105,6 @@ export class VendorBillsService {
     });
     if (!warehouse) {
       throw new BadRequestException('Gudang tidak ditemukan');
-    }
-
-    if (dto.purchaseRequestId) {
-      const pr = await this.prisma.purchaseRequest.findUnique({
-        where: { id: dto.purchaseRequestId },
-      });
-      if (!pr) {
-        throw new BadRequestException('Purchase request tidak ditemukan');
-      }
     }
 
     const products = await this.prisma.product.findMany({
@@ -190,7 +178,6 @@ export class VendorBillsService {
           vendorInvoiceNo: dto.vendorInvoiceNo,
           vendorId: dto.vendorId,
           warehouseId: dto.warehouseId,
-          purchaseRequestId: dto.purchaseRequestId,
           status: VendorBillStatus.UNPAID,
           billDate: dto.billDate ? new Date(dto.billDate) : new Date(),
           dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
@@ -210,7 +197,6 @@ export class VendorBillsService {
           vendor: true,
           warehouse: true,
           createdBy: true,
-          purchaseRequest: true,
           items: {
             include: {
               product: true,

@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import UserForm from './_components/UserForm';
 import UserTable from './_components/UserTable';
+import OnlineUsersWidget from './_components/OnlineUsersWidget';
+import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { User } from '@/lib/types';
 
@@ -67,6 +69,8 @@ export default function UsersPage() {
       <Header title="Manajemen User" />
 
       <div className="p-6">
+        <OnlineUsersWidget />
+
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm text-gray-500">
             <span className="font-medium text-gray-800">
@@ -80,15 +84,18 @@ export default function UsersPage() {
             total
           </p>
 
-          <button
-            onClick={() => {
-              setEditTarget(null);
-              setShowForm(true);
-            }}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            + Tambah User
-          </button>
+          <div className="flex items-center gap-2">
+            <ExportButtons baseUrl="/users" filename="daftar-user" />
+            <button
+              onClick={() => {
+                setEditTarget(null);
+                setShowForm(true);
+              }}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              + Tambah User
+            </button>
+          </div>
         </div>
 
         {loading ? (

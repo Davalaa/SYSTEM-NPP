@@ -3,6 +3,18 @@ export interface AuthUser {
   name: string;
   email: string;
   role: string;
+  permissions: Record<string, boolean> | null;
+}
+
+// SUPERADMIN selalu bisa akses semua modul. Role lain dicek dari matrix
+// permissions yang tersimpan di localStorage saat login.
+export function canAccessModule(
+  user: AuthUser | null,
+  moduleKey: string,
+): boolean {
+  if (!user) return false;
+  if (user.role === 'SUPERADMIN') return true;
+  return user.permissions?.[moduleKey] === true;
 }
 
 export function getUser(): AuthUser | null {
