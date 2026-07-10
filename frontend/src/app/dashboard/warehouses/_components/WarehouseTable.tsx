@@ -28,7 +28,6 @@ export default function WarehouseTable({ warehouses, onEdit, onDelete }: Props) 
             <th className="px-4 py-3">Kode</th>
             <th className="px-4 py-3">Nama Gudang</th>
             <th className="px-4 py-3">Alamat</th>
-            <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3"></th>
           </tr>
         </thead>
@@ -38,17 +37,6 @@ export default function WarehouseTable({ warehouses, onEdit, onDelete }: Props) 
               <td className="px-4 py-3 font-mono text-xs text-gray-600">{w.code}</td>
               <td className="px-4 py-3 font-medium text-gray-900">{w.name}</td>
               <td className="px-4 py-3 text-gray-500">{w.address ?? '-'}</td>
-              <td className="px-4 py-3">
-                <span
-                  className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                    w.isActive
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-gray-100 text-gray-500'
-                  }`}
-                >
-                  {w.isActive ? 'Aktif' : 'Nonaktif'}
-                </span>
-              </td>
               <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-2">
                   <button

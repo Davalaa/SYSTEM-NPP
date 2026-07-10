@@ -4,13 +4,26 @@ import { JournalRefType } from '@prisma/client';
 import { AccountingService } from './accounting.service';
 import { PdfService } from '../pdf/pdf.service';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
-import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import {
+  buildReportPdf,
+  type ReportColumn,
+} from '../pdf/templates/report-table';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 
 const MONTHS = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
 ];
 
 function formatRupiah(value: number): string {
@@ -65,11 +78,10 @@ export class AccountingController {
   }
 
   private async buildCashflowRows(year: number) {
-    const [monthly, { totalIn, totalOut, currentBalance }] =
-      await Promise.all([
-        this.service.getMonthlyCashflow(year),
-        this.service.getCashflowSummary(),
-      ]);
+    const [monthly, { totalIn, totalOut, currentBalance }] = await Promise.all([
+      this.service.getMonthlyCashflow(year),
+      this.service.getCashflowSummary(),
+    ]);
 
     const rows = monthly.map((m) => ({
       month: MONTHS[m.month - 1],

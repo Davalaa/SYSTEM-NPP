@@ -1,8 +1,9 @@
 import type { TDocumentDefinitions, TableCell } from 'pdfmake/interfaces';
 import {
-  buildCompanyHeader,
+  buildFakturHeader,
   CompanyInfo,
   FALLBACK_COMPANY,
+  PDF_FONT,
 } from './company-header';
 
 interface SuratJalanItem {
@@ -16,7 +17,7 @@ interface SuratJalanItem {
 interface SuratJalanData {
   salesOrderNo: string;
   orderDate: Date;
-  customer: { name: string; address: string | null; phone: string | null };
+  customer: { code: string; name: string; address: string | null; phone: string | null };
   warehouse: { name: string } | null;
   items: SuratJalanItem[];
   note: string | null;
@@ -26,14 +27,6 @@ function formatDate(date: Date | string | null): string {
   if (!date) return '-';
   return new Date(date).toLocaleDateString('id-ID', {
     day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  });
-}
-
-function formatEd(date: Date | string | null | undefined): string {
-  if (!date) return '-';
-  return new Date(date).toLocaleDateString('id-ID', {
     month: '2-digit',
     year: 'numeric',
   });
@@ -45,23 +38,34 @@ export function buildSuratJalanPdf(
 ): TDocumentDefinitions {
   const info = company ?? FALLBACK_COMPANY;
 
+  const rightRows = [
+    { label: 'No. SO', value: so.salesOrderNo },
+    { label: 'Tanggal', value: formatDate(so.orderDate) },
+    { label: 'Pelanggan', value: `${so.customer.code}-${so.customer.name}` },
+    { label: 'Alamat', value: so.customer.address ?? '-' },
+    { label: 'Gudang Asal', value: so.warehouse?.name ?? '-' },
+  ];
+
   const itemRows: TableCell[][] = so.items.map((item, index) => {
     const displayUnit =
       item.unit && item.unit.trim() !== '' ? item.unit : item.product.unit;
-    const edBatch = [
-      item.expiryDate ? `ED: ${formatEd(item.expiryDate)}` : null,
-      item.batchNumber ? `Batch: ${item.batchNumber}` : null,
-    ]
-      .filter(Boolean)
-      .join('\n');
 
     return [
-      { text: String(index + 1), alignment: 'center' },
-      { text: item.product.code, fontSize: 8, alignment: 'center' },
-      { text: item.product.name, fontSize: 9 },
-      { text: String(Number(item.quantity)), alignment: 'center' },
-      { text: displayUnit, alignment: 'center' },
-      { text: edBatch || '-', fontSize: 8, alignment: 'center' },
+      { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell },
+      { text: item.product.code, fontSize: PDF_FONT.tableCell, alignment: 'center' },
+      { text: item.product.name, fontSize: PDF_FONT.tableCell },
+      { text: String(Number(item.quantity)), alignment: 'center', fontSize: PDF_FONT.tableCell },
+      { text: displayUnit, alignment: 'center', fontSize: PDF_FONT.tableCell },
+      {
+        text: item.expiryDate ? formatDate(item.expiryDate) : '-',
+        alignment: 'center',
+        fontSize: PDF_FONT.tableCell,
+      },
+      {
+        text: item.batchNumber || '-',
+        alignment: 'center',
+        fontSize: PDF_FONT.tableCell,
+      },
     ];
   });
 
@@ -70,61 +74,22 @@ export function buildSuratJalanPdf(
     pageMargins: [40, 40, 40, 40],
 
     content: [
-      ...buildCompanyHeader(info, 'SURAT JALAN', so.salesOrderNo),
+      ...buildFakturHeader(info, 'SURAT JALAN', rightRows),
 
       {
-        columns: [
-          {
-            width: '50%',
-            stack: [
-              { text: 'Kepada:', style: 'label', margin: [0, 12, 0, 4] },
-              { text: so.customer.name, style: 'value', bold: true },
-              { text: so.customer.address ?? '-', style: 'value' },
-              { text: so.customer.phone ?? '-', style: 'value' },
-            ],
-          },
-          {
-            width: '50%',
-            stack: [
-              {
-                columns: [
-                  { text: 'Tanggal', style: 'label', width: 110 },
-                  { text: formatDate(so.orderDate), style: 'value' },
-                ],
-                margin: [0, 12, 0, 2],
-              },
-              {
-                columns: [
-                  { text: 'No. Sales Order', style: 'label', width: 110 },
-                  { text: so.salesOrderNo, style: 'value' },
-                ],
-                margin: [0, 0, 0, 2],
-              },
-              {
-                columns: [
-                  { text: 'Gudang Asal', style: 'label', width: 110 },
-                  { text: so.warehouse?.name ?? '-', style: 'value' },
-                ],
-                margin: [0, 0, 0, 2],
-              },
-            ],
-          },
-        ],
-      },
-
-      {
-        margin: [0, 16, 0, 0],
+        margin: [0, 12, 0, 0],
         table: {
           headerRows: 1,
-          widths: [18, 55, '*', 45, 55, 90],
+          widths: [16, 55, '*', 35, 40, 55, 65],
           body: [
             [
               { text: 'No', style: 'tableHeader', alignment: 'center' },
-              { text: 'Kd Item', style: 'tableHeader', alignment: 'center' },
+              { text: 'Kode Item', style: 'tableHeader', alignment: 'center' },
               { text: 'Nama Item', style: 'tableHeader' },
-              { text: 'Jumlah', style: 'tableHeader', alignment: 'center' },
+              { text: 'Jml', style: 'tableHeader', alignment: 'center' },
               { text: 'Satuan', style: 'tableHeader', alignment: 'center' },
-              { text: 'ED & Batch', style: 'tableHeader', alignment: 'center' },
+              { text: 'ED', style: 'tableHeader', alignment: 'center' },
+              { text: 'Batch', style: 'tableHeader', alignment: 'center' },
             ],
             ...itemRows,
           ],
@@ -146,27 +111,28 @@ export function buildSuratJalanPdf(
             {
               margin: [0, 14, 0, 0] as [number, number, number, number],
               text: [{ text: 'Catatan: ', bold: true }, so.note],
-              fontSize: 9,
+              fontSize: PDF_FONT.note,
             },
           ]
         : []),
 
       {
-        margin: [0, 40, 0, 0],
+        margin: [0, 30, 0, 0],
         columns: [
           {
             width: '*',
             stack: [
-              { text: 'Pengirim,', alignment: 'center', fontSize: 10 },
+              { text: 'Pengirim,', alignment: 'center', fontSize: PDF_FONT.signature },
+              { text: '\n\n\n\n\n\n', fontSize: PDF_FONT.signature },
               {
-                text: '\n\n\n(________________________)',
-                alignment: 'center',
-                fontSize: 10,
+                text: '(________________________)',
+                alignment: 'center' as const,
+                fontSize: PDF_FONT.signature,
               },
               {
                 text: info.companyName,
                 alignment: 'center',
-                fontSize: 7,
+                fontSize: PDF_FONT.caption,
                 color: '#9ca3af',
                 margin: [0, 2, 0, 0],
               },
@@ -176,16 +142,16 @@ export function buildSuratJalanPdf(
           {
             width: '*',
             stack: [
-              { text: 'Penerima,', alignment: 'center', fontSize: 10 },
+              { text: 'Penerima,', alignment: 'center', fontSize: PDF_FONT.signature },
               {
-                text: '\n\n\n(________________________)',
+                text: '\n\n\n\n\n\n(________________________)',
                 alignment: 'center',
-                fontSize: 10,
+                fontSize: PDF_FONT.signature,
               },
               {
                 text: 'Nama jelas, tanggal & stempel',
                 alignment: 'center',
-                fontSize: 7,
+                fontSize: PDF_FONT.caption,
                 color: '#9ca3af',
                 margin: [0, 2, 0, 0],
               },
@@ -196,14 +162,8 @@ export function buildSuratJalanPdf(
     ],
 
     styles: {
-      companyName: { fontSize: 13, bold: true, color: '#111827' },
-      companyInfo: { fontSize: 8, color: '#6b7280' },
-      docTitle: { fontSize: 20, bold: true, color: '#111827' },
-      docNumber: { fontSize: 10, color: '#6b7280', margin: [0, 4, 0, 0] },
-      label: { fontSize: 9, color: '#6b7280' },
-      value: { fontSize: 10, color: '#111827' },
       tableHeader: {
-        fontSize: 8,
+        fontSize: PDF_FONT.tableHeader,
         bold: true,
         color: '#ffffff',
         margin: [0, 5, 0, 5],
@@ -212,6 +172,7 @@ export function buildSuratJalanPdf(
 
     defaultStyle: {
       font: 'Helvetica',
+      fontSize: PDF_FONT.body,
     },
   };
 }

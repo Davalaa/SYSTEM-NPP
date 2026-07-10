@@ -2,7 +2,6 @@ import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { PurchaseOrdersService } from './purchase-orders.service';
-import { ReceivePurchaseOrderDto } from './dto/receive-purchase-order.dto';
 import type { AuthUser } from '../auth/decorators/current-user.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Res } from '@nestjs/common';
@@ -11,7 +10,10 @@ import { PdfService } from '../pdf/pdf.service';
 import { buildPurchaseOrderPdf } from '../pdf/templates/po-template';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
-import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import {
+  buildReportPdf,
+  type ReportColumn,
+} from '../pdf/templates/report-table';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 
 function formatRupiah(value: number): string {
@@ -114,13 +116,9 @@ export class PurchaseOrdersController {
     return this.purchaseOrdersService.markAsOrdered(id);
   }
 
-  @Post(':id/receive')
-  receive(
-    @Param('id') id: string,
-    @Body() dto: ReceivePurchaseOrderDto,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.purchaseOrdersService.receive(id, dto, user.id);
+  @Get(':id/receiving-progress')
+  getReceivingProgress(@Param('id') id: string) {
+    return this.purchaseOrdersService.getReceivingProgress(id);
   }
 
   @Post(':id/cancel')

@@ -29,7 +29,9 @@ import { VendorPricelistsModule } from './modules/vendor-pricelists/vendor-price
 import { AccountingModule } from './modules/accounting/accounting.module';
 import { PayrollModule } from './modules/payroll/payroll.module';
 import { ManualExpensesModule } from './modules/manual-expenses/manual-expenses.module';
+import { ManualIncomeModule } from './modules/manual-income/manual-income.module';
 import { CompanySettingsModule } from './modules/company-settings/company-settings.module';
+import { OotOrdersModule } from './modules/oot-orders/oot-orders.module';
 
 @Module({
   imports: [
@@ -66,7 +68,9 @@ import { CompanySettingsModule } from './modules/company-settings/company-settin
     AccountingModule,
     PayrollModule,
     ManualExpensesModule,
+    ManualIncomeModule,
     CompanySettingsModule,
+    OotOrdersModule,
   ],
   controllers: [],
   providers: [

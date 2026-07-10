@@ -3,11 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PurchaseOrderStatus, StockMovementType } from '@prisma/client';
+import { PurchaseOrderStatus, VendorBillStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveBaseQuantity } from '../inventory/unit-conversion.helper';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
-import { ReceivePurchaseOrderDto } from './dto/receive-purchase-order.dto';
 
 @Injectable()
 export class PurchaseOrdersService {
@@ -173,17 +172,19 @@ export class PurchaseOrdersService {
     });
   }
 
-  async receive(
-    id: string,
-    dto: ReceivePurchaseOrderDto,
-    receivedById: string,
-  ) {
+  /**
+   * Progress penerimaan per item PO: dipesan vs sudah ditagih (via Vendor
+   * Bill non-cancelled) vs sisa. Dipakai tombol Monitor & modal Buat Vendor
+   * Bill (untuk tahu sisa qty yang masih boleh ditagih per baris).
+   */
+  async getReceivingProgress(id: string) {
     const purchaseOrder = await this.prisma.purchaseOrder.findUnique({
-      where: {
-        id,
-      },
+      where: { id },
       include: {
-        items: true,
+        items: { include: { product: true } },
+        vendorBills: {
+          orderBy: { createdAt: 'desc' },
+        },
       },
     });
 
@@ -191,96 +192,62 @@ export class PurchaseOrdersService {
       throw new NotFoundException('Purchase order tidak ditemukan');
     }
 
-    if (purchaseOrder.status !== PurchaseOrderStatus.ORDERED) {
-      throw new BadRequestException(
-        'Hanya purchase order dengan status ORDERED yang bisa diterima',
-      );
-    }
-
-    if (!purchaseOrder.items || purchaseOrder.items.length === 0) {
-      throw new BadRequestException('Purchase order tidak memiliki item');
-    }
-
-    const warehouse = await this.prisma.warehouse.findUnique({
+    const billItems = await this.prisma.vendorBillItem.findMany({
       where: {
-        id: dto.warehouseId,
+        purchaseOrderItemId: { in: purchaseOrder.items.map((i) => i.id) },
+        vendorBill: { status: { not: VendorBillStatus.CANCELLED } },
       },
     });
 
-    if (!warehouse) {
-      throw new NotFoundException('Warehouse tidak ditemukan');
+    const receivedByItemId = new Map<string, number>();
+    for (const bi of billItems) {
+      if (!bi.purchaseOrderItemId) continue;
+      receivedByItemId.set(
+        bi.purchaseOrderItemId,
+        (receivedByItemId.get(bi.purchaseOrderItemId) ?? 0) +
+          (bi.baseQuantity || bi.quantity),
+      );
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      for (const item of purchaseOrder.items) {
-        const quantity = item.baseQuantity || item.quantity;
-
-        await tx.stockBalance.upsert({
-          where: {
-            productId_warehouseId: {
-              productId: item.productId,
-              warehouseId: dto.warehouseId,
-            },
-          },
-          update: {
-            quantity: {
-              increment: quantity,
-            },
-          },
-          create: {
-            productId: item.productId,
-            warehouseId: dto.warehouseId,
-            quantity,
-          },
-        });
-
-        await tx.stockMovement.create({
-          data: {
-            productId: item.productId,
-            warehouseId: dto.warehouseId,
-            type: StockMovementType.IN,
-            quantity,
-            referenceNo: purchaseOrder.purchaseOrderNo,
-            createdById: receivedById,
-            note:
-              dto.note ??
-              `Barang masuk dari purchase order ${purchaseOrder.purchaseOrderNo}`,
-          },
-        });
-      }
-
-      const updatedPurchaseOrder = await tx.purchaseOrder.update({
-        where: {
-          id,
-        },
-        data: {
-          status: PurchaseOrderStatus.RECEIVED,
-        },
-        include: {
-          vendor: true,
-          buyer: true,
-          items: {
-            include: {
-              product: true,
-            },
-          },
-        },
-      });
-
+    const items = purchaseOrder.items.map((item) => {
+      const orderedQty = item.baseQuantity || item.quantity;
+      const receivedQty = receivedByItemId.get(item.id) ?? 0;
       return {
-        message:
-          'Purchase order berhasil diterima dan stok berhasil ditambahkan',
-        purchaseOrder: updatedPurchaseOrder,
+        purchaseOrderItemId: item.id,
+        productId: item.productId,
+        productName: item.product.name,
+        unit: item.unit || item.product.unit,
+        orderedQty,
+        receivedQty,
+        remainingQty: Math.max(0, orderedQty - receivedQty),
       };
     });
+
+    return {
+      purchaseOrderId: purchaseOrder.id,
+      purchaseOrderNo: purchaseOrder.purchaseOrderNo,
+      status: purchaseOrder.status,
+      items,
+      vendorBills: purchaseOrder.vendorBills.map((vb) => ({
+        id: vb.id,
+        vendorBillNo: vb.vendorBillNo,
+        vendorInvoiceNo: vb.vendorInvoiceNo,
+        billDate: vb.billDate,
+        status: vb.status,
+        grandTotal: vb.grandTotal,
+      })),
+    };
   }
 
   async cancel(id: string) {
     const purchaseOrder = await this.findOne(id);
 
-    if (purchaseOrder.status === PurchaseOrderStatus.RECEIVED) {
+    if (
+      purchaseOrder.status === PurchaseOrderStatus.RECEIVED ||
+      purchaseOrder.status === PurchaseOrderStatus.PARTIALLY_RECEIVED
+    ) {
       throw new BadRequestException(
-        'Purchase order yang sudah RECEIVED tidak bisa dibatalkan',
+        'Purchase order yang sudah ada penerimaan barang (RECEIVED/PARTIALLY_RECEIVED) tidak bisa dibatalkan',
       );
     }
 

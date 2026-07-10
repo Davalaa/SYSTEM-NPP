@@ -60,6 +60,10 @@ export class CreateSalesOrderDto {
   quotationId?: string; // referensi SPH (opsional)
 
   @IsOptional()
+  @IsString()
+  warehouseId?: string; // gudang asal stok (opsional saat draft, dipakai untuk pilih batch/ED dari stok riil)
+
+  @IsOptional()
   @IsDateString()
   orderDate?: string;
 

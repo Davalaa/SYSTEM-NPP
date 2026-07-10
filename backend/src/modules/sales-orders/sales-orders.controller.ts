@@ -20,7 +20,10 @@ import { RequireModule } from '../auth/decorators/require-module.decorator';
 import { PdfService } from '../pdf/pdf.service';
 import { buildSuratJalanPdf } from '../pdf/templates/surat-jalan-template';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
-import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import {
+  buildReportPdf,
+  type ReportColumn,
+} from '../pdf/templates/report-table';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 
 function formatRupiah(value: number): string {
@@ -162,7 +165,7 @@ export class SalesOrdersController {
     }
 
     const company = await this.companySettings.get();
-    const docDefinition = buildSuratJalanPdf(so as any, company);
+    const docDefinition = buildSuratJalanPdf(so, company);
     const pdfBuffer = await this.pdfService.generate(docDefinition);
 
     res.set({

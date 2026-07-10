@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
 import SearchableSelect from '@/components/SearchableSelect';
 import ItemLinesEditor, {
@@ -8,8 +8,9 @@ import ItemLinesEditor, {
   lineTax,
   lineTotal,
   type LineItem,
+  type StockBatchOption,
 } from '@/components/ItemLinesEditor';
-import type { Customer, Product, SalesOrder } from '@/lib/types';
+import type { Customer, Product, SalesOrder, Warehouse } from '@/lib/types';
 
 interface Props {
   order?: SalesOrder | null; // isi = edit draft, kosong = buat baru
@@ -31,8 +32,12 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [batchOptions, setBatchOptions] = useState<StockBatchOption[]>([]);
+  const isFirstWarehouseEffect = useRef(true);
 
   const [customerId, setCustomerId] = useState(order?.customerId ?? '');
+  const [warehouseId, setWarehouseId] = useState(order?.warehouseId ?? '');
   const [orderDate, setOrderDate] = useState(
     new Date().toISOString().split('T')[0],
   );
@@ -58,13 +63,39 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([api.get('/customers'), api.get('/products')]).then(
-      ([c, p]) => {
-        setCustomers(c.data);
-        setProducts(p.data);
-      },
-    );
+    Promise.all([
+      api.get('/customers'),
+      api.get('/products'),
+      api.get('/warehouses'),
+    ]).then(([c, p, w]) => {
+      setCustomers(c.data);
+      setProducts(p.data);
+      setWarehouses(w.data);
+    });
   }, []);
+
+  // ED & Batch mengikuti stok riil gudang terpilih (bukan input bebas)
+  useEffect(() => {
+    if (!warehouseId) {
+      setBatchOptions([]);
+      return;
+    }
+    api
+      .get<StockBatchOption[]>('/inventory/stock-batches', {
+        params: { warehouseId },
+      })
+      .then((res) => setBatchOptions(res.data));
+
+    // Ganti gudang setelah load awal -> pilihan batch lama sudah tidak
+    // relevan (beda gudang), reset supaya tidak menyisakan data salah.
+    if (isFirstWarehouseEffect.current) {
+      isFirstWarehouseEffect.current = false;
+      return;
+    }
+    setItems((prev) =>
+      prev.map((it) => ({ ...it, batchNumber: '', expiryDate: '' })),
+    );
+  }, [warehouseId]);
 
   const subtotal = items.reduce((s, it) => s + lineTotal(it), 0);
   const totalTax = items.reduce((s, it) => s + lineTax(it), 0);
@@ -80,6 +111,7 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
 
     const payload = {
       customerId,
+      warehouseId: warehouseId || undefined,
       orderDate: orderDate || undefined,
       note: note || undefined,
       items: validItems.map((it) => ({
@@ -111,7 +143,7 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+      <div className="max-h-[92vh] w-full max-w-7xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
         <h3 className="text-lg font-semibold text-gray-900">
           {isEdit
             ? `Edit Sales Order ${order?.salesOrderNo}`
@@ -129,7 +161,7 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
           </div>
         )}
 
-        <div className="mb-4 grid grid-cols-2 gap-3">
+        <div className="mb-4 grid grid-cols-3 gap-3">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Customer / Rumah Sakit *
@@ -146,10 +178,25 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
+              Gudang Asal Stok
+            </label>
+            <SearchableSelect
+              options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
+              value={warehouseId}
+              onChange={setWarehouseId}
+              placeholder="Pilih gudang (opsional)..."
+            />
+            <p className="mt-1 text-[11px] text-gray-400">
+              Pilih gudang supaya ED &amp; Batch bisa dipilih dari stok riil.
+            </p>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
               Tanggal Order
             </label>
             <input
               type="date"
+              title="Tanggal order"
               value={orderDate}
               onChange={(e) => setOrderDate(e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
@@ -165,6 +212,7 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
           onChange={setItems}
           products={products}
           defaultPriceField="sellingPrice"
+          batchOptions={warehouseId ? batchOptions : undefined}
         />
 
         <div className="mt-4 flex items-start justify-between gap-4">

@@ -8,7 +8,10 @@ import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 import { PdfService } from '../pdf/pdf.service';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
-import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import {
+  buildReportPdf,
+  type ReportColumn,
+} from '../pdf/templates/report-table';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 
 @ApiBearerAuth()
@@ -92,8 +95,8 @@ export class InventoryController {
   }
 
   @Get('stock-batches')
-  getStockBatches() {
-    return this.inventoryService.getStockBatches();
+  getStockBatches(@Query('warehouseId') warehouseId?: string) {
+    return this.inventoryService.getStockBatches(warehouseId);
   }
 
   @Get('expiring-batches')

@@ -166,7 +166,9 @@ export class InvoicesService {
             recipientName: dto.recipientName,
             subject: dto.subject,
             status: InvoiceStatus.UNPAID,
-            invoiceDate: dto.invoiceDate ? new Date(dto.invoiceDate) : undefined,
+            invoiceDate: dto.invoiceDate
+              ? new Date(dto.invoiceDate)
+              : undefined,
             dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
             subtotal: salesOrder.subtotal,
             discount: salesOrder.discount,

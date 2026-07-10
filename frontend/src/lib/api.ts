@@ -33,10 +33,22 @@ api.interceptors.response.use(
 
 export default api;
 
-async function downloadFile(url: string, filename: string, mimeType: string) {
+async function downloadFile(
+  url: string,
+  fallbackFilename: string,
+  mimeType: string,
+) {
   const response = await api.get(url, { responseType: 'blob' });
   const blob = new Blob([response.data], { type: mimeType });
   const downloadUrl = window.URL.createObjectURL(blob);
+
+  // Pakai nama file dari backend (Content-Disposition) kalau ada,
+  // supaya nama file ikut mengikuti isi (mis. filter kategori)
+  const disposition = response.headers['content-disposition'] as
+    | string
+    | undefined;
+  const filename =
+    disposition?.match(/filename="?([^";]+)"?/)?.[1] ?? fallbackFilename;
 
   const link = document.createElement('a');
   link.href = downloadUrl;

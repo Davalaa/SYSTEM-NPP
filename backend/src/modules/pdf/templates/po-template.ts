@@ -1,15 +1,14 @@
-import type {
-  TDocumentDefinitions,
-  TableCell,
-} from 'pdfmake/interfaces';
+import type { TDocumentDefinitions, TableCell } from 'pdfmake/interfaces';
 import {
-  buildCompanyHeader,
+  buildFakturHeader,
   CompanyInfo,
   FALLBACK_COMPANY,
+  PDF_FONT,
 } from './company-header';
 
 interface POItem {
   product: { name: string; code: string; unit: string };
+  unit?: string | null;
   quantity: number;
   price: number;
   discount: number;
@@ -21,8 +20,9 @@ interface PurchaseOrderData {
   createdAt: Date;
   orderDate?: Date;
   status: string;
-  vendor: { name: string; address: string | null; phone: string | null };
+  vendor: { code: string; name: string; address: string | null; phone: string | null };
   buyer: { name: string } | null;
+  createdBy?: { name: string } | null;
   items: POItem[];
   subtotal: number;
   discount: number;
@@ -31,29 +31,37 @@ interface PurchaseOrderData {
   note: string | null;
 }
 
-function formatRupiah(value: number): string {
-  return (
-    'Rp ' +
-    Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })
-  );
-}
-
-function formatDate(date: Date | null | undefined): string {
-  if (!date) return '-';
-
-  return new Date(date).toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
+function formatNum(value: number): string {
+  return Number(value || 0).toLocaleString('id-ID', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   });
 }
 
-const statusLabel: Record<string, { text: string; color: string }> = {
-  DRAFT: { text: 'DRAFT', color: '#6b7280' },
-  ORDERED: { text: 'DIPESAN', color: '#2563eb' },
-  RECEIVED: { text: 'DITERIMA', color: '#16a34a' },
-  CANCELLED: { text: 'DIBATALKAN', color: '#dc2626' },
-};
+function formatDateTime(date: Date | string | null | undefined): string {
+  if (!date) return '-';
+  const d = new Date(date);
+  const datePart = d.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  return `${datePart} ${timePart}`;
+}
+
+function formatDate(date: Date | string | null | undefined): string {
+  if (!date) return '-';
+  return new Date(date).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
 
 export function buildPurchaseOrderPdf(
   po: PurchaseOrderData,
@@ -61,112 +69,73 @@ export function buildPurchaseOrderPdf(
 ): TDocumentDefinitions {
   const info = company ?? FALLBACK_COMPANY;
 
-  const itemRows: TableCell[][] = po.items.map((item, index) => [
-    { text: String(index + 1), alignment: 'center' as const },
-    { text: `${item.product.name}\n${item.product.code}`, fontSize: 9 },
-    {
-      text: `${item.quantity} ${item.product.unit}`,
-      alignment: 'center' as const,
-    },
-    { text: formatRupiah(item.price), alignment: 'right' as const },
-    { text: `${item.discount}%`, alignment: 'center' as const },
-    { text: formatRupiah(item.total), alignment: 'right' as const },
-  ]);
+  const rightRows = [
+    { label: 'No Transaksi', value: po.purchaseOrderNo },
+    { label: 'Tanggal', value: formatDate(po.orderDate ?? po.createdAt) },
+    { label: 'User', value: po.createdBy?.name ?? po.buyer?.name ?? '-' },
+    { label: 'Supplier', value: `${po.vendor.code}-${po.vendor.name}` },
+    { label: 'UP', value: '' },
+    { label: 'Alamat', value: po.vendor.address ?? '-' },
+  ];
 
-  const status = statusLabel[po.status] ?? statusLabel.DRAFT;
+  const itemRows: TableCell[][] = po.items.map((item, index) => {
+    const displayUnit =
+      item.unit && item.unit.trim() !== '' ? item.unit : item.product.unit;
+    return [
+      { text: String(index + 1), alignment: 'center' as const, fontSize: PDF_FONT.tableCell },
+      { text: item.product.code, fontSize: PDF_FONT.tableCell, alignment: 'center' as const },
+      { text: item.product.name, fontSize: PDF_FONT.tableCell },
+      { text: formatNum(item.quantity), alignment: 'center' as const, fontSize: PDF_FONT.tableCell },
+      { text: displayUnit, alignment: 'center' as const, fontSize: PDF_FONT.tableCell },
+      { text: formatNum(item.price), alignment: 'right' as const, fontSize: PDF_FONT.tableCell },
+      { text: formatNum(item.discount), alignment: 'center' as const, fontSize: PDF_FONT.tableCell },
+      { text: formatNum(item.total), alignment: 'right' as const, fontSize: PDF_FONT.tableCell },
+    ];
+  });
+
+  const totalQty = po.items.reduce((sum, item) => sum + Number(item.quantity), 0);
+  const subtotal = Number(po.subtotal);
+  const discountPct = subtotal > 0 ? (Number(po.discount) / subtotal) * 100 : 0;
+  const taxPct = subtotal > 0 ? (Number(po.tax) / subtotal) * 100 : 0;
 
   return {
     pageSize: 'A4',
-    pageMargins: [40, 60, 40, 60],
+    pageMargins: [40, 40, 40, 40],
+    footer: (currentPage: number, pageCount: number) => ({
+      margin: [40, 0, 40, 0],
+      columns: [
+        {
+          text: `${formatDateTime(new Date())}  ${(po.createdBy?.name ?? po.buyer?.name ?? '').toUpperCase()}`,
+          fontSize: PDF_FONT.footerFinePrint,
+          color: '#9ca3af',
+        },
+        {
+          text: `${currentPage} / ${pageCount}`,
+          fontSize: PDF_FONT.footerFinePrint,
+          color: '#9ca3af',
+          alignment: 'right' as const,
+        },
+      ],
+    }),
 
     content: [
-      // Kop surat: logo, alamat, no HP, no izin legal (dari Pengaturan Perusahaan)
-      ...buildCompanyHeader(info, 'PURCHASE ORDER', po.purchaseOrderNo),
+      ...buildFakturHeader(info, 'PESANAN PEMBELIAN (PO)', rightRows),
 
       {
-        columns: [
-          {
-            width: '50%',
-            stack: [
-              { text: 'Kepada Yth:', style: 'label', margin: [0, 15, 0, 4] },
-              { text: po.vendor.name, style: 'value', bold: true },
-              { text: po.vendor.address ?? '-', style: 'value' },
-              { text: po.vendor.phone ?? '-', style: 'value' },
-            ],
-          },
-          {
-            width: '50%',
-            stack: [
-              {
-                columns: [
-                  { text: 'Tanggal', style: 'label', width: 110 },
-                  {
-                    text: formatDate(po.orderDate ?? po.createdAt),
-                    style: 'value',
-                  },
-                ],
-                margin: [0, 15, 0, 2],
-              },
-              {
-                columns: [
-                  { text: 'No. PO', style: 'label', width: 110 },
-                  { text: po.purchaseOrderNo, style: 'value' },
-                ],
-                margin: [0, 0, 0, 2],
-              },
-              {
-                columns: [
-                  { text: 'Dibuat Oleh', style: 'label', width: 110 },
-                  { text: po.buyer?.name ?? '-', style: 'value' },
-                ],
-                margin: [0, 0, 0, 2],
-              },
-              {
-                columns: [
-                  { text: 'Status', style: 'label', width: 110 },
-                  {
-                    text: status.text,
-                    style: 'value',
-                    bold: true,
-                    color: status.color,
-                  },
-                ],
-                margin: [0, 0, 0, 2],
-              },
-            ],
-          },
-        ],
-      },
-
-      {
-        margin: [0, 20, 0, 0],
+        margin: [0, 12, 0, 0],
         table: {
           headerRows: 1,
-          widths: [25, '*', 60, 70, 40, 80],
+          widths: [16, 55, '*', 40, 40, 65, 45, 75],
           body: [
             [
-              { text: 'No', style: 'tableHeader' },
-              { text: 'Produk', style: 'tableHeader' },
-              {
-                text: 'Qty',
-                style: 'tableHeader',
-                alignment: 'center' as const,
-              },
-              {
-                text: 'Harga',
-                style: 'tableHeader',
-                alignment: 'right' as const,
-              },
-              {
-                text: 'Disc',
-                style: 'tableHeader',
-                alignment: 'center' as const,
-              },
-              {
-                text: 'Subtotal',
-                style: 'tableHeader',
-                alignment: 'right' as const,
-              },
+              { text: 'No', style: 'tableHeader', alignment: 'center' },
+              { text: 'Kode Item', style: 'tableHeader', alignment: 'center' },
+              { text: 'Nama Item', style: 'tableHeader' },
+              { text: 'Jml', style: 'tableHeader', alignment: 'center' },
+              { text: 'Satuan', style: 'tableHeader', alignment: 'center' },
+              { text: 'Harga', style: 'tableHeader', alignment: 'right' },
+              { text: 'Pot', style: 'tableHeader', alignment: 'center' },
+              { text: 'Total', style: 'tableHeader', alignment: 'right' },
             ],
             ...itemRows,
           ],
@@ -183,37 +152,58 @@ export function buildPurchaseOrderPdf(
       {
         margin: [0, 10, 0, 0],
         columns: [
-          { width: '*', text: '' },
           {
-            width: 220,
+            width: '*',
+            stack: [
+              {
+                text: [
+                  { text: 'Keterangan : ', bold: true },
+                  { text: po.note ?? '-' },
+                ],
+                fontSize: PDF_FONT.note,
+              },
+            ],
+          },
+          {
+            width: 250,
             table: {
-              widths: ['*', 100],
+              widths: ['*', 90],
               body: [
                 [
-                  { text: 'Subtotal' },
+                  { text: 'Jml Item', style: 'summaryLabel' },
+                  { text: formatNum(totalQty), style: 'summaryValue', alignment: 'right' },
+                ],
+                [
+                  { text: 'Sub Total', style: 'summaryLabel' },
+                  { text: formatNum(subtotal), style: 'summaryValue', alignment: 'right' },
+                ],
+                [
+                  { text: 'Kirim Tgl', style: 'summaryLabel' },
                   {
-                    text: formatRupiah(po.subtotal),
-                    alignment: 'right' as const,
+                    text: formatDate(po.orderDate ?? po.createdAt),
+                    style: 'summaryValue',
+                    alignment: 'right',
                   },
                 ],
                 [
-                  { text: 'Diskon' },
+                  { text: `Potongan (${discountPct.toFixed(2)}%)`, style: 'summaryLabel' },
+                  { text: formatNum(Number(po.discount)), style: 'summaryValue', alignment: 'right' },
+                ],
+                [
+                  { text: `Pajak (${taxPct.toFixed(2)}%)`, style: 'summaryLabel' },
+                  { text: formatNum(Number(po.tax)), style: 'summaryValue', alignment: 'right' },
+                ],
+                [
+                  { text: 'TOTAL AKHIR', style: 'summaryLabelBold' },
                   {
-                    text: '- ' + formatRupiah(po.discount),
-                    alignment: 'right' as const,
+                    text: formatNum(Number(po.grandTotal)),
+                    style: 'summaryValueBold',
+                    alignment: 'right',
                   },
                 ],
                 [
-                  { text: 'PPN' },
-                  { text: formatRupiah(po.tax), alignment: 'right' as const },
-                ],
-                [
-                  { text: 'TOTAL', bold: true },
-                  {
-                    text: formatRupiah(po.grandTotal),
-                    alignment: 'right' as const,
-                    bold: true,
-                  },
+                  { text: 'DP', style: 'summaryLabel' },
+                  { text: formatNum(0), style: 'summaryValue', alignment: 'right' },
                 ],
               ],
             },
@@ -222,37 +212,89 @@ export function buildPurchaseOrderPdf(
         ],
       },
 
-      ...(po.note
-        ? [
-            {
-              margin: [0, 20, 0, 0] as [number, number, number, number],
-              text: [{ text: 'Catatan: ', bold: true }, po.note],
-              fontSize: 9,
-            },
-          ]
-        : []),
-
       {
-        margin: [0, 40, 0, 0],
-        text: 'Mohon konfirmasi penerimaan pesanan ini.',
-        fontSize: 8,
-        color: '#9ca3af',
-        alignment: 'center' as const,
+        margin: [0, 30, 0, 0],
+        columns: [
+          {
+            width: '*',
+            stack: [
+              { text: 'Hormat Kami,', alignment: 'center', fontSize: PDF_FONT.signature },
+              { text: '\n\n\n\n\n\n', fontSize: PDF_FONT.signature },
+              ...(info.signatoryName
+                ? [
+                    {
+                      text: info.signatoryName,
+                      alignment: 'center' as const,
+                      fontSize: PDF_FONT.signature,
+                      bold: true,
+                      decoration: 'underline' as const,
+                    },
+                    ...(info.signatoryTitle
+                      ? [
+                          {
+                            text: info.signatoryTitle,
+                            alignment: 'center' as const,
+                            fontSize: PDF_FONT.caption,
+                            margin: [0, 3, 0, 0] as [number, number, number, number],
+                          },
+                        ]
+                      : []),
+                  ]
+                : [
+                    {
+                      text: '(________________________)',
+                      alignment: 'center' as const,
+                      fontSize: PDF_FONT.signature,
+                    },
+                  ]),
+            ],
+          },
+          { width: '30%', text: '' },
+          {
+            width: '*',
+            stack: [
+              { text: 'Penerima,', alignment: 'center', fontSize: PDF_FONT.signature },
+              {
+                text: '\n\n\n\n\n\n(________________________)',
+                alignment: 'center',
+                fontSize: PDF_FONT.signature,
+              },
+            ],
+          },
+        ],
       },
     ],
 
     styles: {
-      companyName: { fontSize: 14, bold: true },
-      companyInfo: { fontSize: 9 },
-      docTitle: { fontSize: 20, bold: true },
-      docNumber: { fontSize: 10 },
-      label: { fontSize: 9, color: '#6b7280' },
-      value: { fontSize: 10, color: '#111827' },
-      tableHeader: { fontSize: 9, bold: true, color: '#ffffff' },
+      tableHeader: {
+        fontSize: PDF_FONT.tableHeader,
+        bold: true,
+        color: '#ffffff',
+        margin: [0, 5, 0, 5],
+      },
+      summaryLabel: {
+        fontSize: PDF_FONT.summaryLabel,
+        color: '#6b7280',
+      },
+      summaryValue: {
+        fontSize: PDF_FONT.summaryValue,
+        color: '#111827',
+      },
+      summaryLabelBold: {
+        fontSize: PDF_FONT.summaryTotal,
+        bold: true,
+        color: '#111827',
+      },
+      summaryValueBold: {
+        fontSize: PDF_FONT.summaryTotal,
+        bold: true,
+        color: '#111827',
+      },
     },
 
     defaultStyle: {
       font: 'Helvetica',
+      fontSize: PDF_FONT.body,
     },
   };
 }

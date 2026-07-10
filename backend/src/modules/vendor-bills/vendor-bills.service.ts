@@ -6,7 +6,7 @@ import {
 import { PurchaseOrderStatus, VendorBillStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
-import { stockIn } from '../inventory/stock.helper';
+import { stockIn, stockOut } from '../inventory/stock.helper';
 import {
   getConversionFactor,
   resolveBaseQuantity,
@@ -235,28 +235,29 @@ export class VendorBillsService {
     );
 
     return {
-      message:
-        'Faktur vendor berhasil dicatat dan stok barang masuk ke gudang',
+      message: 'Faktur vendor berhasil dicatat dan stok barang masuk ke gudang',
       vendorBill,
     };
   }
 
+  /**
+   * Input faktur vendor untuk PO tertentu — sekaligus penerimaan barang.
+   * Satu PO boleh punya banyak Vendor Bill (satu per kedatangan/faktur),
+   * karena vendor bisa mengirim bertahap. Stok masuk per baris di sini,
+   * dengan ED & batch wajib diisi (dokumen penerimaan resmi). Status PO
+   * dihitung ulang jadi RECEIVED (semua item sudah tertagih penuh) atau
+   * PARTIALLY_RECEIVED (masih ada sisa).
+   */
   async createFromPurchaseOrder(
     purchaseOrderId: string,
     dto: CreateVendorBillFromPurchaseOrderDto,
     createdById: string,
   ) {
     const purchaseOrder = await this.prisma.purchaseOrder.findUnique({
-      where: {
-        id: purchaseOrderId,
-      },
+      where: { id: purchaseOrderId },
       include: {
         vendor: true,
-        items: {
-          include: {
-            product: true,
-          },
-        },
+        items: { include: { product: true } },
       },
     });
 
@@ -264,85 +265,193 @@ export class VendorBillsService {
       throw new NotFoundException('Purchase order tidak ditemukan');
     }
 
-    if (purchaseOrder.status !== PurchaseOrderStatus.RECEIVED) {
+    if (
+      purchaseOrder.status !== PurchaseOrderStatus.ORDERED &&
+      purchaseOrder.status !== PurchaseOrderStatus.PARTIALLY_RECEIVED
+    ) {
       throw new BadRequestException(
-        'Vendor bill hanya bisa dibuat dari purchase order yang sudah RECEIVED',
+        'Vendor bill hanya bisa dibuat dari purchase order berstatus ORDERED atau PARTIALLY_RECEIVED',
       );
     }
 
-    if (!purchaseOrder.items || purchaseOrder.items.length === 0) {
-      throw new BadRequestException('Purchase order tidak memiliki item');
+    const warehouse = await this.prisma.warehouse.findUnique({
+      where: { id: dto.warehouseId },
+    });
+    if (!warehouse) {
+      throw new BadRequestException('Gudang tidak ditemukan');
     }
 
-    const existingVendorBill = await this.prisma.vendorBill.findFirst({
+    const poItemMap = new Map(purchaseOrder.items.map((i) => [i.id, i]));
+    for (const item of dto.items) {
+      if (!poItemMap.has(item.purchaseOrderItemId)) {
+        throw new BadRequestException(
+          `Item purchase order tidak ditemukan: ${item.purchaseOrderItemId}`,
+        );
+      }
+    }
+
+    // Sudah ditagih sebelumnya per baris PO (dari bill non-cancelled)
+    const previousBillItems = await this.prisma.vendorBillItem.findMany({
       where: {
-        purchaseOrderId,
+        purchaseOrderItemId: {
+          in: purchaseOrder.items.map((i) => i.id),
+        },
+        vendorBill: { status: { not: VendorBillStatus.CANCELLED } },
       },
     });
-
-    if (existingVendorBill) {
-      throw new BadRequestException(
-        'Purchase order ini sudah pernah dibuatkan vendor bill',
+    const alreadyBilled = new Map<string, number>();
+    for (const bi of previousBillItems) {
+      if (!bi.purchaseOrderItemId) continue;
+      alreadyBilled.set(
+        bi.purchaseOrderItemId,
+        (alreadyBilled.get(bi.purchaseOrderItemId) ?? 0) +
+          (bi.baseQuantity || bi.quantity),
       );
     }
+
+    const calculatedItems = await Promise.all(
+      dto.items.map(async (item) => {
+        const poItem = poItemMap.get(item.purchaseOrderItemId)!;
+        const product = poItem.product;
+        const unit = item.unit || poItem.unit || product.unit;
+        const discountPct = item.discount ?? 0;
+        const lineTotal = item.quantity * item.price * (1 - discountPct / 100);
+        const taxRate = item.taxRate ?? 0;
+        const taxAmount = lineTotal * (taxRate / 100);
+        const factor = await getConversionFactor(
+          this.prisma,
+          poItem.productId,
+          unit,
+          product.name,
+        );
+        const baseQuantity = await resolveBaseQuantity(
+          this.prisma,
+          poItem.productId,
+          unit,
+          item.quantity,
+          product.name,
+        );
+
+        const alreadyQty = alreadyBilled.get(item.purchaseOrderItemId) ?? 0;
+        const remaining = (poItem.baseQuantity || poItem.quantity) - alreadyQty;
+        if (baseQuantity > remaining) {
+          throw new BadRequestException(
+            `Qty untuk ${product.name} melebihi sisa yang belum ditagih. Sisa: ${remaining}, diminta: ${baseQuantity}`,
+          );
+        }
+
+        return {
+          purchaseOrderItemId: item.purchaseOrderItemId,
+          productId: poItem.productId,
+          unit,
+          quantity: item.quantity,
+          baseQuantity,
+          basePrice: item.price / factor,
+          baseUnit: product.unit,
+          price: item.price,
+          discount: discountPct,
+          taxRate,
+          taxAmount,
+          expiryDate: new Date(item.expiryDate),
+          batchNumber: item.batchNumber.trim(),
+          total: lineTotal,
+        };
+      }),
+    );
+
+    const subtotal = calculatedItems.reduce((sum, i) => sum + i.total, 0);
+    const totalItemTax = calculatedItems.reduce(
+      (sum, i) => sum + i.taxAmount,
+      0,
+    );
+    const grandTotal = subtotal + totalItemTax;
 
     const vendorBillNo = `VB-${Date.now()}`;
 
-    const vendorBill = await this.prisma.vendorBill.create({
-      data: {
-        vendorBillNo,
-        purchaseOrderId,
-        vendorId: purchaseOrder.vendorId,
-        status: VendorBillStatus.UNPAID,
-        dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
-        subtotal: purchaseOrder.subtotal,
-        discount: purchaseOrder.discount,
-        tax: purchaseOrder.tax,
-        grandTotal: purchaseOrder.grandTotal,
-        note: dto.note,
-        createdById,
-        // Salin item PO agar bentuk faktur seragam dengan input langsung.
-        // Stok TIDAK masuk lagi di sini (sudah masuk saat PO di-receive).
-        items: {
-          create: purchaseOrder.items.map((item) => ({
-            productId: item.productId,
-            unit: item.unit || item.product.unit,
-            quantity: item.quantity,
-            baseQuantity: item.baseQuantity || item.quantity,
-            price: item.price,
-            discount: item.discount,
-            total: item.total,
-          })),
-        },
-      },
-      include: {
-        vendor: true,
-        createdBy: true,
-        items: {
-          include: {
-            product: true,
+    const vendorBill = await this.prisma.$transaction(async (tx) => {
+      const bill = await tx.vendorBill.create({
+        data: {
+          vendorBillNo,
+          purchaseOrderId,
+          vendorInvoiceNo: dto.vendorInvoiceNo,
+          vendorId: purchaseOrder.vendorId,
+          warehouseId: dto.warehouseId,
+          status: VendorBillStatus.UNPAID,
+          billDate: dto.billDate ? new Date(dto.billDate) : new Date(),
+          dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+          subtotal,
+          discount: 0,
+          tax: totalItemTax,
+          grandTotal,
+          note: dto.note,
+          createdById,
+          items: {
+            create: calculatedItems.map(
+              ({ basePrice, baseUnit, ...item }) => item,
+            ),
           },
         },
-        purchaseOrder: {
-          include: {
-            items: {
-              include: {
-                product: true,
-              },
-            },
-          },
+        include: {
+          vendor: true,
+          warehouse: true,
+          createdBy: true,
+          items: { include: { product: true } },
+          purchaseOrder: { include: { items: { include: { product: true } } } },
         },
-      },
+      });
+
+      // Stok masuk per item faktur (dengan ED & batch)
+      for (const item of calculatedItems) {
+        const poItem = poItemMap.get(item.purchaseOrderItemId)!;
+        await stockIn(tx, {
+          productId: item.productId,
+          warehouseId: dto.warehouseId,
+          quantity: item.baseQuantity,
+          batchNumber: item.batchNumber,
+          expiryDate: item.expiryDate,
+          unit: item.baseUnit,
+          price: item.basePrice,
+          referenceNo: bill.vendorBillNo,
+          note: `Penerimaan barang dari faktur vendor ${
+            dto.vendorInvoiceNo || bill.vendorBillNo
+          } (PO ${purchaseOrder.purchaseOrderNo}) - ${poItem.product.name}`,
+          createdById,
+        });
+      }
+
+      // Hitung ulang status PO: semua item full -> RECEIVED, masih ada sisa -> PARTIALLY_RECEIVED
+      let allFull = true;
+      for (const poItem of purchaseOrder.items) {
+        const previously = alreadyBilled.get(poItem.id) ?? 0;
+        const thisBill = calculatedItems
+          .filter((i) => i.purchaseOrderItemId === poItem.id)
+          .reduce((s, i) => s + i.baseQuantity, 0);
+        const totalReceived = previously + thisBill;
+        if (totalReceived < (poItem.baseQuantity || poItem.quantity)) {
+          allFull = false;
+        }
+      }
+      await tx.purchaseOrder.update({
+        where: { id: purchaseOrderId },
+        data: {
+          status: allFull
+            ? PurchaseOrderStatus.RECEIVED
+            : PurchaseOrderStatus.PARTIALLY_RECEIVED,
+        },
+      });
+
+      return bill;
     });
 
     // Auto journal: Persediaan (D) vs Hutang Usaha (K)
     await this.accounting.journalVendorBillCreated(
       vendorBill.id,
       Number(vendorBill.grandTotal),
+      createdById,
     );
 
     return {
-      message: 'Vendor bill berhasil dibuat dari purchase order',
+      message: 'Faktur vendor berhasil dicatat dan stok barang masuk ke gudang',
       vendorBill,
     };
   }
@@ -401,30 +510,97 @@ export class VendorBillsService {
       throw new BadRequestException('Vendor bill sudah berstatus CANCELLED');
     }
 
-    const updatedVendorBill = await this.prisma.vendorBill.update({
-      where: {
-        id,
-      },
-      data: {
-        status: VendorBillStatus.CANCELLED,
-      },
-      include: {
-        vendor: true,
-        createdBy: true,
-        purchaseOrder: {
-          include: {
-            items: {
-              include: {
-                product: true,
+    const updatedVendorBill = await this.prisma.$transaction(async (tx) => {
+      // Kembalikan stok yang masuk saat bill ini dibuat
+      if (vendorBill.warehouseId) {
+        for (const item of vendorBill.items) {
+          await stockOut(tx, {
+            productId: item.productId,
+            warehouseId: vendorBill.warehouseId,
+            quantity: item.baseQuantity || item.quantity,
+            batchNumber: item.batchNumber,
+            referenceNo: vendorBill.vendorBillNo,
+            note: `Pengembalian stok karena vendor bill ${vendorBill.vendorBillNo} dibatalkan`,
+            productName: item.product?.name,
+          });
+        }
+      }
+
+      const updated = await tx.vendorBill.update({
+        where: {
+          id,
+        },
+        data: {
+          status: VendorBillStatus.CANCELLED,
+        },
+        include: {
+          vendor: true,
+          createdBy: true,
+          purchaseOrder: {
+            include: {
+              items: {
+                include: {
+                  product: true,
+                },
               },
             },
           },
         },
-      },
+      });
+
+      // Hitung ulang status PO kalau bill ini terkait PO
+      if (vendorBill.purchaseOrderId) {
+        const po = await tx.purchaseOrder.findUnique({
+          where: { id: vendorBill.purchaseOrderId },
+          include: { items: true },
+        });
+
+        if (po) {
+          const remainingBillItems = await tx.vendorBillItem.findMany({
+            where: {
+              purchaseOrderItemId: { in: po.items.map((i) => i.id) },
+              vendorBill: { status: { not: VendorBillStatus.CANCELLED } },
+            },
+          });
+          const receivedByItemId = new Map<string, number>();
+          for (const bi of remainingBillItems) {
+            if (!bi.purchaseOrderItemId) continue;
+            receivedByItemId.set(
+              bi.purchaseOrderItemId,
+              (receivedByItemId.get(bi.purchaseOrderItemId) ?? 0) +
+                (bi.baseQuantity || bi.quantity),
+            );
+          }
+
+          let anyReceived = false;
+          let allFull = true;
+          for (const poItem of po.items) {
+            const received = receivedByItemId.get(poItem.id) ?? 0;
+            if (received > 0) anyReceived = true;
+            if (received < (poItem.baseQuantity || poItem.quantity)) {
+              allFull = false;
+            }
+          }
+
+          const newStatus = allFull
+            ? PurchaseOrderStatus.RECEIVED
+            : anyReceived
+              ? PurchaseOrderStatus.PARTIALLY_RECEIVED
+              : PurchaseOrderStatus.ORDERED;
+
+          await tx.purchaseOrder.update({
+            where: { id: po.id },
+            data: { status: newStatus },
+          });
+        }
+      }
+
+      return updated;
     });
 
     return {
-      message: 'Vendor bill berhasil dibatalkan',
+      message:
+        'Vendor bill berhasil dibatalkan dan stok dikembalikan ke gudang',
       vendorBill: updatedVendorBill,
     };
   }

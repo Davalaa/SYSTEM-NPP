@@ -8,6 +8,7 @@ export const ACC = {
   HUTANG_GAJI: '2-2000',
   MODAL: '3-1000',
   PENDAPATAN_PENJUALAN: '4-1000',
+  PENDAPATAN_LAINNYA: '4-2000',
   HPP: '5-1000',
   BEBAN_GAJI: '5-2000',
   BEBAN_MARKETING: '5-3000',
@@ -69,6 +70,12 @@ export const DEFAULT_COA = [
     name: 'Pendapatan Penjualan',
     type: 'REVENUE',
     description: 'Pendapatan dari penjualan produk',
+  },
+  {
+    code: '4-2000',
+    name: 'Pendapatan Lain-lain',
+    type: 'REVENUE',
+    description: 'Pemasukan di luar penjualan (refund, bunga bank, PPN, dll)',
   },
   // BEBAN
   {

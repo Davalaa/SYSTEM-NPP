@@ -7,9 +7,9 @@ import { useState } from "react";
 interface Props {
   orders: PurchaseOrder[];
   onMarkOrdered: (po: PurchaseOrder) => void;
-  onReceive: (po: PurchaseOrder) => void;
   onCancel: (po: PurchaseOrder) => void;
   onCreateVendorBill: (po: PurchaseOrder) => void;
+  onMonitor: (po: PurchaseOrder) => void;
 }
 
 const statusConfig: Record<POStatus, { label: string; className: string }> = {
@@ -20,6 +20,10 @@ const statusConfig: Record<POStatus, { label: string; className: string }> = {
   ORDERED: {
     label: "Dipesan",
     className: "bg-blue-100 text-blue-700",
+  },
+  PARTIALLY_RECEIVED: {
+    label: "Diterima Sebagian",
+    className: "bg-yellow-100 text-yellow-700",
   },
   RECEIVED: {
     label: "Diterima",
@@ -42,9 +46,9 @@ function formatRupiah(value: number) {
 export default function POTable({
   orders,
   onMarkOrdered,
-  onReceive,
   onCancel,
   onCreateVendorBill,
+  onMonitor,
 }: Props) {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -148,36 +152,33 @@ export default function POTable({
                     )}
 
                     {po.status === "ORDERED" && (
-                      <>
-                        <button
-                          onClick={() => onReceive(po)}
-                          className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
-                        >
-                          Terima Barang
-                        </button>
-
-                        <button
-                          onClick={() => onCancel(po)}
-                          className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-                        >
-                          Batalkan
-                        </button>
-                      </>
+                      <button
+                        onClick={() => onCancel(po)}
+                        className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                      >
+                        Batalkan
+                      </button>
                     )}
 
-                    {po.status === "RECEIVED" && (
-                      po.vendorBills && po.vendorBills.length > 0 ? (
-                        <span className="inline-flex rounded bg-purple-50 px-2 py-1 text-xs font-medium text-purple-700">
-                          ✓ Tagihan Dibuat
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => onCreateVendorBill(po)}
-                          className="rounded px-2 py-1 text-xs font-medium text-purple-600 hover:bg-purple-50"
-                        >
-                          Buat Vendor Bill
-                        </button>
-                      )
+                    {(po.status === "ORDERED" ||
+                      po.status === "PARTIALLY_RECEIVED") && (
+                      <button
+                        onClick={() => onCreateVendorBill(po)}
+                        className="rounded px-2 py-1 text-xs font-medium text-purple-600 hover:bg-purple-50"
+                      >
+                        Buat Vendor Bill
+                      </button>
+                    )}
+
+                    {(po.status === "ORDERED" ||
+                      po.status === "PARTIALLY_RECEIVED" ||
+                      po.status === "RECEIVED") && (
+                      <button
+                        onClick={() => onMonitor(po)}
+                        className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100"
+                      >
+                        🔍 Monitor
+                      </button>
                     )}
                   </div>
                 </td>

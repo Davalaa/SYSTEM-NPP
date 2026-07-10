@@ -90,7 +90,9 @@ export class QuotationsService {
         customerId: dto.customerId,
         recipientName: dto.recipientName,
         subject: dto.subject,
-        quotationDate: dto.quotationDate ? new Date(dto.quotationDate) : undefined,
+        quotationDate: dto.quotationDate
+          ? new Date(dto.quotationDate)
+          : undefined,
         validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
         discount: dto.discount || 0,
         tax: dto.tax || 0,
@@ -213,7 +215,9 @@ export class QuotationsService {
             customerId: dto.customerId,
             recipientName: dto.recipientName,
             subject: dto.subject,
-            quotationDate: dto.quotationDate ? new Date(dto.quotationDate) : undefined,
+            quotationDate: dto.quotationDate
+              ? new Date(dto.quotationDate)
+              : undefined,
             validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
             discount: dto.discount || 0,
             tax: dto.tax || 0,
@@ -253,7 +257,9 @@ export class QuotationsService {
         customerId: dto.customerId,
         recipientName: dto.recipientName,
         subject: dto.subject,
-        quotationDate: dto.quotationDate ? new Date(dto.quotationDate) : undefined,
+        quotationDate: dto.quotationDate
+          ? new Date(dto.quotationDate)
+          : undefined,
         validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
         discount: dto.discount,
         tax: dto.tax,

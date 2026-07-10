@@ -22,6 +22,8 @@ export default function SettingsPage() {
     email: '',
     npwp: '',
     licenseNumbers: '',
+    idak: '',
+    cdob: '',
     bankName: '',
     bankAccountName: '',
     bankAccountNo: '',
@@ -42,6 +44,8 @@ export default function SettingsPage() {
           email: res.data.email ?? '',
           npwp: res.data.npwp ?? '',
           licenseNumbers: res.data.licenseNumbers ?? '',
+          idak: res.data.idak ?? '',
+          cdob: res.data.cdob ?? '',
           bankName: res.data.bankName ?? '',
           bankAccountName: res.data.bankAccountName ?? '',
           bankAccountNo: res.data.bankAccountNo ?? '',
@@ -199,6 +203,33 @@ export default function SettingsPage() {
                   placeholder={'NIB: 1234567890123\nSIPA: ...\nIzin PBF: ...'}
                   className={`${inputCls} resize-none font-mono`}
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    IDAK
+                  </label>
+                  <input
+                    type="text"
+                    value={form.idak}
+                    onChange={(e) => set('idak', e.target.value)}
+                    placeholder="02200004700980007"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    CDOB
+                  </label>
+                  <input
+                    type="text"
+                    value={form.cdob}
+                    onChange={(e) => set('cdob', e.target.value)}
+                    placeholder="022000047009800080005"
+                    className={inputCls}
+                  />
+                </div>
               </div>
 
               <div className="border-t border-gray-100 pt-4">

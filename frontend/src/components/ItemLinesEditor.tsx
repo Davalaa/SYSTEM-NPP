@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import SearchableSelect from '@/components/SearchableSelect';
 import type { Product } from '@/lib/types';
-import { convertQuantity, getUnitOptions } from '@/lib/unitConversion';
+import { convertPrice, convertQuantity, getUnitOptions } from '@/lib/unitConversion';
 
 // Baris item seragam untuk faktur vendor, sales order, dan invoice:
 // KD ITEM, NAMA ITEM, JUMLAH, SATUAN, HARGA, ED & BATCH, PPN per item.
@@ -42,19 +43,43 @@ export function lineTax(item: LineItem): number {
 const fmt = (n: number) =>
   n.toLocaleString('id-ID', { maximumFractionDigits: 0 });
 
+// Batch riil yang tersedia di gudang terpilih, dipakai untuk mode picker.
+export interface StockBatchOption {
+  productId: string;
+  batchNumber: string;
+  expiryDate: string | null;
+  jumlah: number; // sisa qty
+}
+
 interface Props {
   items: LineItem[];
   onChange: (items: LineItem[]) => void;
   products: Product[];
   defaultPriceField?: 'sellingPrice' | 'purchasePrice';
+  // Kalau diisi: ED & Batch jadi dropdown pilih dari stok riil (bukan input
+  // bebas). undefined = perilaku lama (input bebas), dipakai vendor bill.
+  batchOptions?: StockBatchOption[];
+  // PO tidak punya PPN/ED/Batch per baris (bukan dokumen penerimaan) —
+  // sembunyikan kolomnya di form itu. Default true untuk SO/Vendor Bill.
+  showTax?: boolean;
+  showBatch?: boolean;
 }
+
+const MANUAL_BATCH = '__MANUAL__';
 
 export default function ItemLinesEditor({
   items,
   onChange,
   products,
   defaultPriceField = 'sellingPrice',
+  batchOptions,
+  showTax = true,
+  showBatch = true,
 }: Props) {
+  // Baris yang dipindah ke mode input manual (lewat opsi "Input manual"
+  // di dropdown batch), dilacak per-index selama produk/gudang belum ganti.
+  const [manualRows, setManualRows] = useState<Set<number>>(new Set());
+
   const productOptions = products.map((p) => ({
     value: p.id,
     label: `${p.code} — ${p.name}`,
@@ -94,7 +119,20 @@ export default function ItemLinesEditor({
       return;
     }
 
-    setItem(index, { unit: newUnit, quantity: String(converted) });
+    // Harga per unit ikut menyesuaikan juga (kebalikan dari qty), supaya
+    // subtotal tidak berubah drastis cuma karena ganti satuan.
+    const convertedPrice = convertPrice(
+      options,
+      Number(item.price) || 0,
+      item.unit,
+      newUnit,
+    );
+
+    setItem(index, {
+      unit: newUnit,
+      quantity: String(converted),
+      ...(convertedPrice !== null ? { price: String(convertedPrice) } : {}),
+    });
   };
 
   const inputCls =
@@ -111,9 +149,13 @@ export default function ItemLinesEditor({
             <th className="px-2 py-2 w-24">Satuan</th>
             <th className="px-2 py-2 w-32">Harga</th>
             <th className="px-2 py-2 w-20">Disc %</th>
-            <th className="px-2 py-2 w-20">PPN %</th>
-            <th className="px-2 py-2 w-36">ED</th>
-            <th className="px-2 py-2 w-32">Batch</th>
+            {showTax && <th className="px-2 py-2 w-20">PPN %</th>}
+            {showBatch && (
+              <>
+                <th className="px-2 py-2 w-36">ED</th>
+                <th className="px-2 py-2 w-32">Batch</th>
+              </>
+            )}
             <th className="px-2 py-2 w-28 text-right">Subtotal</th>
             <th className="px-2 py-2 w-10"></th>
           </tr>
@@ -133,6 +175,7 @@ export default function ItemLinesEditor({
               <td className="px-2 py-2">
                 <input
                   type="number"
+                  title="Jumlah"
                   min={1}
                   value={item.quantity}
                   onChange={(e) => setItem(index, { quantity: e.target.value })}
@@ -160,6 +203,7 @@ export default function ItemLinesEditor({
               <td className="px-2 py-2">
                 <input
                   type="number"
+                  title="Harga"
                   min={0}
                   value={item.price}
                   onChange={(e) => setItem(index, { price: e.target.value })}
@@ -169,6 +213,7 @@ export default function ItemLinesEditor({
               <td className="px-2 py-2">
                 <input
                   type="number"
+                  title="Diskon persen"
                   min={0}
                   max={100}
                   value={item.discount}
@@ -176,40 +221,144 @@ export default function ItemLinesEditor({
                   className={inputCls}
                 />
               </td>
-              <td className="px-2 py-2">
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={item.taxRate}
-                  onChange={(e) => setItem(index, { taxRate: e.target.value })}
-                  className={inputCls}
-                />
-              </td>
-              <td className="px-2 py-2">
-                <input
-                  type="date"
-                  value={item.expiryDate}
-                  onChange={(e) =>
-                    setItem(index, { expiryDate: e.target.value })
-                  }
-                  className={inputCls}
-                />
-              </td>
-              <td className="px-2 py-2">
-                <input
-                  type="text"
-                  value={item.batchNumber}
-                  onChange={(e) =>
-                    setItem(index, { batchNumber: e.target.value })
-                  }
-                  placeholder="No batch"
-                  className={inputCls}
-                />
-              </td>
+              {showTax && (
+                <td className="px-2 py-2">
+                  <input
+                    type="number"
+                    title="PPN persen"
+                    min={0}
+                    max={100}
+                    value={item.taxRate}
+                    onChange={(e) => setItem(index, { taxRate: e.target.value })}
+                    className={inputCls}
+                  />
+                </td>
+              )}
+              {showBatch && (batchOptions && !manualRows.has(index) ? (
+                <>
+                  <td className="px-2 py-2 text-gray-600">
+                    {item.expiryDate
+                      ? new Date(item.expiryDate).toLocaleDateString('id-ID')
+                      : '-'}
+                  </td>
+                  <td className="px-2 py-2">
+                    {(() => {
+                      const options = batchOptions.filter(
+                        (b) => b.productId === item.productId,
+                      );
+                      return (
+                        <select
+                          title="Pilih batch"
+                          value={item.batchNumber}
+                          disabled={!item.productId}
+                          onChange={(e) => {
+                            if (e.target.value === MANUAL_BATCH) {
+                              setManualRows((prev) => new Set(prev).add(index));
+                              setItem(index, { batchNumber: '', expiryDate: '' });
+                              return;
+                            }
+                            const picked = options.find(
+                              (b) => b.batchNumber === e.target.value,
+                            );
+                            setItem(index, {
+                              batchNumber: picked?.batchNumber ?? '',
+                              expiryDate: picked?.expiryDate
+                                ? picked.expiryDate.split('T')[0]
+                                : '',
+                            });
+                          }}
+                          className={inputCls}
+                        >
+                          <option value="">
+                            {!item.productId
+                              ? '-- pilih produk dulu --'
+                              : options.length === 0
+                                ? 'Tidak ada stok tersedia'
+                                : '-- tanpa batch --'}
+                          </option>
+                          {options.map((b) => (
+                            <option key={b.batchNumber} value={b.batchNumber}>
+                              {b.batchNumber} — sisa {b.jumlah}
+                              {b.expiryDate
+                                ? ` — ED ${new Date(b.expiryDate).toLocaleDateString('id-ID')}`
+                                : ' — tanpa ED'}
+                            </option>
+                          ))}
+                          <option value={MANUAL_BATCH}>✏️ Input manual...</option>
+                        </select>
+                      );
+                    })()}
+                  </td>
+                </>
+              ) : batchOptions && manualRows.has(index) ? (
+                <>
+                  <td className="px-2 py-2">
+                    <input
+                      type="date"
+                      title="Tanggal kadaluarsa"
+                      value={item.expiryDate}
+                      onChange={(e) =>
+                        setItem(index, { expiryDate: e.target.value })
+                      }
+                      className={inputCls}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <input
+                      type="text"
+                      title="No batch"
+                      value={item.batchNumber}
+                      onChange={(e) =>
+                        setItem(index, { batchNumber: e.target.value })
+                      }
+                      placeholder="No batch"
+                      className={inputCls}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setManualRows((prev) => {
+                          const next = new Set(prev);
+                          next.delete(index);
+                          return next;
+                        });
+                        setItem(index, { batchNumber: '', expiryDate: '' });
+                      }}
+                      className="mt-0.5 text-[10px] font-medium text-blue-600 hover:underline"
+                    >
+                      🔽 pilih dari stok
+                    </button>
+                  </td>
+                </>
+              ) : (
+                <>
+                  <td className="px-2 py-2">
+                    <input
+                      type="date"
+                      title="Tanggal kadaluarsa"
+                      value={item.expiryDate}
+                      onChange={(e) =>
+                        setItem(index, { expiryDate: e.target.value })
+                      }
+                      className={inputCls}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <input
+                      type="text"
+                      value={item.batchNumber}
+                      onChange={(e) =>
+                        setItem(index, { batchNumber: e.target.value })
+                      }
+                      placeholder="No batch"
+                      className={inputCls}
+                    />
+                  </td>
+                </>
+              ))}
               <td className="px-2 py-2 text-right text-gray-900">
                 {fmt(lineTotal(item))}
-                {Number(item.taxRate) > 0 && (
+                {showTax && Number(item.taxRate) > 0 && (
                   <div className="text-[10px] text-gray-400">
                     +PPN {fmt(lineTax(item))}
                   </div>

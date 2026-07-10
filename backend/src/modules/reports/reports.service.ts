@@ -453,8 +453,7 @@ export class ReportsService {
       (acc, inv) => ({
         totalItems: acc.totalItems + inv.items.length,
         totalQuantity:
-          acc.totalQuantity +
-          inv.items.reduce((s, it) => s + it.quantity, 0),
+          acc.totalQuantity + inv.items.reduce((s, it) => s + it.quantity, 0),
         subtotal: acc.subtotal + Number(inv.subtotal),
         discount: acc.discount + Number(inv.discount),
         tax: acc.tax + Number(inv.tax),
@@ -521,12 +520,16 @@ export class ReportsService {
           }
         : {};
 
-    const [payrolls, manualExpenses] = await Promise.all([
+    const [payrolls, manualExpenses, manualIncomes] = await Promise.all([
       this.prisma.payroll.findMany({
         where: payrollDateFilter,
         select: { amount: true },
       }),
       this.prisma.manualExpense.findMany({
+        where: expenseDateFilter,
+        select: { amount: true, category: true },
+      }),
+      this.prisma.manualIncome.findMany({
         where: expenseDateFilter,
         select: { amount: true, category: true },
       }),
@@ -543,8 +546,18 @@ export class ReportsService {
       0,
     );
 
+    const incomeByCategory: Record<string, number> = {};
+    for (const i of manualIncomes) {
+      incomeByCategory[i.category] =
+        (incomeByCategory[i.category] ?? 0) + Number(i.amount);
+    }
+    const otherIncomeTotal = Object.values(incomeByCategory).reduce(
+      (s, v) => s + v,
+      0,
+    );
+
     const operatingExpenses = payrollTotal + manualExpenseTotal;
-    const netProfit = grossProfit - operatingExpenses;
+    const netProfit = grossProfit - operatingExpenses + otherIncomeTotal;
     const marginPercent = revenue > 0 ? (grossProfit / revenue) * 100 : 0;
     const netMarginPercent = revenue > 0 ? (netProfit / revenue) * 100 : 0;
 
@@ -558,6 +571,10 @@ export class ReportsService {
         payroll: payrollTotal,
         manualExpenseByCategory: expenseByCategory,
         total: operatingExpenses,
+      },
+      otherIncome: {
+        manualIncomeByCategory: incomeByCategory,
+        total: otherIncomeTotal,
       },
       netProfit,
       netMarginPercent,
@@ -576,6 +593,7 @@ export class ReportsService {
       vendorPaymentsOut,
       payrollsOut,
       manualExpensesOut,
+      manualIncomesIn,
       unpaidInvoices,
       unpaidVendorBills,
       stockBatches,
@@ -593,6 +611,10 @@ export class ReportsService {
         _sum: { amount: true },
       }),
       this.prisma.manualExpense.aggregate({
+        where: { date: { lte: asOfDate } },
+        _sum: { amount: true },
+      }),
+      this.prisma.manualIncome.aggregate({
         where: { date: { lte: asOfDate } },
         _sum: { amount: true },
       }),
@@ -619,7 +641,8 @@ export class ReportsService {
     ]);
 
     const cash =
-      Number(paymentsIn._sum.amount ?? 0) -
+      Number(paymentsIn._sum.amount ?? 0) +
+      Number(manualIncomesIn._sum.amount ?? 0) -
       Number(vendorPaymentsOut._sum.amount ?? 0) -
       Number(payrollsOut._sum.amount ?? 0) -
       Number(manualExpensesOut._sum.amount ?? 0);
@@ -761,14 +784,17 @@ export class ReportsService {
         category: p.category?.name ?? null,
         lastSaleDate: stat?.lastSaleDate ?? null,
         totalQtyAllTime: stat?.totalQtyAllTime ?? 0,
-        totalQtySinceFrom: fromDate ? (stat?.totalQtySinceFrom ?? 0) : (stat?.totalQtyAllTime ?? 0),
+        totalQtySinceFrom: fromDate
+          ? (stat?.totalQtySinceFrom ?? 0)
+          : (stat?.totalQtyAllTime ?? 0),
         soldSinceFrom,
       };
     });
 
     // Belum pernah terjual dulu, lalu yang paling lama tidak terjual.
     rows.sort((a, b) => {
-      if (!a.lastSaleDate && !b.lastSaleDate) return a.name.localeCompare(b.name);
+      if (!a.lastSaleDate && !b.lastSaleDate)
+        return a.name.localeCompare(b.name);
       if (!a.lastSaleDate) return -1;
       if (!b.lastSaleDate) return 1;
       return a.lastSaleDate.getTime() - b.lastSaleDate.getTime();

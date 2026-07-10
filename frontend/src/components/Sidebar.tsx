@@ -32,6 +32,7 @@ const menuItems = [
   {
     group: 'Pembelian',
     items: [
+      { label: 'Surat OOT/Prekursor', href: '/dashboard/oot-orders', icon: '💊', module: 'oot-orders' },
       { label: 'Purchase Order', href: '/dashboard/purchase-orders', icon: '🛒', module: 'purchase-orders' },
       { label: 'Vendor Bills', href: '/dashboard/vendor-bills', icon: '📄', module: 'vendor-bills' },
       { label: 'Vendor Payments', href: '/dashboard/vendor-payments', icon: '💸', module: 'vendor-payments' },
@@ -49,6 +50,7 @@ const menuItems = [
       { label: 'Jurnal Otomatis',  href: '/dashboard/accounting',      icon: '📒', module: 'accounting' },
       { label: 'Payroll / Gaji',   href: '/dashboard/payroll',         icon: '💼', module: 'payroll' },
       { label: 'Pengeluaran',      href: '/dashboard/manual-expenses', icon: '🧾', module: 'manual-expenses' },
+      { label: 'Pemasukan',        href: '/dashboard/manual-income',   icon: '💰', module: 'manual-income' },
     ],
   },
   {

@@ -15,6 +15,10 @@ interface ProfitLossResponse {
     manualExpenseByCategory: Record<string, number>;
     total: number;
   };
+  otherIncome: {
+    manualIncomeByCategory: Record<string, number>;
+    total: number;
+  };
   netProfit: number;
   netMarginPercent: number;
   totalInvoices: number;
@@ -34,6 +38,13 @@ const categoryLabels: Record<string, string> = {
   BIAYA_ADMINISTRASI: 'Biaya Administrasi',
   PPN: 'PPN',
   BIAYA_LAINNYA: 'Biaya Lainnya',
+};
+
+const incomeCategoryLabels: Record<string, string> = {
+  PPN: 'PPN (Refund/Kelebihan Bayar)',
+  BUNGA_BANK: 'Pendapatan Bunga Bank',
+  REFUND_VENDOR: 'Refund dari Vendor',
+  PENDAPATAN_LAINNYA: 'Pendapatan Lainnya',
 };
 
 export default function ProfitLossPage() {
@@ -149,6 +160,12 @@ export default function ProfitLossPage() {
                     <tr key={cat}>
                       <td className="py-2 text-gray-600">Beban {categoryLabels[cat] ?? cat}</td>
                       <td className="py-2 text-right text-red-600">- {formatRupiah(amount)}</td>
+                    </tr>
+                  ))}
+                  {Object.entries(data.otherIncome.manualIncomeByCategory).map(([cat, amount]) => (
+                    <tr key={cat}>
+                      <td className="py-2 text-gray-600">{incomeCategoryLabels[cat] ?? cat}</td>
+                      <td className="py-2 text-right text-green-600">+ {formatRupiah(amount)}</td>
                     </tr>
                   ))}
                   <tr className="border-t-2 border-gray-300">

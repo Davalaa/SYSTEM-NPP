@@ -89,9 +89,7 @@ export class PaymentsService {
       (sum, p) => sum.plus(p.amount),
       new Prisma.Decimal(0),
     );
-    const outstanding = new Prisma.Decimal(invoice.grandTotal).minus(
-      paidSoFar,
-    );
+    const outstanding = new Prisma.Decimal(invoice.grandTotal).minus(paidSoFar);
 
     if (outstanding.lessThanOrEqualTo(0)) {
       throw new BadRequestException('Invoice ini sudah lunas');

@@ -5,10 +5,11 @@ import type {
 } from 'pdfmake/interfaces';
 import {
   buildLetterHeader,
-  buildLetterLogoBlock,
+  buildFakturHeader,
   buildLetterFooterFn,
   CompanyInfo,
   FALLBACK_COMPANY,
+  PDF_FONT,
 } from './company-header';
 
 interface QuotationItem {
@@ -35,6 +36,7 @@ interface QuotationData {
   recipientName?: string | null;
   subject?: string | null;
   customer: {
+    code: string;
     name: string;
     address: string | null;
     phone: string | null;
@@ -66,12 +68,28 @@ function formatDate(date: Date | null | undefined): string {
   });
 }
 
+function formatDateTime(date: Date | string | null | undefined): string {
+  if (!date) return '-';
+  const d = new Date(date);
+  const datePart = d.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  return `${datePart} ${timePart}`;
+}
+
 function labelRow(label: string, value: string, bold = false): Content {
   return {
     columns: [
-      { text: label, width: 85 },
-      { text: ':', width: 10 },
-      { text: value, bold, width: '*' },
+      { text: label, width: 85, fontSize: PDF_FONT.fieldLabel },
+      { text: ':', width: 10, fontSize: PDF_FONT.fieldLabel },
+      { text: value, bold, width: '*', fontSize: PDF_FONT.fieldValue },
     ],
     margin: [0, 1, 0, 1],
   };
@@ -102,7 +120,12 @@ export function buildQuotationPdf(
     { text: 'Kepada Yth,', bold: true, margin: [0, 16, 0, 4] },
     { text: recipient, bold: true },
     ...(quotation.customer.address
-      ? [{ text: quotation.customer.address, margin: [0, 0, 0, 0] as [number, number, number, number] }]
+      ? [
+          {
+            text: quotation.customer.address,
+            margin: [0, 0, 0, 0] as [number, number, number, number],
+          },
+        ]
       : []),
 
     { text: 'Dengan Hormat,', margin: [0, 16, 0, 4] },
@@ -137,9 +160,19 @@ export function buildQuotationPdf(
     { text: info.companyName, bold: true, margin: [0, 0, 0, 40] },
     ...(info.signatoryName
       ? [
-          { text: info.signatoryName, bold: true, decoration: 'underline' as const },
+          {
+            text: info.signatoryName,
+            bold: true,
+            decoration: 'underline' as const,
+          },
           ...(info.signatoryTitle
-            ? [{ text: info.signatoryTitle, bold: true }]
+            ? [
+                {
+                  text: info.signatoryTitle,
+                  bold: true,
+                  margin: [0, 3, 0, 0] as [number, number, number, number],
+                },
+              ]
             : []),
         ]
       : [{ text: '(________________________)' }]),
@@ -153,21 +186,21 @@ export function buildQuotationPdf(
     const taxAmountVal = Number(item.taxAmount ?? 0);
 
     return [
-      { text: String(index + 1), alignment: 'center' },
-      { text: `${item.product.name}\n${item.product.code}`, fontSize: 9 },
-      { text: String(Number(item.quantity)), alignment: 'center' },
-      { text: displayUnit, alignment: 'center' },
-      { text: formatRupiah(Number(item.price)), alignment: 'right' },
-      { text: `${Number(item.discount)}%`, alignment: 'center' },
+      { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell },
+      { text: `${item.product.name}\n${item.product.code}`, fontSize: PDF_FONT.tableCell },
+      { text: String(Number(item.quantity)), alignment: 'center', fontSize: PDF_FONT.tableCell },
+      { text: displayUnit, alignment: 'center', fontSize: PDF_FONT.tableCell },
+      { text: formatRupiah(Number(item.price)), alignment: 'right', fontSize: PDF_FONT.tableCell },
+      { text: `${Number(item.discount)}%`, alignment: 'center', fontSize: PDF_FONT.tableCell },
       {
         text:
           taxRateVal > 0
             ? `${taxRateVal}%\n${formatRupiah(taxAmountVal)}`
             : '-',
         alignment: 'center',
-        fontSize: 8,
+        fontSize: PDF_FONT.tableCell,
       },
-      { text: formatRupiah(Number(item.total)), alignment: 'right' },
+      { text: formatRupiah(Number(item.total)), alignment: 'right', fontSize: PDF_FONT.tableCell },
     ];
   });
 
@@ -178,14 +211,25 @@ export function buildQuotationPdf(
   const afterDiscount = Number(quotation.subtotal) - Number(quotation.discount);
   const globalTaxAmount = afterDiscount * (Number(quotation.tax) / 100);
 
+  const rightRows = [
+    { label: 'No Surat', value: quotation.quotationNo },
+    { label: 'Tanggal', value: formatDateTime(quotation.quotationDate ?? quotation.createdAt) },
+    { label: 'Pelanggan', value: `${quotation.customer.code}-${quotation.customer.name}` },
+    { label: 'Alamat', value: quotation.customer.address ?? '-' },
+    { label: 'Berlaku Hingga', value: formatDate(quotation.validUntil) },
+  ];
+
   const lampiranPage: Content[] = [
-    { stack: buildLetterLogoBlock(info), pageBreak: 'before' as const },
     {
       text: `Lampiran : ${quotation.quotationNo}`,
       bold: true,
-      margin: [0, 10, 0, 10],
+      fontSize: PDF_FONT.summaryTotal,
+      margin: [0, 0, 0, 8],
+      pageBreak: 'before' as const,
     },
+    ...buildFakturHeader(info, 'SURAT PENAWARAN HARGA', rightRows),
     {
+      margin: [0, 12, 0, 0] as [number, number, number, number],
       table: {
         headerRows: 1,
         widths: [18, '*', 28, 38, 60, 28, 50, 65],
@@ -222,27 +266,54 @@ export function buildQuotationPdf(
             body: [
               [
                 { text: 'Subtotal', style: 'summaryLabel' },
-                { text: formatRupiah(quotation.subtotal), style: 'summaryValue', alignment: 'right' },
+                {
+                  text: formatRupiah(quotation.subtotal),
+                  style: 'summaryValue',
+                  alignment: 'right',
+                },
               ],
               [
                 { text: 'Diskon Global', style: 'summaryLabel' },
-                { text: '- ' + formatRupiah(quotation.discount), style: 'summaryValue', alignment: 'right' },
+                {
+                  text: '- ' + formatRupiah(quotation.discount),
+                  style: 'summaryValue',
+                  alignment: 'right',
+                },
               ],
               ...(totalItemTax > 0
-                ? [[
-                    { text: 'PPN Item', style: 'summaryLabel' },
-                    { text: formatRupiah(totalItemTax), style: 'summaryValue', alignment: 'right' as const },
-                  ]]
+                ? [
+                    [
+                      { text: 'PPN Item', style: 'summaryLabel' },
+                      {
+                        text: formatRupiah(totalItemTax),
+                        style: 'summaryValue',
+                        alignment: 'right' as const,
+                      },
+                    ],
+                  ]
                 : []),
               ...(Number(quotation.tax) > 0
-                ? [[
-                    { text: `PPN Global (${quotation.tax}%)`, style: 'summaryLabel' },
-                    { text: formatRupiah(globalTaxAmount), style: 'summaryValue', alignment: 'right' as const },
-                  ]]
+                ? [
+                    [
+                      {
+                        text: `PPN Global (${quotation.tax}%)`,
+                        style: 'summaryLabel',
+                      },
+                      {
+                        text: formatRupiah(globalTaxAmount),
+                        style: 'summaryValue',
+                        alignment: 'right' as const,
+                      },
+                    ],
+                  ]
                 : []),
               [
                 { text: 'TOTAL', style: 'summaryLabelBold' },
-                { text: formatRupiah(quotation.grandTotal), style: 'summaryValueBold', alignment: 'right' },
+                {
+                  text: formatRupiah(quotation.grandTotal),
+                  style: 'summaryValueBold',
+                  alignment: 'right',
+                },
               ],
             ],
           },
@@ -256,7 +327,7 @@ export function buildQuotationPdf(
           {
             margin: [0, 16, 0, 0] as [number, number, number, number],
             text: [{ text: 'Catatan: ', bold: true }, quotation.note],
-            fontSize: 9,
+            fontSize: PDF_FONT.note,
           },
         ]
       : []),
@@ -264,39 +335,39 @@ export function buildQuotationPdf(
 
   return {
     pageSize: 'A4',
-    pageMargins: [50, 40, 50, 60],
+    pageMargins: [40, 40, 40, 50],
     footer: buildLetterFooterFn(info),
 
     content: [...letterPage, ...lampiranPage],
 
     styles: {
       letterCompanyName: {
-        fontSize: 14,
+        fontSize: PDF_FONT.letterCompanyName,
         bold: true,
         color: '#0f766e',
       },
       letterDocTitle: {
-        fontSize: 15,
+        fontSize: PDF_FONT.letterDocTitle,
         bold: true,
         decoration: 'underline',
         color: '#111827',
       },
       plainTableHeader: {
-        fontSize: 8,
+        fontSize: PDF_FONT.tableHeader,
         bold: true,
         color: '#111827',
         fillColor: '#f3f4f6',
         margin: [0, 4, 0, 4],
       },
-      summaryLabel: { fontSize: 9, color: '#6b7280' },
-      summaryValue: { fontSize: 9, color: '#111827' },
-      summaryLabelBold: { fontSize: 11, bold: true, color: '#111827' },
-      summaryValueBold: { fontSize: 11, bold: true, color: '#111827' },
+      summaryLabel: { fontSize: PDF_FONT.summaryLabel, color: '#6b7280' },
+      summaryValue: { fontSize: PDF_FONT.summaryValue, color: '#111827' },
+      summaryLabelBold: { fontSize: PDF_FONT.summaryTotal, bold: true, color: '#111827' },
+      summaryValueBold: { fontSize: PDF_FONT.summaryTotal, bold: true, color: '#111827' },
     },
 
     defaultStyle: {
       font: 'Helvetica',
-      fontSize: 10,
+      fontSize: PDF_FONT.body,
     },
   };
 }

@@ -48,6 +48,7 @@ enum PurchaseOrderStatus {
   DRAFT
   ORDERED
   RECEIVED
+  PARTIALLY_RECEIVED
   CANCELLED
 }
 
@@ -122,6 +123,8 @@ model User {
   journalEntries         JournalEntry[]    @relation("JournalCreatedBy")
   payrolls               Payroll[]         @relation("PayrollCreatedBy")
   manualExpenses         ManualExpense[]   @relation("ManualExpenseCreatedBy")
+  manualIncomes          ManualIncome[]    @relation("ManualIncomeCreatedBy")
+  createdOotOrders       OotOrder[]        @relation("OotOrderCreatedBy")
 
   @@map("users")
 }
@@ -164,6 +167,7 @@ model Vendor {
   vendorBills      VendorBill[]
   vendorPayments   VendorPayment[]
   vendorPricelists VendorPricelist[]
+  ootOrders        OotOrder[]
 
   @@map("vendors")
 }
@@ -462,10 +466,48 @@ model PurchaseOrderItem {
   discount        Decimal @default(0) @db.Decimal(18, 2)
   total           Decimal @db.Decimal(18, 2)
 
-  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
-  product       Product       @relation(fields: [productId], references: [id])
+  purchaseOrder   PurchaseOrder    @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product         Product          @relation(fields: [productId], references: [id])
+  vendorBillItems VendorBillItem[]
 
   @@map("purchase_order_items")
+}
+
+// Surat Pesanan Obat Mengandung Obat-Obat Tertentu (OOT), Prekursor, dan
+// surat sejenis lain — dokumen regulasi BPOM terpisah dari PurchaseOrder
+// biasa. docTitle/docCode dibuat dapat diganti (bukan cuma "OOT") karena
+// jenis suratnya bermacam-macam (OOT, Prekursor, dll), bukan cuma satu.
+model OotOrder {
+  id         String   @id @default(uuid())
+  letterNo   String   @unique // format: {docCode}/NPP/{urut}/{bulan romawi}/{tahun}
+  docCode    String   @default("OOT") // kode dipakai di nomor surat, mis. "OOT" / "PREKURSOR"
+  docTitle   String   @default("SURAT PESANAN OBAT MENGANDUNG OBAT-OBAT TERTENTU") // judul dokumen, ditampilkan di PDF
+  letterDate DateTime @default(now())
+  vendorId   String
+  note       String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  vendor      Vendor         @relation(fields: [vendorId], references: [id])
+  items       OotOrderItem[]
+  createdById String?
+  createdBy   User?          @relation("OotOrderCreatedBy", fields: [createdById], references: [id])
+
+  @@map("oot_orders")
+}
+
+model OotOrderItem {
+  id            String @id @default(uuid())
+  ootOrderId    String
+  namaObat      String
+  zatAktif      String
+  bentukSediaan String
+  kekuatan      String
+  jumlah        Int
+
+  ootOrder OotOrder @relation(fields: [ootOrderId], references: [id], onDelete: Cascade)
+
+  @@map("oot_order_items")
 }
 
 model Invoice {
@@ -577,22 +619,24 @@ model VendorBill {
 // NO, KD ITEM, NAMA ITEM, JUMLAH, SATUAN, HARGA, ED & BATCH.
 // Stok masuk gudang berdasarkan baris-baris ini, bukan dari PR/PO.
 model VendorBillItem {
-  id           String    @id @default(uuid())
-  vendorBillId String
-  productId    String
-  unit         String    @default("")
-  quantity     Int
-  baseQuantity Int       @default(0)
-  price        Decimal   @db.Decimal(18, 2)
-  discount     Decimal   @default(0) @db.Decimal(18, 2)
-  taxRate      Decimal   @default(0) @db.Decimal(5, 2)
-  taxAmount    Decimal   @default(0) @db.Decimal(18, 2)
-  expiryDate   DateTime?
-  batchNumber  String?
-  total        Decimal   @db.Decimal(18, 2)
+  id                  String    @id @default(uuid())
+  vendorBillId        String
+  purchaseOrderItemId String?
+  productId           String
+  unit                String    @default("")
+  quantity            Int
+  baseQuantity        Int       @default(0)
+  price               Decimal   @db.Decimal(18, 2)
+  discount            Decimal   @default(0) @db.Decimal(18, 2)
+  taxRate             Decimal   @default(0) @db.Decimal(5, 2)
+  taxAmount           Decimal   @default(0) @db.Decimal(18, 2)
+  expiryDate          DateTime?
+  batchNumber         String?
+  total               Decimal   @db.Decimal(18, 2)
 
-  vendorBill VendorBill @relation(fields: [vendorBillId], references: [id], onDelete: Cascade)
-  product    Product    @relation(fields: [productId], references: [id])
+  vendorBill        VendorBill         @relation(fields: [vendorBillId], references: [id], onDelete: Cascade)
+  product           Product            @relation(fields: [productId], references: [id])
+  purchaseOrderItem PurchaseOrderItem? @relation(fields: [purchaseOrderItemId], references: [id], onDelete: SetNull)
 
   @@map("vendor_bill_items")
 }
@@ -668,6 +712,7 @@ enum JournalRefType {
   VENDOR_PAYMENT
   PAYROLL
   MANUAL_EXPENSE
+  MANUAL_INCOME
   MANUAL
 }
 
@@ -682,6 +727,13 @@ enum ManualExpenseCategory {
   BIAYA_ADMINISTRASI
   PPN
   BIAYA_LAINNYA
+}
+
+enum ManualIncomeCategory {
+  PPN
+  BUNGA_BANK
+  REFUND_VENDOR
+  PENDAPATAN_LAINNYA
 }
 
 model ChartOfAccount {
@@ -759,6 +811,8 @@ model CompanySetting {
   email           String?
   npwp            String?
   licenseNumbers  String?  @db.Text // no izin legal, satu per baris (NIB, SIPA, PBF, dll)
+  idak            String?  // Izin Distribusi Alat Kesehatan, tampil di kop faktur/PO
+  cdob            String?  // sertifikat Cara Distribusi Obat yang Baik, tampil di kop faktur/PO
   bankName        String?
   bankAccountName String?
   bankAccountNo   String?
@@ -786,4 +840,20 @@ model ManualExpense {
   createdBy User? @relation("ManualExpenseCreatedBy", fields: [createdById], references: [id])
 
   @@map("manual_expenses")
+}
+
+model ManualIncome {
+  id          String               @id @default(uuid())
+  date        DateTime
+  description String
+  category    ManualIncomeCategory
+  amount      Decimal              @db.Decimal(18, 2)
+  note        String?              @db.Text
+  createdById String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  createdBy User? @relation("ManualIncomeCreatedBy", fields: [createdById], references: [id])
+
+  @@map("manual_income")
 }

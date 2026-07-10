@@ -3,36 +3,17 @@
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import SearchableSelect from '@/components/SearchableSelect';
+import ItemLinesEditor, {
+  emptyLine,
+  lineTotal,
+  type LineItem,
+} from '@/components/ItemLinesEditor';
 import type { Product, Vendor } from '@/lib/types';
-import { convertQuantity, getUnitOptions } from '@/lib/unitConversion';
 
 interface Props {
   onDone: () => void;
   onCancel: () => void;
 }
-
-interface POLineItem {
-  productId: string;
-  quantity: string;
-  unit: string;
-  price: string;
-  discount: string;
-}
-
-const emptyLine = (): POLineItem => ({
-  productId: '',
-  quantity: '1',
-  unit: '',
-  price: '',
-  discount: '0',
-});
-
-const lineTotal = (item: POLineItem): number => {
-  const qty = Number(item.quantity) || 0;
-  const price = Number(item.price) || 0;
-  const disc = Number(item.discount) || 0;
-  return qty * price * (1 - disc / 100);
-};
 
 const fmt = (n: number) =>
   n.toLocaleString('id-ID', {
@@ -51,7 +32,7 @@ export default function POFormModal({ onDone, onCancel }: Props) {
     new Date().toISOString().split('T')[0],
   );
   const [note, setNote] = useState('');
-  const [items, setItems] = useState<POLineItem[]>([emptyLine()]);
+  const [items, setItems] = useState<LineItem[]>([emptyLine()]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -64,45 +45,6 @@ export default function POFormModal({ onDone, onCancel }: Props) {
       },
     );
   }, []);
-
-  const setItem = (index: number, patch: Partial<POLineItem>) => {
-    setItems((prev) =>
-      prev.map((it, i) => (i === index ? { ...it, ...patch } : it)),
-    );
-  };
-
-  const handleProductChange = (index: number, productId: string) => {
-    const product = products.find((p) => p.id === productId);
-    setItem(index, {
-      productId,
-      unit: product?.unit ?? '',
-      price:
-        product && !items[index].price
-          ? String(Number(product.purchasePrice) || '')
-          : items[index].price,
-    });
-  };
-
-  const handleUnitChange = (index: number, newUnit: string) => {
-    const item = items[index];
-    const product = products.find((p) => p.id === item.productId);
-    const options = getUnitOptions(product);
-    const converted = convertQuantity(
-      options,
-      Number(item.quantity) || 0,
-      item.unit,
-      newUnit,
-    );
-
-    if (converted === null) {
-      alert(
-        `Tidak bisa dikonversi dari "${item.unit}" ke "${newUnit}" secara bulat. Gunakan satuan yang lebih kecil.`,
-      );
-      return;
-    }
-
-    setItem(index, { unit: newUnit, quantity: String(converted) });
-  };
 
   const subtotal = items.reduce((s, it) => s + lineTotal(it), 0);
 
@@ -137,14 +79,6 @@ export default function POFormModal({ onDone, onCancel }: Props) {
       setLoading(false);
     }
   };
-
-  const productOptions = products.map((p) => ({
-    value: p.id,
-    label: `${p.code} — ${p.name}`,
-  }));
-
-  const inputCls =
-    'w-full rounded border border-gray-300 px-2 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -183,6 +117,7 @@ export default function POFormModal({ onDone, onCancel }: Props) {
             </label>
             <input
               type="date"
+              title="Tanggal order"
               value={orderDate}
               onChange={(e) => setOrderDate(e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
@@ -193,114 +128,14 @@ export default function POFormModal({ onDone, onCancel }: Props) {
         <label className="mb-1 block text-sm font-medium text-gray-700">
           Item PO *
         </label>
-        <div className="overflow-x-auto rounded-lg border border-gray-200">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
-              <tr>
-                <th className="px-2 py-2">No</th>
-                <th className="px-2 py-2 min-w-[220px]">Item</th>
-                <th className="px-2 py-2 w-20">Jumlah</th>
-                <th className="px-2 py-2 w-24">Satuan</th>
-                <th className="px-2 py-2 w-32">Harga</th>
-                <th className="px-2 py-2 w-20">Disc %</th>
-                <th className="px-2 py-2 w-32 text-right">Subtotal</th>
-                <th className="px-2 py-2 w-10"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {items.map((item, index) => (
-                <tr key={index} className="align-top">
-                  <td className="px-2 py-2 text-gray-500">{index + 1}</td>
-                  <td className="px-2 py-2">
-                    <SearchableSelect
-                      options={productOptions}
-                      value={item.productId}
-                      onChange={(v) => handleProductChange(index, v)}
-                      placeholder="Pilih produk..."
-                    />
-                  </td>
-                  <td className="px-2 py-2">
-                    <input
-                      type="number"
-                      min={1}
-                      value={item.quantity}
-                      onChange={(e) =>
-                        setItem(index, { quantity: e.target.value })
-                      }
-                      className={inputCls}
-                    />
-                  </td>
-                  <td className="px-2 py-2">
-                    <select
-                      title="Satuan"
-                      value={item.unit}
-                      onChange={(e) => handleUnitChange(index, e.target.value)}
-                      disabled={!item.productId}
-                      className={inputCls}
-                    >
-                      {!item.unit && <option value="">-- pilih --</option>}
-                      {getUnitOptions(
-                        products.find((p) => p.id === item.productId),
-                      ).map((o) => (
-                        <option key={o.unitName} value={o.unitName}>
-                          {o.unitName}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="px-2 py-2">
-                    <input
-                      type="number"
-                      min={0}
-                      value={item.price}
-                      onChange={(e) =>
-                        setItem(index, { price: e.target.value })
-                      }
-                      className={inputCls}
-                    />
-                  </td>
-                  <td className="px-2 py-2">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={item.discount}
-                      onChange={(e) =>
-                        setItem(index, { discount: e.target.value })
-                      }
-                      className={inputCls}
-                    />
-                  </td>
-                  <td className="px-2 py-2 text-right text-gray-900">
-                    {fmt(lineTotal(item))}
-                  </td>
-                  <td className="px-2 py-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setItems(items.filter((_, i) => i !== index))
-                      }
-                      disabled={items.length === 1}
-                      className="rounded px-1.5 py-0.5 text-xs text-red-500 hover:bg-red-50 disabled:opacity-30"
-                      title="Hapus baris"
-                    >
-                      ✕
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="border-t border-gray-100 bg-gray-50 px-3 py-2">
-            <button
-              type="button"
-              onClick={() => setItems([...items, emptyLine()])}
-              className="text-sm font-medium text-blue-600 hover:text-blue-700"
-            >
-              + Tambah Baris
-            </button>
-          </div>
-        </div>
+        <ItemLinesEditor
+          items={items}
+          onChange={setItems}
+          products={products}
+          defaultPriceField="purchasePrice"
+          showTax={false}
+          showBatch={false}
+        />
 
         <div className="mt-4 flex items-start justify-between gap-4">
           <div className="flex-1">

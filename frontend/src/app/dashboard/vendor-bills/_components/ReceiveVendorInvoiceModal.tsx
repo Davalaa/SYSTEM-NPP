@@ -99,7 +99,7 @@ export default function ReceiveVendorInvoiceModal({ onDone, onCancel }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+      <div className="max-h-[92vh] w-full max-w-7xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
         <h3 className="text-lg font-semibold text-gray-900">
           Input Faktur Vendor (Penerimaan Barang)
         </h3>

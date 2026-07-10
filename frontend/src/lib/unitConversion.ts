@@ -36,3 +36,21 @@ export function convertQuantity(
   if (Math.abs(rounded - Math.round(rounded)) > 1e-6) return null;
   return Math.round(rounded);
 }
+
+// Konversi harga per satuan saat satuan diganti — kebalikan dari qty:
+// makin besar satuannya, makin mahal harga per unit-nya. Boleh pecahan
+// (harga tidak wajib bulat seperti qty). Null kalau satuan tidak dikenal.
+export function convertPrice(
+  options: { unitName: string; conversionFactor: number }[],
+  price: number,
+  fromUnit: string,
+  toUnit: string,
+): number | null {
+  const from = options.find((o) => o.unitName === fromUnit);
+  const to = options.find((o) => o.unitName === toUnit);
+  if (!from || !to) return null;
+
+  const pricePerBase = price / from.conversionFactor;
+  const result = pricePerBase * to.conversionFactor;
+  return Math.round(result * 100) / 100;
+}

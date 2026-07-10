@@ -125,9 +125,7 @@ export class AccountingService implements OnModuleInit {
       description: `HPP - Invoice #${invoiceId}`,
       refType: 'INVOICE',
       refId: invoiceId,
-      lines: [
-        { debitCode: ACC.HPP, creditCode: ACC.PERSEDIAAN, amount },
-      ],
+      lines: [{ debitCode: ACC.HPP, creditCode: ACC.PERSEDIAAN, amount }],
       createdById,
     });
   }
@@ -226,6 +224,25 @@ export class AccountingService implements OnModuleInit {
     });
   }
 
+  /** Pemasukan manual (refund, bunga bank, PPN, dll) */
+  async journalManualIncome(
+    incomeId: string,
+    amount: number,
+    description: string,
+    createdById?: string,
+  ) {
+    return this.createJournal({
+      date: new Date(),
+      description,
+      refType: 'MANUAL_INCOME',
+      refId: incomeId,
+      lines: [
+        { debitCode: ACC.BANK, creditCode: ACC.PENDAPATAN_LAINNYA, amount },
+      ],
+      createdById,
+    });
+  }
+
   // ─── Journal Queries ───────────────────────────────────────────
 
   async findAllJournals(params?: {
@@ -262,7 +279,7 @@ export class AccountingService implements OnModuleInit {
   // ─── Cashflow Data ─────────────────────────────────────────────
 
   async getCashflowSummary() {
-    const [payments, vendorPayments, payrolls, manualExpenses] =
+    const [payments, vendorPayments, payrolls, manualExpenses, manualIncomes] =
       await Promise.all([
         this.prisma.payment.aggregate({ _sum: { amount: true } }),
         this.prisma.vendorPayment.aggregate({ _sum: { amount: true } }),
@@ -271,9 +288,12 @@ export class AccountingService implements OnModuleInit {
           _sum: { amount: true },
         }),
         this.prisma.manualExpense.aggregate({ _sum: { amount: true } }),
+        this.prisma.manualIncome.aggregate({ _sum: { amount: true } }),
       ]);
 
-    const totalIn = Number(payments._sum.amount ?? 0);
+    const totalIn =
+      Number(payments._sum.amount ?? 0) +
+      Number(manualIncomes._sum.amount ?? 0);
     const totalOut =
       Number(vendorPayments._sum.amount ?? 0) +
       Number(payrolls._sum.amount ?? 0) +
@@ -377,7 +397,7 @@ export class AccountingService implements OnModuleInit {
         const from = new Date(year, m, 1);
         const to = new Date(year, m + 1, 0, 23, 59, 59);
 
-        const [pIn, vpOut, prOut, meOut] = await Promise.all([
+        const [pIn, vpOut, prOut, meOut, miIn] = await Promise.all([
           this.prisma.payment.aggregate({
             where: { createdAt: { gte: from, lte: to } },
             _sum: { amount: true },
@@ -394,9 +414,14 @@ export class AccountingService implements OnModuleInit {
             where: { createdAt: { gte: from, lte: to } },
             _sum: { amount: true },
           }),
+          this.prisma.manualIncome.aggregate({
+            where: { createdAt: { gte: from, lte: to } },
+            _sum: { amount: true },
+          }),
         ]);
 
-        const cashIn = Number(pIn._sum.amount ?? 0);
+        const cashIn =
+          Number(pIn._sum.amount ?? 0) + Number(miIn._sum.amount ?? 0);
         const cashOut =
           Number(vpOut._sum.amount ?? 0) +
           Number(prOut._sum.amount ?? 0) +

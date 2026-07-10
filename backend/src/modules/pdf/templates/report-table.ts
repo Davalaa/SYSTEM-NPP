@@ -1,4 +1,8 @@
-import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
+import type {
+  Content,
+  TableCell,
+  TDocumentDefinitions,
+} from 'pdfmake/interfaces';
 import { buildCompanyHeader, type CompanyInfo } from './company-header';
 
 export interface ReportColumn {

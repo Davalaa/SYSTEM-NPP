@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import POTable from './_components/POTable';
-import ReceivePOModal from './_components/ReceivePOModal';
 import POFormModal from './_components/POFormModal';
+import POReceivingProgressModal from './_components/POReceivingProgressModal';
 import api from '@/lib/api';
 import type { PurchaseOrder } from '@/lib/types';
 import CreateVendorBillModal from '../vendor-bills/_components/CreateVendorBillModal';
@@ -14,7 +14,7 @@ export default function PurchaseOrdersPage() {
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [receiveTarget, setReceiveTarget] = useState<PurchaseOrder | null>(null);
+  const [monitorTarget, setMonitorTarget] = useState<PurchaseOrder | null>(null);
   const [cancelTarget, setCancelTarget] = useState<PurchaseOrder | null>(null);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [orderTarget, setOrderTarget] = useState<PurchaseOrder | null>(null);
@@ -61,17 +61,21 @@ export default function PurchaseOrdersPage() {
 
   const draftCount = orders.filter((o) => o.status === 'DRAFT').length;
   const orderedCount = orders.filter((o) => o.status === 'ORDERED').length;
+  const partiallyReceivedCount = orders.filter(
+    (o) => o.status === 'PARTIALLY_RECEIVED',
+  ).length;
   const receivedCount = orders.filter((o) => o.status === 'RECEIVED').length;
 
   return (
     <div>
       <Header title="Purchase Order" />
       <div className="p-6">
-        <div className="mb-6 grid grid-cols-4 gap-4">
+        <div className="mb-6 grid grid-cols-5 gap-4">
           {[
             { label: 'Total PO', value: orders.length, color: 'text-gray-900' },
             { label: 'Draft', value: draftCount, color: 'text-gray-600' },
             { label: 'Dipesan', value: orderedCount, color: 'text-blue-600' },
+            { label: 'Diterima Sebagian', value: partiallyReceivedCount, color: 'text-yellow-600' },
             { label: 'Diterima', value: receivedCount, color: 'text-green-600' },
           ].map((stat) => (
             <div key={stat.label} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -100,9 +104,9 @@ export default function PurchaseOrdersPage() {
           <POTable
             orders={orders}
             onMarkOrdered={handleMarkOrdered}
-            onReceive={setReceiveTarget}
             onCancel={setCancelTarget}
             onCreateVendorBill={setVendorBillTarget}
+            onMonitor={setMonitorTarget}
           />
         )}
       </div>
@@ -121,11 +125,10 @@ export default function PurchaseOrdersPage() {
            onCancel={() => setVendorBillTarget(null)}
         />
       )}
-      {receiveTarget && (
-        <ReceivePOModal
-          po={receiveTarget}
-          onDone={() => { setReceiveTarget(null); fetchOrders(); }}
-          onCancel={() => setReceiveTarget(null)}
+      {monitorTarget && (
+        <POReceivingProgressModal
+          po={monitorTarget}
+          onClose={() => setMonitorTarget(null)}
         />
       )}
 

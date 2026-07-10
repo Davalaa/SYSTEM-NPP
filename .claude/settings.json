@@ -1,7 +1,15 @@
 {
   "permissions": {
     "allow": [
-      "Bash(node -e ' *)"
+      "Bash(node -e ' *)",
+      "Read(//c/laragon/etc/**)",
+      "Read(//c/laragon/bin/mysql/**)",
+      "Bash(\"/c/laragon/bin/mysql/mysql-8.0.30-winx64/bin/mysql.exe\" -u root -h 127.0.0.1 -P 3306 -e \"SHOW DATABASES;\")",
+      "Bash(\"/c/laragon/bin/mysql/mysql-8.0.30-winx64/bin/mysql.exe\" -u root -h 127.0.0.1 -P 3306 -e \"SHOW TABLES;\" npp_ai_business_system)",
+      "Bash(npx prisma *)",
+      "Bash(\"/c/laragon/bin/mysql/mysql-8.0.30-winx64/bin/mysql.exe\" -u root -h 127.0.0.1 -P 3306 -e \"DESCRIBE users;\" npp_ai_business_system)",
+      "Bash(timeout 30 npm run start:dev)",
+      "Read(//tmp/**)"
     ]
   }
 }

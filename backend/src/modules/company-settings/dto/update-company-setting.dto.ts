@@ -27,6 +27,14 @@ export class UpdateCompanySettingDto {
 
   @IsOptional()
   @IsString()
+  idak?: string;
+
+  @IsOptional()
+  @IsString()
+  cdob?: string;
+
+  @IsOptional()
+  @IsString()
   bankName?: string;
 
   @IsOptional()

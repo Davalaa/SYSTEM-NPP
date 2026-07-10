@@ -12,7 +12,7 @@ interface Props {
 
 export default function ConfirmSOModal({ order, onDone, onCancel }: Props) {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
-  const [warehouseId, setWarehouseId] = useState('');
+  const [warehouseId, setWarehouseId] = useState(order.warehouseId ?? '');
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

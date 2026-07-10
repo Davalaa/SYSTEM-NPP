@@ -10,7 +10,10 @@ import { PdfService } from '../pdf/pdf.service';
 import { buildInvoicePdf } from '../pdf/templates/invoice-template';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
-import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import {
+  buildReportPdf,
+  type ReportColumn,
+} from '../pdf/templates/report-table';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 
 function formatRupiah(value: number): string {
@@ -42,7 +45,9 @@ export class InvoicesController {
       invoiceNo: inv.invoiceNo,
       customerName: inv.customer.name,
       date: new Date(inv.invoiceDate).toLocaleDateString('id-ID'),
-      dueDate: inv.dueDate ? new Date(inv.dueDate).toLocaleDateString('id-ID') : '-',
+      dueDate: inv.dueDate
+        ? new Date(inv.dueDate).toLocaleDateString('id-ID')
+        : '-',
       status: inv.status,
       grandTotal: formatRupiah(Number(inv.grandTotal)),
     }));

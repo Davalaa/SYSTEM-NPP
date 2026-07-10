@@ -106,6 +106,7 @@ export class SalesOrdersService {
         quotationId: dto.quotationId,
         customerId: dto.customerId,
         salesId: dto.salesId,
+        warehouseId: dto.warehouseId,
         createdById,
         status: SalesOrderStatus.DRAFT,
         orderDate: dto.orderDate ? new Date(dto.orderDate) : new Date(),
@@ -166,6 +167,7 @@ export class SalesOrdersService {
           data: {
             customerId: dto.customerId,
             salesId: dto.salesId,
+            warehouseId: dto.warehouseId,
             orderDate: dto.orderDate ? new Date(dto.orderDate) : undefined,
             subtotal,
             discount,
@@ -196,6 +198,7 @@ export class SalesOrdersService {
       data: {
         customerId: dto.customerId,
         salesId: dto.salesId,
+        warehouseId: dto.warehouseId,
         orderDate: dto.orderDate ? new Date(dto.orderDate) : undefined,
         note: dto.note,
       },

@@ -16,7 +16,10 @@ import { UpdateWarehouseDto } from './dto/update-warehouse.dto';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 import { PdfService } from '../pdf/pdf.service';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
-import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import {
+  buildReportPdf,
+  type ReportColumn,
+} from '../pdf/templates/report-table';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 
 @ApiBearerAuth()

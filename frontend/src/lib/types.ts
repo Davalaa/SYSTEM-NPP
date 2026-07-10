@@ -6,7 +6,6 @@ export interface Customer {
   phone: string | null;
   address: string | null;
   creditLimit: number;
-  isActive: boolean;
   createdAt: string;
 }
 
@@ -18,7 +17,6 @@ export interface Vendor {
   phone: string | null;
   address: string | null;
   rating: number;
-  isActive: boolean;
   createdAt: string;
 }
 
@@ -60,7 +58,6 @@ export interface Warehouse {
   code: string;
   name: string;
   address: string | null;
-  isActive: boolean;
   createdAt: string;
 }
 
@@ -113,6 +110,8 @@ export interface CompanySetting {
   email: string | null;
   npwp: string | null;
   licenseNumbers: string | null;
+  idak: string | null;
+  cdob: string | null;
   bankName: string | null;
   bankAccountName: string | null;
   bankAccountNo: string | null;
@@ -267,7 +266,12 @@ export interface Invoice {
   payments?: Pick<Payment, 'id' | 'amount' | 'paymentDate' | 'method'>[];
 }
 
-export type POStatus = 'DRAFT' | 'ORDERED' | 'RECEIVED' | 'CANCELLED';
+export type POStatus =
+  | 'DRAFT'
+  | 'ORDERED'
+  | 'RECEIVED'
+  | 'PARTIALLY_RECEIVED'
+  | 'CANCELLED';
 
 export interface POItem {
   id: string;
@@ -296,6 +300,52 @@ export interface PurchaseOrder {
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
   vendorBills?: { id: string; vendorBillNo: string; status: string }[];
+}
+
+export interface POReceivingProgress {
+  purchaseOrderId: string;
+  purchaseOrderNo: string;
+  status: POStatus;
+  items: {
+    purchaseOrderItemId: string;
+    productId: string;
+    productName: string;
+    unit: string;
+    orderedQty: number;
+    receivedQty: number;
+    remainingQty: number;
+  }[];
+  vendorBills: {
+    id: string;
+    vendorBillNo: string;
+    vendorInvoiceNo: string | null;
+    billDate: string;
+    status: string;
+    grandTotal: number;
+  }[];
+}
+
+export interface OotOrderItem {
+  id: string;
+  namaObat: string;
+  zatAktif: string;
+  bentukSediaan: string;
+  kekuatan: string;
+  jumlah: number;
+}
+
+export interface OotOrder {
+  id: string;
+  letterNo: string;
+  docCode: string;
+  docTitle: string;
+  letterDate: string;
+  vendorId: string;
+  vendor: Pick<Vendor, 'id' | 'code' | 'name' | 'address' | 'phone'>;
+  note: string | null;
+  items: OotOrderItem[];
+  createdAt: string;
+  createdBy: Pick<User, 'id' | 'name'> | null;
 }
 
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'GIRO' | 'OTHER';
@@ -469,6 +519,19 @@ export interface ManualExpense {
   date: string;
   description: string;
   category: ManualExpenseCategory;
+  amount: number;
+  note: string | null;
+  createdBy: Pick<User, 'id' | 'name'> | null;
+  createdAt: string;
+}
+
+export type ManualIncomeCategory = 'PPN' | 'BUNGA_BANK' | 'REFUND_VENDOR' | 'PENDAPATAN_LAINNYA';
+
+export interface ManualIncome {
+  id: string;
+  date: string;
+  description: string;
+  category: ManualIncomeCategory;
   amount: number;
   note: string | null;
   createdBy: Pick<User, 'id' | 'name'> | null;

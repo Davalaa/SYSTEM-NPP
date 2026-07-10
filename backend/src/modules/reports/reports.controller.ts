@@ -4,7 +4,10 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ReportsService } from './reports.service';
 import { PdfService } from '../pdf/pdf.service';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
-import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import {
+  buildReportPdf,
+  type ReportColumn,
+} from '../pdf/templates/report-table';
 import { buildSalesDetailReportPdf } from '../pdf/templates/sales-detail-report-template';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
@@ -306,7 +309,10 @@ export class ReportsController {
     ];
   }
 
-  private agingSummaryLines(summary: any, totalLabel: string): {
+  private agingSummaryLines(
+    summary: any,
+    totalLabel: string,
+  ): {
     label: string;
     value: string;
     bold?: boolean;
@@ -416,10 +422,7 @@ export class ReportsController {
   // ─── Laporan Penjualan Detail ────────────────────────────────────
 
   @Get('sales-detail')
-  async getSalesDetail(
-    @Query('from') from?: string,
-    @Query('to') to?: string,
-  ) {
+  async getSalesDetail(@Query('from') from?: string, @Query('to') to?: string) {
     const { totalInvoices, summary, range } =
       await this.reportsService.getSalesDetailReport({
         from: from ? new Date(from) : undefined,
@@ -537,17 +540,32 @@ export class ReportsController {
     ];
     const rows = [
       { label: 'Pendapatan Penjualan', value: formatRupiah(data.revenue) },
-      { label: 'HPP (Harga Pokok Penjualan)', value: '- ' + formatRupiah(data.cogs) },
+      {
+        label: 'HPP (Harga Pokok Penjualan)',
+        value: '- ' + formatRupiah(data.cogs),
+      },
       { label: 'Laba Kotor', value: formatRupiah(data.grossProfit) },
       { label: `Margin Kotor`, value: `${data.marginPercent.toFixed(1)}%` },
-      { label: 'Beban Payroll', value: '- ' + formatRupiah(data.operatingExpenses.payroll) },
+      {
+        label: 'Beban Payroll',
+        value: '- ' + formatRupiah(data.operatingExpenses.payroll),
+      },
       ...Object.entries(data.operatingExpenses.manualExpenseByCategory).map(
         ([cat, amount]) => ({
           label: `Beban ${cat}`,
           value: '- ' + formatRupiah(amount),
         }),
       ),
-      { label: 'Total Beban Operasional', value: '- ' + formatRupiah(data.operatingExpenses.total) },
+      {
+        label: 'Total Beban Operasional',
+        value: '- ' + formatRupiah(data.operatingExpenses.total),
+      },
+      ...Object.entries(data.otherIncome.manualIncomeByCategory).map(
+        ([cat, amount]) => ({
+          label: `Pendapatan Lain-lain (${cat})`,
+          value: '+ ' + formatRupiah(amount),
+        }),
+      ),
       { label: 'LABA BERSIH', value: formatRupiah(data.netProfit) },
     ];
 
@@ -592,6 +610,12 @@ export class ReportsController {
         ([cat, amount]) => ({ label: `Beban ${cat}`, value: amount }),
       ),
       { label: 'Total Beban Operasional', value: data.operatingExpenses.total },
+      ...Object.entries(data.otherIncome.manualIncomeByCategory).map(
+        ([cat, amount]) => ({
+          label: `Pendapatan Lain-lain (${cat})`,
+          value: amount,
+        }),
+      ),
       { label: 'Laba Bersih', value: data.netProfit },
     ];
 
@@ -631,16 +655,31 @@ export class ReportsController {
     const rows = [
       { label: 'ASET', value: '' },
       { label: 'Kas & Bank', value: formatRupiah(data.assets.cash) },
-      { label: 'Piutang Usaha', value: formatRupiah(data.assets.accountsReceivable) },
+      {
+        label: 'Piutang Usaha',
+        value: formatRupiah(data.assets.accountsReceivable),
+      },
       { label: 'Persediaan', value: formatRupiah(data.assets.inventoryValue) },
       { label: 'TOTAL ASET', value: formatRupiah(data.assets.total) },
       { label: 'LIABILITAS', value: '' },
-      { label: 'Hutang Usaha', value: formatRupiah(data.liabilities.accountsPayable) },
-      { label: 'TOTAL LIABILITAS', value: formatRupiah(data.liabilities.total) },
+      {
+        label: 'Hutang Usaha',
+        value: formatRupiah(data.liabilities.accountsPayable),
+      },
+      {
+        label: 'TOTAL LIABILITAS',
+        value: formatRupiah(data.liabilities.total),
+      },
       { label: 'EKUITAS', value: '' },
-      { label: 'Laba Ditahan (akumulasi)', value: formatRupiah(data.equity.retainedEarnings) },
+      {
+        label: 'Laba Ditahan (akumulasi)',
+        value: formatRupiah(data.equity.retainedEarnings),
+      },
       { label: 'TOTAL EKUITAS', value: formatRupiah(data.equity.total) },
-      { label: 'TOTAL LIABILITAS + EKUITAS', value: formatRupiah(data.totalLiabilitiesAndEquity) },
+      {
+        label: 'TOTAL LIABILITAS + EKUITAS',
+        value: formatRupiah(data.totalLiabilitiesAndEquity),
+      },
     ];
 
     const docDefinition = buildReportPdf(company, {
@@ -679,7 +718,10 @@ export class ReportsController {
       { label: 'Total Aset', value: data.assets.total },
       { label: 'Hutang Usaha', value: data.liabilities.accountsPayable },
       { label: 'Total Liabilitas', value: data.liabilities.total },
-      { label: 'Laba Ditahan (akumulasi)', value: data.equity.retainedEarnings },
+      {
+        label: 'Laba Ditahan (akumulasi)',
+        value: data.equity.retainedEarnings,
+      },
       { label: 'Total Ekuitas', value: data.equity.total },
     ];
 

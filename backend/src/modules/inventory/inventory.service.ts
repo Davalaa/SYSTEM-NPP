@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { StockMovementType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockInDto } from './dto/stock-in.dto';
@@ -30,9 +27,12 @@ export class InventoryService {
   }
 
   // Stok per batch: NO, KD ITEM, NAMA ITEM, JUMLAH, SATUAN, HARGA, ED & BATCH
-  async getStockBatches() {
+  async getStockBatches(warehouseId?: string) {
     const batches = await this.prisma.stockBatch.findMany({
-      where: { quantity: { gt: 0 } },
+      where: {
+        quantity: { gt: 0 },
+        ...(warehouseId ? { warehouseId } : {}),
+      },
       orderBy: [{ expiryDate: 'asc' }, { createdAt: 'asc' }],
       include: {
         product: {
@@ -65,7 +65,9 @@ export class InventoryService {
   // urgency: 'danger' (<=6 bulan), 'warning' (<=12 bulan).
   async getExpiringBatches(withinDays = 365) {
     const now = new Date();
-    const threshold = new Date(now.getTime() + withinDays * 24 * 60 * 60 * 1000);
+    const threshold = new Date(
+      now.getTime() + withinDays * 24 * 60 * 60 * 1000,
+    );
     const dangerThreshold = new Date(now.getTime() + 180 * 24 * 60 * 60 * 1000);
 
     const batches = await this.prisma.stockBatch.findMany({
@@ -101,9 +103,10 @@ export class InventoryService {
         warehouseId: batch.warehouseId,
         warehouseName: batch.warehouse.name,
         daysUntilExpiry,
-        urgency: batch.expiryDate && batch.expiryDate <= dangerThreshold
-          ? 'danger'
-          : 'warning',
+        urgency:
+          batch.expiryDate && batch.expiryDate <= dangerThreshold
+            ? 'danger'
+            : 'warning',
       };
     });
   }

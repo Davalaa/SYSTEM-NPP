@@ -30,7 +30,6 @@ export default function CustomerTable({ customers, onEdit, onDelete }: Props) {
             <th className="px-4 py-3">Email</th>
             <th className="px-4 py-3">Telepon</th>
             <th className="px-4 py-3 text-right">Credit Limit</th>
-            <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3"></th>
           </tr>
         </thead>
@@ -47,17 +46,6 @@ export default function CustomerTable({ customers, onEdit, onDelete }: Props) {
                   currency: 'IDR',
                   maximumFractionDigits: 0,
                 })}
-              </td>
-              <td className="px-4 py-3">
-                <span
-                  className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                    c.isActive
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-gray-100 text-gray-500'
-                  }`}
-                >
-                  {c.isActive ? 'Aktif' : 'Nonaktif'}
-                </span>
               </td>
               <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-2">

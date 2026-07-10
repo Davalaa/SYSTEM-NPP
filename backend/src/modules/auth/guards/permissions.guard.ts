@@ -1,4 +1,8 @@
-import { ExecutionContext, Injectable, ForbiddenException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  Injectable,
+  ForbiddenException,
+} from '@nestjs/common';
 import { CanActivate } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { REQUIRE_MODULE_KEY } from '../decorators/require-module.decorator';

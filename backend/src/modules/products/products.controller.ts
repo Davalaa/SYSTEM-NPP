@@ -17,7 +17,10 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { CreateUnitConversionDto } from './dto/create-unit-conversion.dto';
 import { PdfService } from '../pdf/pdf.service';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
-import { buildReportPdf, type ReportColumn } from '../pdf/templates/report-table';
+import {
+  buildReportPdf,
+  type ReportColumn,
+} from '../pdf/templates/report-table';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 
@@ -26,6 +29,14 @@ function formatRupiah(value: number): string {
     'Rp ' +
     Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })
   );
+}
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 @ApiBearerAuth()
@@ -86,9 +97,14 @@ export class ProductsController {
     });
 
     const buffer = await this.pdfService.generate(docDefinition);
+    const categoryName = categoryId ? rows[0]?.category : undefined;
+    const filename =
+      categoryName && categoryName !== '-'
+        ? `daftar-produk-${slugify(categoryName)}.pdf`
+        : 'daftar-produk.pdf';
     res.set({
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="daftar-produk.pdf"`,
+      'Content-Disposition': `attachment; filename="${filename}"`,
       'Content-Length': buffer.length,
     });
     res.end(buffer);
@@ -113,10 +129,15 @@ export class ProductsController {
     ];
 
     const buffer = buildExcelBuffer('Produk', columns, rows);
+    const categoryName = categoryId ? rows[0]?.category : undefined;
+    const filename =
+      categoryName && categoryName !== '-'
+        ? `daftar-produk-${slugify(categoryName)}.xlsx`
+        : 'daftar-produk.xlsx';
     res.set({
       'Content-Type':
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="daftar-produk.xlsx"`,
+      'Content-Disposition': `attachment; filename="${filename}"`,
       'Content-Length': buffer.length,
     });
     res.end(buffer);

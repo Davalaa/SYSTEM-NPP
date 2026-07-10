@@ -64,7 +64,8 @@ export class CreateQuotationDto {
 
   @ApiPropertyOptional({
     example: 'Bapak/Ibu Pimpinan PT Mandala Medika Sakti.',
-    description: 'Salutation "Kepada Yth" di surat. Default dari nama customer kalau kosong.',
+    description:
+      'Salutation "Kepada Yth" di surat. Default dari nama customer kalau kosong.',
   })
   @IsOptional()
   @IsString()

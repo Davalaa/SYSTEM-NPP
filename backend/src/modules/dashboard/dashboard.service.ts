@@ -6,6 +6,7 @@ import {
   QuotationStatus,
   SalesOrderStatus,
   StockMovementType,
+  VendorBillStatus,
   VendorPaymentMethod,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -71,9 +72,9 @@ export class DashboardService {
         },
       }),
 
-      this.prisma.purchaseOrder.aggregate({
+      this.prisma.vendorBill.aggregate({
         where: {
-          status: PurchaseOrderStatus.RECEIVED,
+          status: { not: VendorBillStatus.CANCELLED },
         },
         _sum: {
           grandTotal: true,
@@ -545,7 +546,12 @@ export class DashboardService {
 
       this.prisma.purchaseOrder.count({
         where: {
-          status: PurchaseOrderStatus.RECEIVED,
+          status: {
+            in: [
+              PurchaseOrderStatus.RECEIVED,
+              PurchaseOrderStatus.PARTIALLY_RECEIVED,
+            ],
+          },
         },
       }),
 
@@ -555,9 +561,9 @@ export class DashboardService {
         },
       }),
 
-      this.prisma.purchaseOrder.aggregate({
+      this.prisma.vendorBill.aggregate({
         where: {
-          status: PurchaseOrderStatus.RECEIVED,
+          status: { not: VendorBillStatus.CANCELLED },
         },
         _sum: {
           grandTotal: true,
