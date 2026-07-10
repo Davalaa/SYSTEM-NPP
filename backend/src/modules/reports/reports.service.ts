@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InvoiceStatus, VendorBillStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { OpeningBalanceService } from '../opening-balance/opening-balance.service';
 
 interface AgingBucket {
   current: number;
@@ -51,7 +52,10 @@ interface DateRange {
 
 @Injectable()
 export class ReportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly openingBalance: OpeningBalanceService,
+  ) {}
 
   // ─── AR Aging ─────────────────────────────────────────────────────
 
@@ -585,8 +589,9 @@ export class ReportsService {
   // ─── Laporan Neraca (Sederhana) ──────────────────────────────────────
 
   // Aset = Kas/Bank + Piutang + Persediaan. Liabilitas = Hutang Usaha.
-  // Ekuitas = plug (Aset - Liabilitas), tidak ada modal awal terpisah
-  // karena sistem ini tidak melacak saldo awal akun secara formal.
+  // Ekuitas = plug (Aset - Liabilitas). Saldo awal (OpeningBalance) ditambah
+  // ke Kas/Piutang/Hutang kalau asOfDate laporan >= tanggal saldo awal itu
+  // dicatat — supaya laporan "sebelum" saldo awal berlaku tidak ikut kepakai.
   async getBalanceSheet(asOfDate: Date = new Date()) {
     const [
       paymentsIn,
@@ -597,6 +602,7 @@ export class ReportsService {
       unpaidInvoices,
       unpaidVendorBills,
       stockBatches,
+      opening,
     ] = await Promise.all([
       this.prisma.payment.aggregate({
         where: { paymentDate: { lte: asOfDate } },
@@ -638,32 +644,38 @@ export class ReportsService {
         where: { quantity: { gt: 0 } },
         select: { quantity: true, price: true },
       }),
+      this.openingBalance.get(),
     ]);
+
+    const includeOpening = new Date(opening.asOfDate) <= asOfDate;
 
     const cash =
       Number(paymentsIn._sum.amount ?? 0) +
       Number(manualIncomesIn._sum.amount ?? 0) -
       Number(vendorPaymentsOut._sum.amount ?? 0) -
       Number(payrollsOut._sum.amount ?? 0) -
-      Number(manualExpensesOut._sum.amount ?? 0);
+      Number(manualExpensesOut._sum.amount ?? 0) +
+      (includeOpening ? Number(opening.cashAndBank) : 0);
 
-    const accountsReceivable = unpaidInvoices.reduce((sum, inv) => {
-      const paid = inv.payments.reduce((s, p) => s + Number(p.amount), 0);
-      return sum + Math.max(0, Number(inv.grandTotal) - paid);
-    }, 0);
+    const accountsReceivable =
+      unpaidInvoices.reduce((sum, inv) => {
+        const paid = inv.payments.reduce((s, p) => s + Number(p.amount), 0);
+        return sum + Math.max(0, Number(inv.grandTotal) - paid);
+      }, 0) + (includeOpening ? Number(opening.receivables) : 0);
 
     const inventoryValue = stockBatches.reduce(
       (sum, b) => sum + b.quantity * Number(b.price),
       0,
     );
 
-    const accountsPayable = unpaidVendorBills.reduce((sum, bill) => {
-      const paid = bill.vendorPayments.reduce(
-        (s, p) => s + Number(p.amount),
-        0,
-      );
-      return sum + Math.max(0, Number(bill.grandTotal) - paid);
-    }, 0);
+    const accountsPayable =
+      unpaidVendorBills.reduce((sum, bill) => {
+        const paid = bill.vendorPayments.reduce(
+          (s, p) => s + Number(p.amount),
+          0,
+        );
+        return sum + Math.max(0, Number(bill.grandTotal) - paid);
+      }, 0) + (includeOpening ? Number(opening.payables) : 0);
 
     const totalAssets = cash + accountsReceivable + inventoryValue;
     const totalLiabilities = accountsPayable;

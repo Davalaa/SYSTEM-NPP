@@ -826,6 +826,24 @@ model CompanySetting {
   @@map("company_settings")
 }
 
+// Saldo awal saat mulai pakai sistem ini (migrasi dari sistem lama).
+// Hanya ada satu baris (singleton), ditambahkan ke perhitungan Neraca &
+// Cashflow supaya Kas/Piutang/Hutang tidak dianggap mulai dari nol.
+// Persediaan sengaja TIDAK ada di sini — nilainya sudah otomatis benar
+// lewat StockBatch (input via Inventory > Stock In), jangan sampai dobel.
+model OpeningBalance {
+  id          String   @id @default(uuid())
+  asOfDate    DateTime @default(now())
+  cashAndBank Decimal  @default(0) @db.Decimal(18, 2)
+  receivables Decimal  @default(0) @db.Decimal(18, 2)
+  payables    Decimal  @default(0) @db.Decimal(18, 2)
+  note        String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("opening_balances")
+}
+
 model ManualExpense {
   id          String                @id @default(uuid())
   date        DateTime

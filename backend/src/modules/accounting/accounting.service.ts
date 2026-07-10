@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { JournalRefType, AccountType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ACC, DEFAULT_COA } from './accounting.constants';
+import { OpeningBalanceService } from '../opening-balance/opening-balance.service';
 
 export interface JournalLine {
   debitCode: string;
@@ -12,7 +13,10 @@ export interface JournalLine {
 
 @Injectable()
 export class AccountingService implements OnModuleInit {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly openingBalance: OpeningBalanceService,
+  ) {}
 
   // Seed default CoA; akun baru yang belum ada ikut ditambahkan
   // (skipDuplicates menjaga akun lama tidak tertimpa)
@@ -279,7 +283,7 @@ export class AccountingService implements OnModuleInit {
   // ─── Cashflow Data ─────────────────────────────────────────────
 
   async getCashflowSummary() {
-    const [payments, vendorPayments, payrolls, manualExpenses, manualIncomes] =
+    const [payments, vendorPayments, payrolls, manualExpenses, manualIncomes, opening] =
       await Promise.all([
         this.prisma.payment.aggregate({ _sum: { amount: true } }),
         this.prisma.vendorPayment.aggregate({ _sum: { amount: true } }),
@@ -289,8 +293,10 @@ export class AccountingService implements OnModuleInit {
         }),
         this.prisma.manualExpense.aggregate({ _sum: { amount: true } }),
         this.prisma.manualIncome.aggregate({ _sum: { amount: true } }),
+        this.openingBalance.get(),
       ]);
 
+    const openingCash = Number(opening.cashAndBank);
     const totalIn =
       Number(payments._sum.amount ?? 0) +
       Number(manualIncomes._sum.amount ?? 0);
@@ -298,9 +304,9 @@ export class AccountingService implements OnModuleInit {
       Number(vendorPayments._sum.amount ?? 0) +
       Number(payrolls._sum.amount ?? 0) +
       Number(manualExpenses._sum.amount ?? 0);
-    const currentBalance = totalIn - totalOut;
+    const currentBalance = openingCash + totalIn - totalOut;
 
-    return { totalIn, totalOut, currentBalance };
+    return { totalIn, totalOut, currentBalance, openingCash };
   }
 
   async getCashflowProjection() {

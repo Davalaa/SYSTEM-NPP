@@ -30,6 +30,7 @@ const MODULES: { key: string; label: string }[] = [
   { key: 'vendor-payments', label: 'Vendor Payments' },
   { key: 'vendor-pricelists', label: 'Pricelist Vendor' },
   { key: 'accounting', label: 'Akuntansi & Cashflow' },
+  { key: 'opening-balance', label: 'Saldo Awal' },
   { key: 'payroll', label: 'Payroll / Gaji' },
   { key: 'manual-expenses', label: 'Pengeluaran' },
   { key: 'manual-income', label: 'Pemasukan' },

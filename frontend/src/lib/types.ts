@@ -121,6 +121,15 @@ export interface CompanySetting {
   signatoryTitle: string | null;
 }
 
+export interface OpeningBalance {
+  id: string;
+  asOfDate: string;
+  cashAndBank: number;
+  receivables: number;
+  payables: number;
+  note: string | null;
+}
+
 export interface Role {
   id: string;
   name: string;

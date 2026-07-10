@@ -28,6 +28,23 @@ function formatDate(date: Date | string | null): string {
   });
 }
 
+function formatDateTime(date: Date | string | null): string {
+  if (!date) return '-';
+  return new Date(date).toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+const movementTypeLabel: Record<string, string> = {
+  IN: 'Masuk',
+  OUT: 'Keluar',
+  ADJUSTMENT: 'Penyesuaian',
+};
+
 function formatPeriod(from?: string, to?: string): string {
   if (!from && !to) return 'Semua periode';
   return `Periode: ${from ? formatDate(from) : '...'} s/d ${to ? formatDate(to) : '...'}`;
@@ -750,5 +767,199 @@ export class ReportsController {
     return this.reportsService.getProductSalesActivity(
       fromDate ? new Date(fromDate) : undefined,
     );
+  }
+
+  // ─── Export: Riwayat Barang (Stock Traceability) ───────────────────
+
+  private buildTraceabilityRows(movements: {
+    createdAt: Date;
+    type: string;
+    quantity: number;
+    unit: string | null;
+    warehouseName: string;
+    batchNumber: string | null;
+    referenceNo: string | null;
+    note: string | null;
+  }[]) {
+    return movements.map((m) => ({
+      date: formatDateTime(m.createdAt),
+      type: movementTypeLabel[m.type] ?? m.type,
+      quantity: `${m.quantity} ${m.unit ?? ''}`.trim(),
+      warehouseName: m.warehouseName,
+      batchNumber: m.batchNumber ?? '-',
+      referenceNo: m.referenceNo ?? '-',
+      note: m.note ?? '-',
+    }));
+  }
+
+  @Get('stock-traceability/pdf')
+  async downloadStockTraceabilityPdf(
+    @Query('productId') productId: string,
+    @Query('batchNumber') batchNumber: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getStockTraceability(
+      productId,
+      batchNumber,
+    );
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Tanggal', key: 'date', width: 85 },
+      { header: 'Tipe', key: 'type', width: 55 },
+      { header: 'Jumlah', key: 'quantity', align: 'right', width: 60 },
+      { header: 'Gudang', key: 'warehouseName', width: 80 },
+      { header: 'Batch', key: 'batchNumber', width: 70 },
+      { header: 'No. Referensi', key: 'referenceNo', width: 70 },
+      { header: 'Catatan', key: 'note', width: '*' },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'RIWAYAT PERGERAKAN BARANG',
+      docSubtitle: data.product
+        ? `${data.product.code} — ${data.product.name}${batchNumber ? ` (Batch: ${batchNumber})` : ''}`
+        : 'Produk tidak ditemukan',
+      columns,
+      rows: this.buildTraceabilityRows(data.movements),
+      summaryLines: [
+        { label: 'Total Pergerakan', value: String(data.movements.length) },
+      ],
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="riwayat-barang-${data.product?.code ?? productId}.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('stock-traceability/excel')
+  async downloadStockTraceabilityExcel(
+    @Query('productId') productId: string,
+    @Query('batchNumber') batchNumber: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getStockTraceability(
+      productId,
+      batchNumber,
+    );
+
+    const columns: ExcelColumn[] = [
+      { header: 'Tanggal', key: 'date' },
+      { header: 'Tipe', key: 'type' },
+      { header: 'Jumlah', key: 'quantity' },
+      { header: 'Gudang', key: 'warehouseName' },
+      { header: 'Batch', key: 'batchNumber' },
+      { header: 'No. Referensi', key: 'referenceNo' },
+      { header: 'Catatan', key: 'note' },
+    ];
+
+    const buffer = buildExcelBuffer(
+      'Riwayat Barang',
+      columns,
+      this.buildTraceabilityRows(data.movements),
+    );
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="riwayat-barang-${data.product?.code ?? productId}.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  // ─── Export: Aktivitas Penjualan Produk ─────────────────────────────
+
+  private buildSalesActivityRows(rows: {
+    code: string;
+    name: string;
+    category: string | null;
+    lastSaleDate: string | Date | null;
+    totalQtySinceFrom: number;
+    soldSinceFrom: boolean;
+  }[]) {
+    return rows.map((r) => ({
+      code: r.code,
+      name: r.name,
+      category: r.category ?? '-',
+      lastSaleDate: formatDate(r.lastSaleDate),
+      totalQtySinceFrom: r.totalQtySinceFrom,
+      status: r.soldSinceFrom ? 'Sudah Terjual' : 'Belum Terjual',
+    }));
+  }
+
+  @Get('product-sales-activity/pdf')
+  async downloadProductSalesActivityPdf(
+    @Query('fromDate') fromDate: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getProductSalesActivity(
+      fromDate ? new Date(fromDate) : undefined,
+    );
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Kode', key: 'code', width: 60 },
+      { header: 'Nama Produk', key: 'name', width: '*' },
+      { header: 'Kategori', key: 'category', width: 70 },
+      { header: 'Terakhir Terjual', key: 'lastSaleDate', width: 70 },
+      { header: 'Qty Terjual', key: 'totalQtySinceFrom', align: 'right', width: 55 },
+      { header: 'Status', key: 'status', width: 65 },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'AKTIVITAS PENJUALAN PRODUK',
+      docSubtitle: data.fromDate
+        ? `Sejak ${formatDate(data.fromDate)}`
+        : 'Semua periode',
+      columns,
+      rows: this.buildSalesActivityRows(data.rows),
+      summaryLines: [
+        { label: 'Total Produk', value: String(data.totalProducts) },
+        { label: 'Belum Terjual', value: String(data.notSoldSinceCount) },
+      ],
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="aktivitas-penjualan-produk.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('product-sales-activity/excel')
+  async downloadProductSalesActivityExcel(
+    @Query('fromDate') fromDate: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getProductSalesActivity(
+      fromDate ? new Date(fromDate) : undefined,
+    );
+
+    const columns: ExcelColumn[] = [
+      { header: 'Kode', key: 'code' },
+      { header: 'Nama Produk', key: 'name' },
+      { header: 'Kategori', key: 'category' },
+      { header: 'Terakhir Terjual', key: 'lastSaleDate' },
+      { header: 'Qty Terjual', key: 'totalQtySinceFrom' },
+      { header: 'Status', key: 'status' },
+    ];
+
+    const buffer = buildExcelBuffer(
+      'Aktivitas Penjualan',
+      columns,
+      this.buildSalesActivityRows(data.rows),
+    );
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="aktivitas-penjualan-produk.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
   }
 }

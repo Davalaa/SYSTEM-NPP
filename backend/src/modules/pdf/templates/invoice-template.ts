@@ -79,18 +79,6 @@ function formatDateShort(date: Date | string | null | undefined): string {
   });
 }
 
-function formatDateTime(date: Date | string | null | undefined): string {
-  if (!date) return '-';
-  const d = new Date(date);
-  const datePart = formatDateShort(d);
-  const timePart = d.toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-  return `${datePart} ${timePart}`;
-}
-
 function labelRow(label: string, value: string, bold = false): Content {
   return {
     columns: [
@@ -217,7 +205,7 @@ export function buildInvoicePdf(
 
   const rightRows = [
     { label: 'No Transaksi', value: invoice.invoiceNo },
-    { label: 'Tanggal', value: formatDateTime(invoice.invoiceDate ?? invoice.createdAt) },
+    { label: 'Tanggal', value: formatDateShort(invoice.invoiceDate ?? invoice.createdAt) },
     { label: 'Kode Sales', value: '' },
     { label: 'Pelanggan', value: `${invoice.customer.code}-${invoice.customer.name}` },
     { label: 'Alamat', value: invoice.customer.address ?? '-' },

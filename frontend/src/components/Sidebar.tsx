@@ -46,6 +46,7 @@ const menuItems = [
   {
     group: 'Keuangan & Akuntansi',
     items: [
+      { label: 'Saldo Awal',       href: '/dashboard/opening-balance', icon: '🏁', module: 'opening-balance' },
       { label: 'Cashflow',         href: '/dashboard/cashflow',        icon: '📈', module: 'accounting' },
       { label: 'Jurnal Otomatis',  href: '/dashboard/accounting',      icon: '📒', module: 'accounting' },
       { label: 'Payroll / Gaji',   href: '/dashboard/payroll',         icon: '💼', module: 'payroll' },

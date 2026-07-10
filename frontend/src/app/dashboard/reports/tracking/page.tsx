@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import SearchableSelect from '@/components/SearchableSelect';
-import api from '@/lib/api';
+import api, { downloadPdf, downloadExcel } from '@/lib/api';
 import type { Product } from '@/lib/types';
 
 interface StockMovementRow {
@@ -84,6 +84,9 @@ export default function TrackingPage() {
   const [activity, setActivity] = useState<SalesActivityResponse | null>(null);
   const [loadingActivity, setLoadingActivity] = useState(false);
 
+  const [exportingTrace, setExportingTrace] = useState<'pdf' | 'excel' | null>(null);
+  const [exportingActivity, setExportingActivity] = useState<'pdf' | 'excel' | null>(null);
+
   useEffect(() => {
     api.get('/products').then((res) => setProducts(res.data));
   }, []);
@@ -119,6 +122,43 @@ export default function TrackingPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
+
+  const handleExportTrace = async (type: 'pdf' | 'excel') => {
+    if (!productId) return;
+    setExportingTrace(type);
+    try {
+      const params = new URLSearchParams({ productId });
+      if (batchNumber) params.set('batchNumber', batchNumber);
+      const url = `/reports/stock-traceability/${type}?${params.toString()}`;
+      if (type === 'pdf') {
+        await downloadPdf(url, 'riwayat-barang.pdf');
+      } else {
+        await downloadExcel(url, 'riwayat-barang.xlsx');
+      }
+    } catch {
+      alert('Gagal mengunduh file');
+    } finally {
+      setExportingTrace(null);
+    }
+  };
+
+  const handleExportActivity = async (type: 'pdf' | 'excel') => {
+    setExportingActivity(type);
+    try {
+      const params = new URLSearchParams();
+      if (fromDate) params.set('fromDate', fromDate);
+      const url = `/reports/product-sales-activity/${type}?${params.toString()}`;
+      if (type === 'pdf') {
+        await downloadPdf(url, 'aktivitas-penjualan-produk.pdf');
+      } else {
+        await downloadExcel(url, 'aktivitas-penjualan-produk.xlsx');
+      }
+    } catch {
+      alert('Gagal mengunduh file');
+    } finally {
+      setExportingActivity(null);
+    }
+  };
 
   const productOptions = products.map((p) => ({
     value: p.id,
@@ -179,6 +219,22 @@ export default function TrackingPage() {
               >
                 {loadingTrace ? 'Mencari...' : 'Cari Riwayat'}
               </button>
+              <div className="ml-auto flex gap-2">
+                <button
+                  onClick={() => handleExportTrace('pdf')}
+                  disabled={!productId || exportingTrace !== null}
+                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                >
+                  {exportingTrace === 'pdf' ? 'Mengunduh...' : '📄 Export PDF'}
+                </button>
+                <button
+                  onClick={() => handleExportTrace('excel')}
+                  disabled={!productId || exportingTrace !== null}
+                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                >
+                  {exportingTrace === 'excel' ? 'Mengunduh...' : '📊 Export Excel'}
+                </button>
+              </div>
             </div>
 
             {traceability && (
@@ -263,13 +319,29 @@ export default function TrackingPage() {
               >
                 {loadingActivity ? 'Memuat...' : 'Terapkan'}
               </button>
-              {activity && (
-                <div className="ml-auto rounded-lg bg-yellow-50 px-4 py-2 text-sm text-yellow-700">
-                  <span className="font-semibold">{activity.notSoldSinceCount}</span> dari{' '}
-                  <span className="font-semibold">{activity.totalProducts}</span> produk belum terjual
-                  {activity.fromDate ? ` sejak ${formatDate(activity.fromDate)}` : ''}
-                </div>
-              )}
+              <div className="ml-auto flex items-center gap-3">
+                {activity && (
+                  <div className="rounded-lg bg-yellow-50 px-4 py-2 text-sm text-yellow-700">
+                    <span className="font-semibold">{activity.notSoldSinceCount}</span> dari{' '}
+                    <span className="font-semibold">{activity.totalProducts}</span> produk belum terjual
+                    {activity.fromDate ? ` sejak ${formatDate(activity.fromDate)}` : ''}
+                  </div>
+                )}
+                <button
+                  onClick={() => handleExportActivity('pdf')}
+                  disabled={exportingActivity !== null}
+                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                >
+                  {exportingActivity === 'pdf' ? 'Mengunduh...' : '📄 Export PDF'}
+                </button>
+                <button
+                  onClick={() => handleExportActivity('excel')}
+                  disabled={exportingActivity !== null}
+                  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                >
+                  {exportingActivity === 'excel' ? 'Mengunduh...' : '📊 Export Excel'}
+                </button>
+              </div>
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">

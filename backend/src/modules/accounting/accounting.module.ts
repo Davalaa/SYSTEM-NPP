@@ -4,9 +4,10 @@ import { AccountingController } from './accounting.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { PdfModule } from '../pdf/pdf.module';
 import { CompanySettingsModule } from '../company-settings/company-settings.module';
+import { OpeningBalanceModule } from '../opening-balance/opening-balance.module';
 
 @Module({
-  imports: [PrismaModule, PdfModule, CompanySettingsModule],
+  imports: [PrismaModule, PdfModule, CompanySettingsModule, OpeningBalanceModule],
   controllers: [AccountingController],
   providers: [AccountingService],
   exports: [AccountingService],

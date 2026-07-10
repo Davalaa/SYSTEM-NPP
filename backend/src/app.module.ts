@@ -32,6 +32,7 @@ import { ManualExpensesModule } from './modules/manual-expenses/manual-expenses.
 import { ManualIncomeModule } from './modules/manual-income/manual-income.module';
 import { CompanySettingsModule } from './modules/company-settings/company-settings.module';
 import { OotOrdersModule } from './modules/oot-orders/oot-orders.module';
+import { OpeningBalanceModule } from './modules/opening-balance/opening-balance.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { OotOrdersModule } from './modules/oot-orders/oot-orders.module';
     ManualIncomeModule,
     CompanySettingsModule,
     OotOrdersModule,
+    OpeningBalanceModule,
   ],
   controllers: [],
   providers: [

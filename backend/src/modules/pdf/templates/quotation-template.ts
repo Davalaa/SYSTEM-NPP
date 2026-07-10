@@ -68,20 +68,13 @@ function formatDate(date: Date | null | undefined): string {
   });
 }
 
-function formatDateTime(date: Date | string | null | undefined): string {
+function formatDateShort(date: Date | string | null | undefined): string {
   if (!date) return '-';
-  const d = new Date(date);
-  const datePart = d.toLocaleDateString('id-ID', {
+  return new Date(date).toLocaleDateString('id-ID', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
   });
-  const timePart = d.toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-  return `${datePart} ${timePart}`;
 }
 
 function labelRow(label: string, value: string, bold = false): Content {
@@ -213,7 +206,7 @@ export function buildQuotationPdf(
 
   const rightRows = [
     { label: 'No Surat', value: quotation.quotationNo },
-    { label: 'Tanggal', value: formatDateTime(quotation.quotationDate ?? quotation.createdAt) },
+    { label: 'Tanggal', value: formatDateShort(quotation.quotationDate ?? quotation.createdAt) },
     { label: 'Pelanggan', value: `${quotation.customer.code}-${quotation.customer.name}` },
     { label: 'Alamat', value: quotation.customer.address ?? '-' },
     { label: 'Berlaku Hingga', value: formatDate(quotation.validUntil) },
