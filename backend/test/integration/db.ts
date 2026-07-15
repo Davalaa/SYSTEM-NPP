@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { AccountingService } from '../../src/modules/accounting/accounting.service';
 import { OpeningBalanceService } from '../../src/modules/opening-balance/opening-balance.service';
+import { OpeningBalanceItemsService } from '../../src/modules/opening-balance-items/opening-balance-items.service';
 
 // Satu PrismaClient dipakai bersama oleh semua integration test dalam satu
 // proses jest (--runInBand), supaya tidak buka banyak koneksi MySQL.
@@ -10,9 +11,11 @@ export const testPrisma = new PrismaClient();
 // dipakai test yang perlu memicu jurnal otomatis (Payment, VendorBill, dst)
 // supaya alurnya benar-benar diuji ujung ke ujung, bukan cuma isolated unit.
 export const testOpeningBalanceService = new OpeningBalanceService(testPrisma as any);
+export const testOpeningBalanceItemsService = new OpeningBalanceItemsService(testPrisma as any);
 export const testAccountingService = new AccountingService(
   testPrisma as any,
   testOpeningBalanceService,
+  testOpeningBalanceItemsService,
 );
 
 let coaSeeded = false;
@@ -67,7 +70,15 @@ export async function createTestWarehouse() {
 // Produk butuh minimal satu ProductUnitConversion isBase=true (factor 1,
 // unitName = Product.unit) — tanpa ini, resolveBaseQuantity() (dipakai PO/SO
 // create) akan menolak dengan "Satuan belum terdaftar".
-export async function createTestProduct(overrides: { purchasePrice?: number; sellingPrice?: number; unit?: string } = {}) {
+export async function createTestProduct(overrides: {
+  purchasePrice?: number;
+  sellingPrice?: number;
+  unit?: string;
+  regulatoryClass?: 'REGULAR' | 'OOT' | 'PREKURSOR';
+  activeSubstance?: string;
+  dosageForm?: string;
+  strength?: string;
+} = {}) {
   const suffix = uniqueSuffix();
   const unit = overrides.unit ?? 'BOX';
   const product = await testPrisma.product.create({
@@ -78,6 +89,10 @@ export async function createTestProduct(overrides: { purchasePrice?: number; sel
       purchasePrice: overrides.purchasePrice ?? 10000,
       sellingPrice: overrides.sellingPrice ?? 15000,
       minimumStock: 0,
+      regulatoryClass: overrides.regulatoryClass ?? 'REGULAR',
+      activeSubstance: overrides.activeSubstance,
+      dosageForm: overrides.dosageForm,
+      strength: overrides.strength,
     },
   });
   await testPrisma.productUnitConversion.create({

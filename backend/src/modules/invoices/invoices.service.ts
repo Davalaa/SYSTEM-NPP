@@ -8,6 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { stockIn, stockOut } from '../inventory/stock.helper';
 import { CreateInvoiceFromSalesOrderDto } from './dto/create-invoice-from-sales-order.dto';
+import { generateDocNo } from '../../common/doc-number.helper';
 
 @Injectable()
 export class InvoicesService {
@@ -130,7 +131,16 @@ export class InvoicesService {
       );
     }
 
-    const invoiceNo = `INV-${Date.now()}`;
+    // Format: {seq}/JL/{MMYY} — contoh: 0169/JL/0726
+    // Kode 'JL' = Jual (invoice penjualan), urut reset setiap bulan.
+    const invoiceDate = dto.invoiceDate ? new Date(dto.invoiceDate) : new Date();
+    const invoiceNo = await generateDocNo({
+      prisma: this.prisma,
+      docCode: 'JL',
+      fieldName: 'invoiceNo',
+      model: 'invoice',
+      date: invoiceDate,
+    });
     const shippingCost = dto.shippingCost ?? 0;
     const grandTotal = Number(salesOrder.grandTotal) + shippingCost;
 
@@ -222,12 +232,18 @@ export class InvoicesService {
       },
     );
 
-    // Auto journal: Piutang Usaha (D) vs Pendapatan Penjualan (K)
+
+    // Auto journal: Piutang Usaha (D) vs Pendapatan Penjualan+Hutang PPN Keluaran (K)
+    // Invoice items sudah punya subtotal (DPP) dan taxAmount terpisah dari schema.
     await this.accounting.journalInvoiceCreated(
       invoice.id,
-      Number(invoice.grandTotal),
+      invoice.items.map((item) => ({
+        subtotal: Number(item.total) - Number(item.taxAmount), // DPP = total - PPN
+        taxAmount: Number(item.taxAmount),
+      })),
       createdById,
     );
+
 
     // Auto journal: HPP (D) vs Persediaan (K)
     await this.accounting.journalCogsRecognized(
@@ -349,6 +365,32 @@ export class InvoicesService {
     return {
       message: 'Invoice berhasil dibatalkan dan stok dikembalikan ke gudang',
       invoice: updatedInvoice,
+    };
+  }
+
+  /**
+   * Update Nomor Seri Faktur Pajak (NSFP) dan tanggal faktur pajak.
+   * Dipanggil terpisah dari create karena NSFP resmi diterbitkan di e-Faktur
+   * DJP setelah invoice dibuat — bukan saat awal entry transaksi.
+   */
+  async updateNsfp(
+    id: string,
+    nsfp: string | null,
+    nsfpDate: string | null,
+  ) {
+    await this.findOne(id); // Validasi invoice ada
+
+    const updated = await this.prisma.invoice.update({
+      where: { id },
+      data: {
+        nsfp: nsfp || null,
+        nsfpDate: nsfpDate ? new Date(nsfpDate) : null,
+      },
+    });
+
+    return {
+      message: 'NSFP berhasil diperbarui',
+      invoice: updated,
     };
   }
 }

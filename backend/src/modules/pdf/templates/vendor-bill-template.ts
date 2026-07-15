@@ -10,6 +10,8 @@ interface VendorBillItem {
   price: number;
   discount: number;
   total: number;
+  batchNumber?: string | null;
+  expirationDate?: Date | string | null;
 }
 
 interface VendorBillData {
@@ -71,6 +73,16 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
       fontSize: 9,
     },
     {
+      text: item.batchNumber || '-',
+      alignment: 'center',
+      fontSize: 9,
+    },
+    {
+      text: formatDate(item.expirationDate),
+      alignment: 'center',
+      fontSize: 9,
+    },
+    {
       text: `${Number(item.quantity)} ${item.product.unit}`,
       alignment: 'center',
     },
@@ -90,12 +102,12 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
 
   const noteContent: Content[] = bill.note
     ? [
-        {
-          margin: [0, 20, 0, 0],
-          text: [{ text: 'Catatan: ', bold: true }, { text: bill.note }],
-          fontSize: 9,
-        },
-      ]
+      {
+        margin: [0, 20, 0, 0],
+        text: [{ text: 'Catatan: ', bold: true }, { text: bill.note }],
+        fontSize: 9,
+      },
+    ]
     : [];
 
   const statusLabel =
@@ -199,10 +211,10 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                 : { text: '-' },
               bill.vendor.phone
                 ? {
-                    text: `Telp: ${bill.vendor.phone}`,
-                    fontSize: 9,
-                    color: '#374151',
-                  }
+                  text: `Telp: ${bill.vendor.phone}`,
+                  fontSize: 9,
+                  color: '#374151',
+                }
                 : { text: '' },
             ],
           },
@@ -256,23 +268,23 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
               },
               bill.paidAt
                 ? {
-                    columns: [
-                      {
-                        width: 110,
-                        text: 'Tanggal Dibayar:',
-                        fontSize: 9,
-                        color: '#059669',
-                        bold: true,
-                      },
-                      {
-                        width: '*',
-                        text: formatDate(bill.paidAt),
-                        fontSize: 9,
-                        color: '#059669',
-                        bold: true,
-                      },
-                    ],
-                  }
+                  columns: [
+                    {
+                      width: 110,
+                      text: 'Tanggal Dibayar:',
+                      fontSize: 9,
+                      color: '#059669',
+                      bold: true,
+                    },
+                    {
+                      width: '*',
+                      text: formatDate(bill.paidAt),
+                      fontSize: 9,
+                      color: '#059669',
+                      bold: true,
+                    },
+                  ],
+                }
                 : { text: '' },
             ],
           },
@@ -284,11 +296,14 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
       {
         table: {
           headerRows: 1,
-          widths: [25, '*', 65, 80, 50, 90],
+          // Lebar kolom: No, Produk, Batch, ED, Qty, Harga, Disc, Total
+          widths: [22, '*', 55, 60, 45, 65, 35, 75],
           body: [
             [
               { text: 'No.', style: 'tableHeader', alignment: 'center' },
               { text: 'Produk / Deskripsi', style: 'tableHeader' },
+              { text: 'Batch', style: 'tableHeader', alignment: 'center' },
+              { text: 'ED', style: 'tableHeader', alignment: 'center' },
               { text: 'Qty', style: 'tableHeader', alignment: 'center' },
               {
                 text: 'Harga Satuan',

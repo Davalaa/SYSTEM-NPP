@@ -73,6 +73,11 @@ export class CreateSalesOrderDto {
   discount?: number; // diskon global nominal
 
   @IsOptional()
+  @IsNumber()
+  @Min(0)
+  tax?: number; // PPN global dalam persentase (%)
+
+  @IsOptional()
   @IsString()
   note?: string;
 

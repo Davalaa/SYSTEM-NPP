@@ -11,7 +11,9 @@ import { CreateUnitConversionDto } from './dto/create-unit-conversion.dto';
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+  ) {}
 
   async findAll(search?: string, categoryId?: string) {
     return this.prisma.product.findMany({
@@ -78,6 +80,7 @@ export class ProductsService {
       }
     }
 
+
     return this.prisma.$transaction(async (tx) => {
       const product = await tx.product.create({
         data: {
@@ -88,6 +91,10 @@ export class ProductsService {
           purchasePrice: dto.purchasePrice,
           sellingPrice: dto.sellingPrice,
           minimumStock: dto.minimumStock,
+          regulatoryClass: dto.regulatoryClass,
+          activeSubstance: dto.activeSubstance,
+          dosageForm: dto.dosageForm,
+          strength: dto.strength,
         },
       });
 
@@ -147,6 +154,10 @@ export class ProductsService {
           purchasePrice: dto.purchasePrice,
           sellingPrice: dto.sellingPrice,
           minimumStock: dto.minimumStock,
+          regulatoryClass: dto.regulatoryClass,
+          activeSubstance: dto.activeSubstance,
+          dosageForm: dto.dosageForm,
+          strength: dto.strength,
         },
       });
 

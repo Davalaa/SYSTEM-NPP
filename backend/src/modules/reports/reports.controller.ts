@@ -752,7 +752,132 @@ export class ReportsController {
     res.end(buffer);
   }
 
+  // ─── Laporan Arus Kas ────────────────────────────────────────────────
+
+  @Get('cash-flow')
+  getCashFlow(@Query('from') from?: string, @Query('to') to?: string) {
+    return this.reportsService.getCashFlowStatement({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+  }
+
+  @Get('cash-flow/pdf')
+  async downloadCashFlowPdf(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getCashFlowStatement({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Keterangan', key: 'label' },
+      { header: 'Jumlah', key: 'value', align: 'right', width: 150 },
+    ];
+
+    const rows = [
+      { label: 'I. AKTIVITAS OPERASI', value: '' },
+      { label: 'Laba Sebelum Pajak', value: formatRupiah(data.aktivitasOperasi.labaSebelumPajak) },
+      { label: 'Penyusutan', value: formatRupiah(data.aktivitasOperasi.penyesuaian.penyusutan) },
+      { label: 'Perubahan Piutang Usaha', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.piutangUsaha) },
+      { label: 'Perubahan Persediaan', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.persediaan) },
+      { label: 'Perubahan Pajak Dibayar Dimuka', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakDibayarDimuka) },
+      { label: 'Perubahan Hutang Usaha', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.hutangUsaha) },
+      { label: 'Perubahan Hutang Pajak', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakYMHDibayar) },
+      { label: 'Perubahan Beban MHD', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.bebanYMHDibayar) },
+      { label: 'KAS BERSIH DARI OPERASI', value: formatRupiah(data.aktivitasOperasi.kasNetOperasi) },
+      { label: '', value: '' },
+      { label: 'II. AKTIVITAS INVESTASI', value: '' },
+      { label: 'Pembelian Aset Tetap', value: formatRupiah(data.aktivitasInvestasi.pembelianAsetTetap) },
+      { label: 'Penjualan Aset Tetap', value: formatRupiah(data.aktivitasInvestasi.penjualanAsetTetap) },
+      { label: 'KAS BERSIH DARI INVESTASI', value: formatRupiah(data.aktivitasInvestasi.kasNetInvestasi) },
+      { label: '', value: '' },
+      { label: 'III. AKTIVITAS PENDANAAN', value: '' },
+      { label: 'Penambahan Modal', value: formatRupiah(data.aktivitasPendanaan.penambahanModal) },
+      { label: 'Pinjaman Bank', value: formatRupiah(data.aktivitasPendanaan.pinjaman) },
+      { label: 'Pembayaran Dividen', value: formatRupiah(data.aktivitasPendanaan.dividen) },
+      { label: 'KAS BERSIH DARI PENDANAAN', value: formatRupiah(data.aktivitasPendanaan.kasNetPendanaan) },
+      { label: '', value: '' },
+      { label: 'KENAIKAN (PENURUNAN) KAS BERSIH', value: formatRupiah(data.kenaikankasTotal) },
+      { label: 'Kas & Setara Kas Awal Periode', value: formatRupiah(data.kasAwal) },
+      { label: 'KAS & SETARA KAS AKHIR PERIODE', value: formatRupiah(data.kasAkhir) },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'LAPORAN ARUS KAS',
+      docSubtitle: formatPeriod(from, to),
+      columns,
+      rows,
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-arus-kas.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  // ─── Laporan Perubahan Ekuitas ────────────────────────────────────────
+
+  @Get('equity-statement')
+  getEquityStatement(@Query('from') from?: string, @Query('to') to?: string) {
+    return this.reportsService.getEquityStatement({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+  }
+
+  @Get('equity-statement/pdf')
+  async downloadEquityStatementPdf(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getEquityStatement({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Keterangan', key: 'label', width: '*' },
+      { header: 'Modal Saham', key: 'modal', align: 'right', width: 110 },
+      { header: 'Laba Ditahan', key: 'labaDitahan', align: 'right', width: 110 },
+      { header: 'Jumlah Ekuitas', key: 'total', align: 'right', width: 110 },
+    ];
+
+    const t = data.tabel;
+    const rows = [
+      { label: t.saldoAwal.label, modal: formatRupiah(t.saldoAwal.modal), labaDitahan: formatRupiah(t.saldoAwal.labaDitahan), total: formatRupiah(t.saldoAwal.total) },
+      { label: t.setoranModal.label, modal: formatRupiah(t.setoranModal.modal), labaDitahan: '-', total: formatRupiah(t.setoranModal.total) },
+      { label: t.labaTahunBerjalan.label, modal: '-', labaDitahan: formatRupiah(t.labaTahunBerjalan.labaDitahan), total: formatRupiah(t.labaTahunBerjalan.total) },
+      { label: t.saldoAkhir.label, modal: formatRupiah(t.saldoAkhir.modal), labaDitahan: formatRupiah(t.saldoAkhir.labaDitahan), total: formatRupiah(t.saldoAkhir.total) },
+    ];
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'LAPORAN PERUBAHAN EKUITAS',
+      docSubtitle: formatPeriod(from, to),
+      columns,
+      rows,
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-perubahan-ekuitas.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
   // ─── Tracking Barang ────────────────────────────────────────────────
+
 
   @Get('stock-traceability')
   getStockTraceability(

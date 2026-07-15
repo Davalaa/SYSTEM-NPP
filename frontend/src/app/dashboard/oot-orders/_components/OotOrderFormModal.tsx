@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import SearchableSelect from '@/components/SearchableSelect';
-import type { Vendor } from '@/lib/types';
+import type { Product, Vendor } from '@/lib/types';
 
 interface Props {
   onDone: () => void;
@@ -11,6 +11,7 @@ interface Props {
 }
 
 interface ItemRow {
+  productId: string;
   namaObat: string;
   zatAktif: string;
   bentukSediaan: string;
@@ -19,6 +20,7 @@ interface ItemRow {
 }
 
 const emptyRow = (): ItemRow => ({
+  productId: '',
   namaObat: '',
   zatAktif: '',
   bentukSediaan: '',
@@ -36,6 +38,7 @@ const DOC_PRESETS = [
 
 export default function OotOrderFormModal({ onDone, onCancel }: Props) {
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [vendorId, setVendorId] = useState('');
   const [letterDate, setLetterDate] = useState(
     new Date().toISOString().split('T')[0],
@@ -51,12 +54,43 @@ export default function OotOrderFormModal({ onDone, onCancel }: Props) {
 
   useEffect(() => {
     api.get('/vendors').then((res) => setVendors(res.data));
+    api.get('/products').then((res) => setProducts(res.data));
   }, []);
+
+  // Produk non-REGULAR ditaruh di atas supaya gampang ditemukan, tapi
+  // produk REGULAR tetap boleh dipilih manual kalau perlu.
+  const productOptions = [...products]
+    .sort((a, b) =>
+      a.regulatoryClass === b.regulatoryClass
+        ? a.name.localeCompare(b.name)
+        : a.regulatoryClass === 'REGULAR'
+          ? 1
+          : -1,
+    )
+    .map((p) => ({
+      value: p.id,
+      label: `${p.regulatoryClass !== 'REGULAR' ? `[${p.regulatoryClass}] ` : ''}${p.code} — ${p.name}`,
+    }));
 
   const setItem = (index: number, patch: Partial<ItemRow>) => {
     setItems((prev) =>
       prev.map((it, i) => (i === index ? { ...it, ...patch } : it)),
     );
+  };
+
+  const handleSelectProduct = (index: number, productId: string) => {
+    const product = products.find((p) => p.id === productId);
+    if (!product) {
+      setItem(index, { productId: '' });
+      return;
+    }
+    setItem(index, {
+      productId,
+      namaObat: product.name,
+      zatAktif: product.activeSubstance ?? '',
+      bentukSediaan: product.dosageForm ?? '',
+      kekuatan: product.strength ?? '',
+    });
   };
 
   const addRow = () => setItems((prev) => [...prev, emptyRow()]);
@@ -95,6 +129,7 @@ export default function OotOrderFormModal({ onDone, onCancel }: Props) {
       docTitle: docTitle.trim(),
       note: note || undefined,
       items: validItems.map((it) => ({
+        productId: it.productId || undefined,
         namaObat: it.namaObat.trim(),
         zatAktif: it.zatAktif.trim(),
         bentukSediaan: it.bentukSediaan.trim(),
@@ -119,7 +154,7 @@ export default function OotOrderFormModal({ onDone, onCancel }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+      <div className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
         <h3 className="text-lg font-semibold text-gray-900">
           Buat Surat Pesanan Obat Regulasi Khusus
         </h3>
@@ -212,12 +247,13 @@ export default function OotOrderFormModal({ onDone, onCancel }: Props) {
         </div>
 
         <label className="mb-1 block text-sm font-medium text-gray-700">
-          Prekursor yang Dipesan *
+          Obat/Prekursor yang Dipesan *
         </label>
         <div className="overflow-x-auto rounded-lg border border-gray-200">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
               <tr>
+                <th className="w-48 px-2 py-2">Produk (opsional)</th>
                 <th className="px-2 py-2">Nama Obat</th>
                 <th className="px-2 py-2">Zat Aktif</th>
                 <th className="px-2 py-2">Bentuk Sediaan</th>
@@ -229,6 +265,14 @@ export default function OotOrderFormModal({ onDone, onCancel }: Props) {
             <tbody className="divide-y divide-gray-100">
               {items.map((item, index) => (
                 <tr key={index}>
+                  <td className="px-2 py-1.5">
+                    <SearchableSelect
+                      options={productOptions}
+                      value={item.productId}
+                      onChange={(v) => handleSelectProduct(index, v)}
+                      placeholder="Pilih produk..."
+                    />
+                  </td>
                   <td className="px-2 py-1.5">
                     <input
                       type="text"

@@ -1,5 +1,12 @@
 import { Type } from 'class-transformer';
-import { IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
+import { ProductRegulatoryClass } from '@prisma/client';
 
 export class CreateProductDto {
   @IsString()
@@ -33,4 +40,20 @@ export class CreateProductDto {
   @IsNumber()
   @Min(0)
   minimumStock: number;
+
+  @IsOptional()
+  @IsEnum(ProductRegulatoryClass)
+  regulatoryClass?: ProductRegulatoryClass;
+
+  @IsOptional()
+  @IsString()
+  activeSubstance?: string;
+
+  @IsOptional()
+  @IsString()
+  dosageForm?: string;
+
+  @IsOptional()
+  @IsString()
+  strength?: string;
 }

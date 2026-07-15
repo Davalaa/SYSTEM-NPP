@@ -11,25 +11,23 @@ const ROMAN_MONTHS = [
 export class OotOrdersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private readonly detailInclude = {
+    vendor: true,
+    createdBy: { select: { id: true, name: true } },
+    items: { include: { product: { select: { id: true, name: true, code: true } } } },
+  } satisfies Prisma.OotOrderInclude;
+
   async findAll() {
     return this.prisma.ootOrder.findMany({
       orderBy: { letterDate: 'desc' },
-      include: {
-        vendor: true,
-        createdBy: { select: { id: true, name: true } },
-        items: true,
-      },
+      include: this.detailInclude,
     });
   }
 
   async findOne(id: string) {
     const order = await this.prisma.ootOrder.findUnique({
       where: { id },
-      include: {
-        vendor: true,
-        createdBy: { select: { id: true, name: true } },
-        items: true,
-      },
+      include: this.detailInclude,
     });
 
     if (!order) {
@@ -74,7 +72,7 @@ export class OotOrdersService {
     return this.prisma.$transaction(async (tx) => {
       const letterNo = await this.generateLetterNo(tx, letterDate, docCode);
 
-      return tx.ootOrder.create({
+      const created = await tx.ootOrder.create({
         data: {
           letterNo,
           docCode,
@@ -85,6 +83,7 @@ export class OotOrdersService {
           createdById,
           items: {
             create: dto.items.map((item) => ({
+              productId: item.productId,
               namaObat: item.namaObat,
               zatAktif: item.zatAktif,
               bentukSediaan: item.bentukSediaan,
@@ -93,11 +92,12 @@ export class OotOrdersService {
             })),
           },
         },
-        include: {
-          vendor: true,
-          createdBy: { select: { id: true, name: true } },
-          items: true,
-        },
+        select: { id: true },
+      });
+
+      return tx.ootOrder.findUniqueOrThrow({
+        where: { id: created.id },
+        include: this.detailInclude,
       });
     });
   }

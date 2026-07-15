@@ -258,6 +258,7 @@ export default function InvoicesPage() {
           onCancel={() => setPaymentTarget(null)}
         />
       )}
+
     </div>
   );
 }

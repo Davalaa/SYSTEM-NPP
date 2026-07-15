@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE `products`
+  ADD COLUMN `regulatoryClass` ENUM('REGULAR', 'OOT', 'PREKURSOR') NOT NULL DEFAULT 'REGULAR',
+  ADD COLUMN `activeSubstance` VARCHAR(191) NULL,
+  ADD COLUMN `dosageForm` VARCHAR(191) NULL,
+  ADD COLUMN `strength` VARCHAR(191) NULL;

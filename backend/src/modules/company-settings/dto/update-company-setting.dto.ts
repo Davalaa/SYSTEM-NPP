@@ -1,4 +1,4 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsDateString, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 
 export class UpdateCompanySettingDto {
   @IsOptional()
@@ -56,4 +56,26 @@ export class UpdateCompanySettingDto {
   @IsOptional()
   @IsString()
   signatoryTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  sphSignatoryName?: string;
+
+  @IsOptional()
+  @IsString()
+  sphSignatoryTitle?: string;
+  // ── Tarif PPN Default ──────────────────────────────────────────────────────
+  // Nilai dalam persen (mis. 11 untuk 11%). Minimal 0.
+  // Perubahan ini berlaku untuk produk baru yang dibuat setelahnya —
+  // tidak otomatis mengubah tarif produk lama yang sudah ada.
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  defaultVatRate?: number;
+
+  // Tanggal mulai berlaku tarif baru (opsional, untuk audit trail).
+  // Format ISO 8601 string, mis. "2025-01-01T00:00:00.000Z".
+  @IsOptional()
+  @IsDateString()
+  vatEffectiveDate?: string;
 }

@@ -42,6 +42,8 @@ export interface CompanyInfo {
   city?: string | null;
   signatoryName?: string | null;
   signatoryTitle?: string | null;
+  sphSignatoryName?: string | null;
+  sphSignatoryTitle?: string | null;
 }
 
 export const FALLBACK_COMPANY: CompanyInfo = {
@@ -198,6 +200,7 @@ export function buildFakturHeader(
   docTitle: string,
   rightRows: { label: string; value: string }[],
   extraLeftLines: Content[] = [],
+  logoMarginTop: number = 0,
 ): Content[] {
   const info = company ?? FALLBACK_COMPANY;
   const logo = info.logoBase64 || NPP_LOGO_BASE64;
@@ -233,7 +236,7 @@ export function buildFakturHeader(
   return [
     {
       columns: [
-        { width: 95, image: logo, fit: [92, 92], margin: [0, -8, 0, 0] },
+        { width: 95, image: logo, fit: [92, 92], margin: [0, logoMarginTop, 0, 0] },
         { width: '*', stack: leftLines, margin: [10, 0, 10, 0] },
         { width: 230, stack: rightStack },
       ],

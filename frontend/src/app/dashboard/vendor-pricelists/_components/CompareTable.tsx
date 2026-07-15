@@ -48,7 +48,7 @@ export default function CompareTable({ results, search }: Props) {
         const minHet   = lowestOf(item.vendors, 'het');
 
         return (
-          <div key={item.productName} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <div key={`${item.productName}|${item.sediaan ?? ''}|${item.kemasan ?? ''}`} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
             {/* Product info header */}
             <div className="border-b bg-gradient-to-r from-blue-50 to-white px-5 py-3">
               <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
@@ -93,7 +93,7 @@ export default function CompareTable({ results, search }: Props) {
                     const isCheapestHna = v.hna != null && v.hna === minHna;
                     return (
                       <tr
-                        key={v.vendorId + v.pricelistId}
+                        key={`${v.vendorId}|${v.pricelistId}`}
                         className={`hover:bg-gray-50 transition-colors ${isCheapestHna ? 'bg-green-50/40' : ''}`}
                       >
                         <td className="px-4 py-3">

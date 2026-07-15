@@ -232,6 +232,11 @@ export default function ItemLinesEditor({
                     onChange={(e) => setItem(index, { taxRate: e.target.value })}
                     className={inputCls}
                   />
+                  {item.productId && (Number(item.taxRate) || 0) === 0 && (
+                    <span className="mt-1 block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                      ⚠️ Bebas PPN (0%)
+                    </span>
+                 )}
                 </td>
               )}
               {showBatch && (batchOptions && !manualRows.has(index) ? (

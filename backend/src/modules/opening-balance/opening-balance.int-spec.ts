@@ -1,4 +1,5 @@
 import { OpeningBalanceService } from './opening-balance.service';
+import { OpeningBalanceItemsService } from '../opening-balance-items/opening-balance-items.service';
 import { ReportsService } from '../reports/reports.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { testPrisma } from '../../../test/integration/db';
@@ -8,8 +9,9 @@ import { testPrisma } from '../../../test/integration/db';
 // supaya tidak bergantung pada data lain yang mungkin ada di database test.
 describe('OpeningBalance + pengaruhnya ke Neraca & Cashflow (integration)', () => {
   const openingBalanceService = new OpeningBalanceService(testPrisma as any);
-  const reportsService = new ReportsService(testPrisma as any, openingBalanceService);
-  const accountingService = new AccountingService(testPrisma as any, openingBalanceService);
+  const openingBalanceItemsService = new OpeningBalanceItemsService(testPrisma as any);
+  const reportsService = new ReportsService(testPrisma as any, openingBalanceService, openingBalanceItemsService);
+  const accountingService = new AccountingService(testPrisma as any, openingBalanceService, openingBalanceItemsService);
 
   afterEach(async () => {
     // reset ke default supaya tidak bocor ke test lain
@@ -36,22 +38,19 @@ describe('OpeningBalance + pengaruhnya ke Neraca & Cashflow (integration)', () =
     expect(Number(ob.payables)).toBe(2000000);
   });
 
-  it('Neraca (Balance Sheet) menambahkan saldo awal ke Kas/Piutang/Hutang, bukan menimpa', async () => {
+  // receivables/payables pada OpeningBalance singleton sudah vestigial —
+  // piutang/hutang awal sekarang lewat sub-ledger OpeningBalanceItem, lihat
+  // opening-balance-items.int-spec.ts. Di sini hanya cashAndBank yang dites.
+  it('Neraca (Balance Sheet) menambahkan Kas & Bank saldo awal, bukan menimpa', async () => {
     await openingBalanceService.update({ asOfDate: '2020-01-01' });
     const before = await reportsService.getBalanceSheet();
 
-    await openingBalanceService.update({
-      cashAndBank: 1000000,
-      receivables: 300000,
-      payables: 100000,
-    });
+    await openingBalanceService.update({ cashAndBank: 1000000 });
     const after = await reportsService.getBalanceSheet();
 
     expect(after.assets.cash - before.assets.cash).toBe(1000000);
-    expect(after.assets.accountsReceivable - before.assets.accountsReceivable).toBe(300000);
-    expect(after.liabilities.accountsPayable - before.liabilities.accountsPayable).toBe(100000);
-    // Ekuitas = plug (Aset - Liabilitas), jadi ikut naik sesuai selisih aset-liabilitas
-    expect(after.equity.total - before.equity.total).toBe(1000000 + 300000 - 100000);
+    // Ekuitas = plug (Aset - Liabilitas), jadi ikut naik sesuai kas yang bertambah
+    expect(after.equity.total - before.equity.total).toBe(1000000);
   });
 
   it('Neraca dengan asOfDate SEBELUM tanggal berlaku saldo awal TIDAK ikut menghitungnya', async () => {

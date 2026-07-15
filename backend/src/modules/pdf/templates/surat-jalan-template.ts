@@ -74,7 +74,7 @@ export function buildSuratJalanPdf(
     pageMargins: [40, 40, 40, 40],
 
     content: [
-      ...buildFakturHeader(info, 'SURAT JALAN', rightRows),
+      ...buildFakturHeader(info, 'SURAT JALAN', rightRows, [], -20),
 
       {
         margin: [0, 12, 0, 0],

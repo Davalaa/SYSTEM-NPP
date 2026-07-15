@@ -54,7 +54,7 @@ export default function VendorForm({ initial, onSubmit, onCancel }: Props) {
   const fields = [
     { label: 'Kode Vendor*', field: 'code', type: 'text', placeholder: 'VND-001' },
     { label: 'Nama Vendor*', field: 'name', type: 'text', placeholder: 'PT Supplier Jaya' },
-    { label: 'Email', field: 'email', type: 'email', placeholder: 'info@supplier.com' },
+    { label: 'Email (opsional)', field: 'email', type: 'email', placeholder: 'info@supplier.com' },
     { label: 'No. Telepon', field: 'phone', type: 'text', placeholder: '021-12345678' },
     { label: 'Alamat', field: 'address', type: 'text', placeholder: 'Jl. Industri No. 5' },
   ];

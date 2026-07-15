@@ -7,6 +7,7 @@ import { PurchaseOrderStatus, VendorBillStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveBaseQuantity } from '../inventory/unit-conversion.helper';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
+import { generateDocNo } from '../../common/doc-number.helper';
 
 @Injectable()
 export class PurchaseOrdersService {
@@ -108,9 +109,20 @@ export class PurchaseOrdersService {
     const discount = dto.discount ?? 0;
     const grandTotal = subtotal - discount;
 
+    // Format: {seq}/PB/{MMYY} — contoh: 0370/PB/0726
+    // Kode 'PB' = Pembelian, urut reset setiap bulan.
+    const orderDate = dto.orderDate ? new Date(dto.orderDate) : new Date();
+    const purchaseOrderNo = await generateDocNo({
+      prisma: this.prisma,
+      docCode: 'PB',
+      fieldName: 'purchaseOrderNo',
+      model: 'purchaseOrder',
+      date: orderDate,
+    });
+
     const purchaseOrder = await this.prisma.purchaseOrder.create({
       data: {
-        purchaseOrderNo: `PO-${Date.now()}`,
+        purchaseOrderNo,
         vendorId: dto.vendorId,
         buyerId: createdById,
         createdById,

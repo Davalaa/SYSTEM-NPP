@@ -114,11 +114,11 @@ export function buildQuotationPdf(
     { text: recipient, bold: true },
     ...(quotation.customer.address
       ? [
-          {
-            text: quotation.customer.address,
-            margin: [0, 0, 0, 0] as [number, number, number, number],
-          },
-        ]
+        {
+          text: quotation.customer.address,
+          margin: [0, 0, 0, 0] as [number, number, number, number],
+        },
+      ]
       : []),
 
     { text: 'Dengan Hormat,', margin: [0, 16, 0, 4] },
@@ -131,8 +131,7 @@ export function buildQuotationPdf(
     { text: 'Kondisi Penawaran :', bold: true, margin: [0, 0, 0, 4] },
     {
       ol: [
-        `Harga sudah termasuk PPN ${
-          Number(quotation.tax) > 0 ? Number(quotation.tax) : 11
+        `Harga sudah termasuk PPN ${Number(quotation.tax) > 0 ? Number(quotation.tax) : 11
         }%.`,
         info.bankName && info.bankAccountNo
           ? `Pembayaran melalui transfer Bank ${info.bankName} No. Rek ${info.bankAccountNo} an. ${info.bankAccountName ?? info.companyName}.`
@@ -150,24 +149,24 @@ export function buildQuotationPdf(
 
     { text: 'Hormat Kami,', margin: [0, 0, 0, 2] },
     { text: cityDate, margin: [0, 0, 0, 2] },
-    { text: info.companyName, bold: true, margin: [0, 0, 0, 40] },
-    ...(info.signatoryName
+    { text: info.companyName, bold: true, margin: [0, 0, 0, 60] },
+    ...(info.sphSignatoryName || info.signatoryName
       ? [
-          {
-            text: info.signatoryName,
-            bold: true,
-            decoration: 'underline' as const,
-          },
-          ...(info.signatoryTitle
-            ? [
-                {
-                  text: info.signatoryTitle,
-                  bold: true,
-                  margin: [0, 3, 0, 0] as [number, number, number, number],
-                },
-              ]
-            : []),
-        ]
+        {
+          text: info.sphSignatoryName || info.signatoryName || '',
+          bold: true,
+          decoration: 'underline' as const,
+        },
+        ...(info.sphSignatoryTitle || info.signatoryTitle
+          ? [
+            {
+              text: info.sphSignatoryTitle || info.signatoryTitle || '',
+              bold: true,
+              margin: [0, 3, 0, 0] as [number, number, number, number],
+            },
+          ]
+          : []),
+      ]
       : [{ text: '(________________________)' }]),
   ];
 
@@ -275,30 +274,30 @@ export function buildQuotationPdf(
               ],
               ...(totalItemTax > 0
                 ? [
-                    [
-                      { text: 'PPN Item', style: 'summaryLabel' },
-                      {
-                        text: formatRupiah(totalItemTax),
-                        style: 'summaryValue',
-                        alignment: 'right' as const,
-                      },
-                    ],
-                  ]
+                  [
+                    { text: 'PPN Item', style: 'summaryLabel' },
+                    {
+                      text: formatRupiah(totalItemTax),
+                      style: 'summaryValue',
+                      alignment: 'right' as const,
+                    },
+                  ],
+                ]
                 : []),
               ...(Number(quotation.tax) > 0
                 ? [
-                    [
-                      {
-                        text: `PPN Global (${quotation.tax}%)`,
-                        style: 'summaryLabel',
-                      },
-                      {
-                        text: formatRupiah(globalTaxAmount),
-                        style: 'summaryValue',
-                        alignment: 'right' as const,
-                      },
-                    ],
-                  ]
+                  [
+                    {
+                      text: `PPN Global (${quotation.tax}%)`,
+                      style: 'summaryLabel',
+                    },
+                    {
+                      text: formatRupiah(globalTaxAmount),
+                      style: 'summaryValue',
+                      alignment: 'right' as const,
+                    },
+                  ],
+                ]
                 : []),
               [
                 { text: 'TOTAL', style: 'summaryLabelBold' },
@@ -317,12 +316,12 @@ export function buildQuotationPdf(
 
     ...(quotation.note
       ? [
-          {
-            margin: [0, 16, 0, 0] as [number, number, number, number],
-            text: [{ text: 'Catatan: ', bold: true }, quotation.note],
-            fontSize: PDF_FONT.note,
-          },
-        ]
+        {
+          margin: [0, 16, 0, 0] as [number, number, number, number],
+          text: [{ text: 'Catatan: ', bold: true }, quotation.note],
+          fontSize: PDF_FONT.note,
+        },
+      ]
       : []),
   ];
 

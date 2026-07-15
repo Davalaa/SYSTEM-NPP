@@ -157,26 +157,26 @@ export function buildInvoicePdf(
 
     { text: 'Hormat Kami,', fontSize: PDF_FONT.note, margin: [0, 0, 0, 2] },
     { text: cityDate, fontSize: PDF_FONT.note, margin: [0, 0, 0, 2] },
-    { text: info.companyName, bold: true, fontSize: PDF_FONT.note, margin: [0, 0, 0, 20] },
+    { text: info.companyName, bold: true, fontSize: PDF_FONT.note, margin: [0, 0, 0, 60] },
     ...(info.signatoryName
       ? [
-          {
-            text: info.signatoryName,
-            bold: true,
-            fontSize: PDF_FONT.note,
-            decoration: 'underline' as const,
-          },
-          ...(info.signatoryTitle
-            ? [
-                {
-                  text: info.signatoryTitle,
-                  bold: true,
-                  fontSize: PDF_FONT.note,
-                  margin: [0, 3, 0, 0] as [number, number, number, number],
-                },
-              ]
-            : []),
-        ]
+        {
+          text: info.signatoryName,
+          bold: true,
+          fontSize: PDF_FONT.note,
+          decoration: 'underline' as const,
+        },
+        ...(info.signatoryTitle
+          ? [
+            {
+              text: info.signatoryTitle,
+              bold: true,
+              fontSize: PDF_FONT.note,
+              margin: [0, 3, 0, 0] as [number, number, number, number],
+            },
+          ]
+          : []),
+      ]
       : [{ text: '(________________________)', fontSize: PDF_FONT.note }]),
   ];
 
@@ -194,23 +194,21 @@ export function buildInvoicePdf(
   const bankExtraLines: Content[] =
     info.bankName || info.bankAccountNo
       ? [
-          {
-            text: `BANK ${info.bankName ?? ''} : ${info.bankAccountNo ?? ''} a.n ${info.bankAccountName ?? info.companyName}`,
-            bold: true,
-            fontSize: PDF_FONT.companyInfo,
-            margin: [0, 4, 0, 0],
-          },
-        ]
+        {
+          text: `BANK ${info.bankName ?? ''} : ${info.bankAccountNo ?? ''} a.n ${info.bankAccountName ?? info.companyName}`,
+          bold: true,
+          fontSize: PDF_FONT.companyInfo,
+          margin: [0, 4, 0, 0],
+        },
+      ]
       : [];
 
   const rightRows = [
     { label: 'No Transaksi', value: invoice.invoiceNo },
     { label: 'Tanggal', value: formatDateShort(invoice.invoiceDate ?? invoice.createdAt) },
-    { label: 'Kode Sales', value: '' },
+    { label: 'Tanggal Jt', value: formatDateShort(invoice.dueDate) },
     { label: 'Pelanggan', value: `${invoice.customer.code}-${invoice.customer.name}` },
     { label: 'Alamat', value: invoice.customer.address ?? '-' },
-    { label: 'Dokter', value: '' },
-    { label: 'Rumah Sakit', value: '' },
   ];
 
   const itemRows: TableCell[][] = items.map((item, index) => {
@@ -259,14 +257,14 @@ export function buildInvoicePdf(
 
   const lampiranPage: Content[] = [
     {
-      text: `Lampiran : ${invoice.invoiceNo}`,
+      text: ` `,
       bold: true,
       fontSize: PDF_FONT.summaryTotal,
       margin: [0, 0, 0, 8],
       pageBreak: 'before' as const,
     },
 
-    ...buildFakturHeader(info, 'FAKTUR PENJUALAN', rightRows, bankExtraLines),
+    ...buildFakturHeader(info, 'FAKTUR PENJUALAN', rightRows, bankExtraLines, -15),
 
     {
       margin: [0, 12, 0, 0],
@@ -361,10 +359,6 @@ export function buildInvoicePdf(
                 },
               ],
               [
-                { text: 'Tanggal Jt', style: 'summaryLabel' },
-                { text: formatDateShort(invoice.dueDate), style: 'summaryValue', alignment: 'right' },
-              ],
-              [
                 { text: 'TOTAL AKHIR', style: 'summaryLabelBold' },
                 {
                   text: formatNum(Number(invoice.grandTotal)),
@@ -393,35 +387,34 @@ export function buildInvoicePdf(
         {
           width: '*',
           stack: [
-            { text: 'Hormat Kami,', alignment: 'center', fontSize: PDF_FONT.signature },
-            { text: '\n\n\n\n\n\n', fontSize: PDF_FONT.signature },
+            { text: 'Hormat Kami,', alignment: 'center', fontSize: PDF_FONT.signature, margin: [0, 0, 0, 50] },
             ...(info.signatoryName
               ? [
-                  {
-                    text: info.signatoryName,
-                    alignment: 'center' as const,
-                    fontSize: PDF_FONT.signature,
-                    bold: true,
-                    decoration: 'underline' as const,
-                  },
-                  ...(info.signatoryTitle
-                    ? [
-                        {
-                          text: info.signatoryTitle,
-                          alignment: 'center' as const,
-                          fontSize: PDF_FONT.companyInfo,
-                          margin: [0, 3, 0, 0] as [number, number, number, number],
-                        },
-                      ]
-                    : []),
-                ]
+                {
+                  text: info.signatoryName,
+                  alignment: 'center' as const,
+                  fontSize: PDF_FONT.signature,
+                  bold: true,
+                  decoration: 'underline' as const,
+                },
+                ...(info.signatoryTitle
+                  ? [
+                    {
+                      text: info.signatoryTitle,
+                      alignment: 'center' as const,
+                      fontSize: PDF_FONT.companyInfo,
+                      margin: [0, 3, 0, 0] as [number, number, number, number],
+                    },
+                  ]
+                  : []),
+              ]
               : [
-                  {
-                    text: '(________________________)',
-                    alignment: 'center' as const,
-                    fontSize: PDF_FONT.signature,
-                  },
-                ]),
+                {
+                  text: '(________________________)',
+                  alignment: 'center' as const,
+                  fontSize: PDF_FONT.signature,
+                },
+              ]),
           ],
         },
         { width: '30%', text: '' },

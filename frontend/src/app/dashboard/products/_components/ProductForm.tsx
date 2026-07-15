@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
-import type { Product, ProductCategory } from '@/lib/types';
+import type { Product, ProductCategory, ProductRegulatoryClass } from '@/lib/types';
 
 interface Props {
   initial?: Product | null;
@@ -20,6 +20,10 @@ export default function ProductForm({ initial, onSubmit, onCancel }: Props) {
     purchasePrice: 0,
     sellingPrice: 0,
     minimumStock: 0,
+    regulatoryClass: 'REGULAR' as ProductRegulatoryClass,
+    activeSubstance: '',
+    dosageForm: '',
+    strength: '',
   });
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [loading, setLoading] = useState(false);
@@ -35,12 +39,16 @@ export default function ProductForm({ initial, onSubmit, onCancel }: Props) {
       setForm({
         code: initial.code ?? '',
         name: initial.name ?? '',
-        description: initial.description ?? '',
+        description: (initial as any).description ?? '',
         categoryId: initial.categoryId ?? '',
         unit: initial.unit ?? '',
-        purchasePrice: initial.purchasePrice ?? 0,
-        sellingPrice: initial.sellingPrice ?? 0,
+        purchasePrice: Number(initial.purchasePrice ?? 0),
+        sellingPrice: Number(initial.sellingPrice ?? 0),
         minimumStock: initial.minimumStock ?? 0,
+        regulatoryClass: initial.regulatoryClass ?? 'REGULAR',
+        activeSubstance: initial.activeSubstance ?? '',
+        dosageForm: initial.dosageForm ?? '',
+        strength: initial.strength ?? '',
       });
     }
   }, [initial]);
@@ -216,6 +224,67 @@ const handleSubmit = async () => {
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
+
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Klasifikasi Regulasi
+            </label>
+            <select
+              value={form.regulatoryClass}
+              onChange={(e) => set('regulatoryClass', e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="REGULAR">Reguler (tidak dibatasi)</option>
+              <option value="OOT">OOT (Obat-Obat Tertentu)</option>
+              <option value="PREKURSOR">Prekursor</option>
+            </select>
+          </div>
+
+          {form.regulatoryClass !== 'REGULAR' && (
+            <div className="space-y-3 rounded-lg bg-amber-50 p-3">
+              <p className="text-xs text-amber-700">
+                Data ini dipakai untuk auto-isi Surat Pesanan OOT/Prekursor.
+              </p>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Zat Aktif
+                </label>
+                <input
+                  type="text"
+                  value={form.activeSubstance}
+                  onChange={(e) => set('activeSubstance', e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Bentuk Sediaan
+                  </label>
+                  <input
+                    type="text"
+                    value={form.dosageForm}
+                    onChange={(e) => set('dosageForm', e.target.value)}
+                    placeholder="Tablet / Kapsul / Sirup"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Kekuatan
+                  </label>
+                  <input
+                    type="text"
+                    value={form.strength}
+                    onChange={(e) => set('strength', e.target.value)}
+                    placeholder="500 mg"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-6 flex justify-end gap-3">

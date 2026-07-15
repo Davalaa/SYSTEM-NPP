@@ -39,9 +39,14 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
   const [customerId, setCustomerId] = useState(order?.customerId ?? '');
   const [warehouseId, setWarehouseId] = useState(order?.warehouseId ?? '');
   const [orderDate, setOrderDate] = useState(
-    new Date().toISOString().split('T')[0],
+    order?.orderDate
+      ? new Date(order.orderDate).toISOString().split('T')[0]
+      : new Date().toISOString().split('T')[0],
   );
   const [note, setNote] = useState(order?.note ?? '');
+  const [tax, setTax] = useState(order ? Number(order.tax ?? 0) : 0);
+  const [discount, setDiscount] = useState(order ? Number(order.discount ?? 0) : 0);
+
   const [items, setItems] = useState<LineItem[]>(
     order && order.items.length > 0
       ? order.items.map((it) => ({
@@ -98,8 +103,10 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
   }, [warehouseId]);
 
   const subtotal = items.reduce((s, it) => s + lineTotal(it), 0);
-  const totalTax = items.reduce((s, it) => s + lineTax(it), 0);
-  const grandTotal = subtotal + totalTax;
+  const totalItemTax = items.reduce((s, it) => s + lineTax(it), 0);
+  const afterDiscount = Math.max(0, subtotal - (Number(discount) || 0));
+  const globalTaxAmount = afterDiscount * ((Number(tax) || 0) / 100);
+  const grandTotal = afterDiscount + totalItemTax + globalTaxAmount;
 
   const handleSubmit = async () => {
     setError('');
@@ -114,6 +121,8 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
       warehouseId: warehouseId || undefined,
       orderDate: orderDate || undefined,
       note: note || undefined,
+      tax: Number(tax) || 0,
+      discount: Number(discount) || 0,
       items: validItems.map((it) => ({
         productId: it.productId,
         quantity: Number(it.quantity),
@@ -161,8 +170,8 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
           </div>
         )}
 
-        <div className="mb-4 grid grid-cols-3 gap-3">
-          <div>
+        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-5">
+          <div className="sm:col-span-2">
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Customer / Rumah Sakit *
             </label>
@@ -202,6 +211,32 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                PPN Global (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={tax}
+                onChange={(e) => setTax(Number(e.target.value))}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Diskon Global
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={discount}
+                onChange={(e) => setDiscount(Number(e.target.value))}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+          </div>
         </div>
 
         <label className="mb-1 block text-sm font-medium text-gray-700">
@@ -228,15 +263,29 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
               className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             />
           </div>
-          <div className="w-64 rounded-lg bg-gray-50 p-3 text-sm">
+          <div className="w-72 rounded-lg bg-gray-50 p-3 text-sm">
             <div className="flex justify-between text-gray-600">
               <span>Subtotal</span>
               <span>{fmt(subtotal)}</span>
             </div>
-            <div className="mt-1 flex justify-between text-gray-600">
-              <span>PPN Item</span>
-              <span>{fmt(totalTax)}</span>
-            </div>
+            {discount > 0 && (
+              <div className="mt-1 flex justify-between text-red-600">
+                <span>Diskon Global</span>
+                <span>- {fmt(discount)}</span>
+              </div>
+            )}
+            {totalItemTax > 0 && (
+              <div className="mt-1 flex justify-between text-blue-600">
+                <span>PPN Item</span>
+                <span>{fmt(totalItemTax)}</span>
+              </div>
+            )}
+            {tax > 0 && (
+              <div className="mt-1 flex justify-between text-gray-600">
+                <span>PPN Global ({tax}%)</span>
+                <span>{fmt(globalTaxAmount)}</span>
+              </div>
+            )}
             <div className="mt-2 flex justify-between border-t border-gray-200 pt-2 font-semibold text-gray-900">
               <span>Grand Total</span>
               <span>{fmt(grandTotal)}</span>

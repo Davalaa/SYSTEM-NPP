@@ -128,12 +128,12 @@ export function buildOotOrderPdf(
 
     ...(order.note
       ? [
-          {
-            margin: [0, 10, 0, 0] as [number, number, number, number],
-            text: [{ text: 'Catatan: ', bold: true }, order.note],
-            fontSize: PDF_FONT.note,
-          },
-        ]
+        {
+          margin: [0, 10, 0, 0] as [number, number, number, number],
+          text: [{ text: 'Catatan: ', bold: true }, order.note],
+          fontSize: PDF_FONT.note,
+        },
+      ]
       : []),
 
     {
@@ -151,34 +151,34 @@ export function buildOotOrderPdf(
         {
           width: 220,
           stack: [
-            { text: cityDate, alignment: 'center', fontSize: PDF_FONT.note },
-            { text: '\n\n\n', fontSize: PDF_FONT.signature },
+            { text: cityDate, alignment: 'center', fontSize: PDF_FONT.note, margin: [0, 0, 0, 55] },
+
             ...(info.signatoryName
               ? [
-                  {
-                    text: info.signatoryName,
-                    alignment: 'center' as const,
-                    fontSize: PDF_FONT.signature,
-                    bold: true,
-                    decoration: 'underline' as const,
-                  },
-                ]
+                {
+                  text: info.signatoryName,
+                  alignment: 'center' as const,
+                  fontSize: PDF_FONT.signature,
+                  bold: true,
+                  decoration: 'underline' as const,
+                },
+              ]
               : [
-                  {
-                    text: '(________________________)',
-                    alignment: 'center' as const,
-                    fontSize: PDF_FONT.signature,
-                  },
-                ]),
+                {
+                  text: '(________________________)',
+                  alignment: 'center' as const,
+                  fontSize: PDF_FONT.signature,
+                },
+              ]),
             ...(info.signatoryTitle
               ? [
-                  {
-                    text: `Sipa : ${info.signatoryTitle}`,
-                    alignment: 'center' as const,
-                    fontSize: PDF_FONT.caption,
-                    margin: [0, 3, 0, 0] as [number, number, number, number],
-                  },
-                ]
+                {
+                  text: `Sipa : ${info.signatoryTitle}`,
+                  alignment: 'center' as const,
+                  fontSize: PDF_FONT.caption,
+                  margin: [0, 3, 0, 0] as [number, number, number, number],
+                },
+              ]
               : []),
           ],
         },

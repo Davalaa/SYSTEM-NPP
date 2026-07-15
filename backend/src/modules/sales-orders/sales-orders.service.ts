@@ -8,17 +8,24 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { resolveBaseQuantity } from '../inventory/unit-conversion.helper';
 import { CreateSalesOrderDto } from './dto/create-sales-order.dto';
 import { UpdateSalesOrderDto } from './dto/update-sales-order.dto';
+import { generateDocNo } from '../../common/doc-number.helper';
 
 @Injectable()
 export class SalesOrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
-  private generateSalesOrderNo() {
-    return `SO-${Date.now()}`;
+  private async generateSalesOrderNo(prismaClient: any = this.prisma) {
+    return generateDocNo({
+      prisma: prismaClient,
+      docCode: 'SO',
+      fieldName: 'salesOrderNo',
+      model: 'salesOrder',
+    });
   }
 
+
   // Hitung total per item: qty * harga * (1 - disc%) + PPN per item
-  private async buildItems(items: CreateSalesOrderDto['items']) {
+  private async buildItems(items: CreateSalesOrderDto['items'], createdById?: string) {
     const products = await this.prisma.product.findMany({
       where: { id: { in: items.map((i) => i.productId) } },
     });
@@ -60,6 +67,7 @@ export class SalesOrdersService {
           expiryDate: item.expiryDate ? new Date(item.expiryDate) : null,
           batchNumber: item.batchNumber?.trim() || null,
           total: lineTotal,
+          createdById: createdById || null,
         };
       }),
     );
@@ -96,13 +104,17 @@ export class SalesOrdersService {
 
     const { calculatedItems, subtotal, totalItemTax } = await this.buildItems(
       dto.items,
+      createdById,
     );
     const discount = dto.discount ?? 0;
-    const grandTotal = subtotal - discount + totalItemTax;
+    const taxRate = dto.tax ?? 0;
+    const afterDiscount = Math.max(0, Number(subtotal) - Number(discount));
+    const globalTaxAmount = afterDiscount * (Number(taxRate) / 100);
+    const grandTotal = afterDiscount + Number(totalItemTax) + globalTaxAmount;
 
     return this.prisma.salesOrder.create({
       data: {
-        salesOrderNo: this.generateSalesOrderNo(),
+        salesOrderNo: await this.generateSalesOrderNo(),
         quotationId: dto.quotationId,
         customerId: dto.customerId,
         salesId: dto.salesId,
@@ -112,7 +124,7 @@ export class SalesOrdersService {
         orderDate: dto.orderDate ? new Date(dto.orderDate) : new Date(),
         subtotal,
         discount,
-        tax: totalItemTax,
+        tax: taxRate,
         grandTotal,
         note: dto.note,
         items: {
@@ -157,7 +169,10 @@ export class SalesOrdersService {
         dto.items,
       );
       const discount = dto.discount ?? Number(salesOrder.discount);
-      const grandTotal = subtotal - discount + totalItemTax;
+      const taxRate = dto.tax ?? Number(salesOrder.tax);
+      const afterDiscount = Math.max(0, Number(subtotal) - Number(discount));
+      const globalTaxAmount = afterDiscount * (Number(taxRate) / 100);
+      const grandTotal = afterDiscount + Number(totalItemTax) + globalTaxAmount;
 
       return this.prisma.$transaction(async (tx) => {
         await tx.salesOrderItem.deleteMany({ where: { salesOrderId: id } });
@@ -171,7 +186,7 @@ export class SalesOrdersService {
             orderDate: dto.orderDate ? new Date(dto.orderDate) : undefined,
             subtotal,
             discount,
-            tax: totalItemTax,
+            tax: taxRate,
             grandTotal,
             note: dto.note,
             items: {
@@ -193,6 +208,13 @@ export class SalesOrdersService {
       });
     }
 
+    const discount = dto.discount ?? Number(salesOrder.discount);
+    const taxRate = dto.tax ?? Number(salesOrder.tax);
+    const afterDiscount = Math.max(0, Number(salesOrder.subtotal) - Number(discount));
+    const totalItemTax = salesOrder.items.reduce((s, it) => s + Number(it.taxAmount), 0);
+    const globalTaxAmount = afterDiscount * (Number(taxRate) / 100);
+    const grandTotal = afterDiscount + totalItemTax + globalTaxAmount;
+
     return this.prisma.salesOrder.update({
       where: { id },
       data: {
@@ -200,6 +222,9 @@ export class SalesOrdersService {
         salesId: dto.salesId,
         warehouseId: dto.warehouseId,
         orderDate: dto.orderDate ? new Date(dto.orderDate) : undefined,
+        discount: dto.discount,
+        tax: dto.tax,
+        grandTotal,
         note: dto.note,
       },
       include: {
@@ -327,7 +352,7 @@ export class SalesOrdersService {
     return this.prisma.$transaction(async (tx) => {
       const salesOrder = await tx.salesOrder.create({
         data: {
-          salesOrderNo: this.generateSalesOrderNo(),
+          salesOrderNo: await this.generateSalesOrderNo(tx),
           quotationId: quotation.id,
           customerId: quotation.customerId,
           createdById,
@@ -409,8 +434,7 @@ export class SalesOrdersService {
 
         if (!batch || batch.quantity < needed) {
           throw new BadRequestException(
-            `Stok batch ${item.batchNumber} untuk produk ${
-              item.product?.name || item.productId
+            `Stok batch ${item.batchNumber} untuk produk ${item.product?.name || item.productId
             } tidak mencukupi. Tersedia: ${batch?.quantity ?? 0}, dibutuhkan: ${needed}`,
           );
         }
@@ -426,10 +450,8 @@ export class SalesOrdersService {
 
         if (!stockBalance || stockBalance.quantity < needed) {
           throw new BadRequestException(
-            `Stok produk ${
-              item.product?.name || item.productId
-            } tidak mencukupi. Stok tersedia: ${
-              stockBalance?.quantity ?? 0
+            `Stok produk ${item.product?.name || item.productId
+            } tidak mencukupi. Stok tersedia: ${stockBalance?.quantity ?? 0
             }, dibutuhkan: ${needed}`,
           );
         }

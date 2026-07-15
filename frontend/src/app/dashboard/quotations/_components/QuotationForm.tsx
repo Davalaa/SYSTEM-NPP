@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import type { Customer, Product, Quotation } from '@/lib/types';
 import SearchableSelect from '@/components/SearchableSelect';
+import { getUnitOptions, convertPrice } from '@/lib/unitConversion';
 
 interface LineItem {
   productId: string;
@@ -12,6 +13,8 @@ interface LineItem {
   price: number;
   discount: number;
   taxRate: number;
+  /** Harga per satuan dasar — dipakai sebagai acuan konversi harga */
+  basePricePerUnit: number;
 }
 
 interface Props {
@@ -27,6 +30,7 @@ const emptyLine = (): LineItem => ({
   price: 0,
   discount: 0,
   taxRate: 0,
+  basePricePerUnit: 0,
 });
 
 function formatRupiah(value: number) {
@@ -41,6 +45,7 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
   const isEdit = !!initial;
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [productMap, setProductMap] = useState<Record<string, Product>>({});
 
   const [form, setForm] = useState({
     customerId: initial?.customerId ?? '',
@@ -64,6 +69,7 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
           price: Number(it.price),
           discount: Number(it.discount),
           taxRate: Number(it.taxRate),
+          basePricePerUnit: Number(it.price),
         }))
       : [emptyLine()],
   );
@@ -75,6 +81,9 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
       ([cRes, pRes]) => {
         setCustomers(cRes.data);
         setProducts(pRes.data);
+        const map: Record<string, Product> = {};
+        (pRes.data as Product[]).forEach((p) => { map[p.id] = p; });
+        setProductMap(map);
       },
     );
   }, []);
@@ -118,17 +127,32 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
       if (field === 'productId') {
         current.productId = String(value);
         const product = products.find((p) => p.id === value);
-        current.price = Number(product?.sellingPrice ?? 0);
-        // Auto-isi satuan dari master produk, tapi bisa diganti user
+        const basePrice = Number(product?.sellingPrice ?? 0);
+        current.basePricePerUnit = basePrice;
+        current.price = basePrice;
+        // Auto-isi satuan dasar produk
         if (product?.unit) {
           current.unit = product.unit;
         }
       } else if (field === 'unit') {
-        current.unit = String(value);
+        const newUnit = String(value);
+        const product = productMap[current.productId];
+        const unitOpts = getUnitOptions(product);
+        // Konversi harga dari satuan lama ke satuan baru
+        const converted = convertPrice(unitOpts, current.basePricePerUnit, unitOpts.find(u => u.isBase)?.unitName ?? current.unit, newUnit);
+        if (converted !== null) current.price = converted;
+        current.unit = newUnit;
       } else if (field === 'quantity') {
         current.quantity = Number(value || 0);
       } else if (field === 'price') {
         current.price = Number(value || 0);
+        // Ketika user edit manual harga, juga update basePricePerUnit agar
+        // konversi berikutnya pakai harga yang sudah disesuaikan
+        const product = productMap[current.productId];
+        const unitOpts = getUnitOptions(product);
+        const baseUnit = unitOpts.find(u => u.isBase)?.unitName ?? current.unit;
+        const backToBase = convertPrice(unitOpts, Number(value || 0), current.unit, baseUnit);
+        if (backToBase !== null) current.basePricePerUnit = backToBase;
       } else if (field === 'discount') {
         current.discount = Number(value || 0);
       } else if (field === 'taxRate') {
@@ -372,15 +396,39 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
                       </td>
 
                       <td className="px-3 py-2">
-                        <input
-                          type="text"
-                          value={item.unit}
-                          onChange={(e) =>
-                            setItem(index, 'unit', e.target.value)
+                        {(() => {
+                          const product = productMap[item.productId];
+                          const unitOpts = getUnitOptions(product);
+                          if (unitOpts.length <= 1) {
+                            // Hanya 1 satuan — tampilkan input teks seperti semula
+                            return (
+                              <input
+                                type="text"
+                                value={item.unit}
+                                onChange={(e) =>
+                                  setItem(index, 'unit', e.target.value)
+                                }
+                                placeholder="Pcs"
+                                className="w-full rounded border border-gray-300 px-2 py-1 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                              />
+                            );
                           }
-                          placeholder="Pcs"
-                          className="w-full rounded border border-gray-300 px-2 py-1 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
-                        />
+                          return (
+                            <select
+                              value={item.unit}
+                              onChange={(e) =>
+                                setItem(index, 'unit', e.target.value)
+                              }
+                              className="w-full rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+                            >
+                              {unitOpts.map((opt) => (
+                                <option key={opt.unitName} value={opt.unitName}>
+                                  {opt.unitName}{opt.isBase ? ' (dasar)' : ''}
+                                </option>
+                              ))}
+                            </select>
+                          );
+                        })()}
                       </td>
 
                       <td className="px-3 py-2">

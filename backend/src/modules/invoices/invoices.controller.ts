@@ -141,9 +141,15 @@ export class InvoicesController {
     const docDefinition = buildInvoicePdf(invoice as any, company);
     const pdfBuffer = await this.pdfService.generate(docDefinition);
 
+    const cleanNo = invoice.invoiceNo.replace(/[\/\\]/g, '_');
+    const cleanCustomer = (invoice.customer?.name || 'Customer')
+      .replace(/[\\/:*?"<>|]/g, '')
+      .trim();
+    const filename = `INV${cleanNo}_${cleanCustomer}.pdf`;
+
     res.set({
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${invoice.invoiceNo}.pdf"`,
+      'Content-Disposition': `attachment; filename="${filename}"`,
       'Content-Length': pdfBuffer.length,
     });
 

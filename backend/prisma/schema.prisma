@@ -125,6 +125,9 @@ model User {
   manualExpenses         ManualExpense[]   @relation("ManualExpenseCreatedBy")
   manualIncomes          ManualIncome[]    @relation("ManualIncomeCreatedBy")
   createdOotOrders       OotOrder[]        @relation("OotOrderCreatedBy")
+  salesOrderItemsCreated SalesOrderItem[] @relation("SalesOrderItemCreatedBy")
+  createdIncomingOotLetters IncomingOotLetter[] @relation("IncomingOotLetterCreatedBy")
+  createdOpeningBalanceSettlements OpeningBalanceSettlement[] @relation("OpeningBalanceSettlementCreatedBy")
 
   @@map("users")
 }
@@ -142,10 +145,12 @@ model Customer {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  quotations  Quotation[]
-  salesOrders SalesOrder[]
-  invoices    Invoice[]
-  payments    Payment[]
+  quotations          Quotation[]
+  salesOrders         SalesOrder[]
+  invoices            Invoice[]
+  payments            Payment[]
+  openingBalanceItems OpeningBalanceItem[]
+  incomingOotLetters  IncomingOotLetter[]
 
   @@map("customers")
 }
@@ -163,11 +168,12 @@ model Vendor {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  purchaseOrders   PurchaseOrder[]
-  vendorBills      VendorBill[]
-  vendorPayments   VendorPayment[]
-  vendorPricelists VendorPricelist[]
-  ootOrders        OotOrder[]
+  purchaseOrders      PurchaseOrder[]
+  vendorBills         VendorBill[]
+  vendorPayments      VendorPayment[]
+  vendorPricelists    VendorPricelist[]
+  ootOrders           OotOrder[]
+  openingBalanceItems OpeningBalanceItem[]
 
   @@map("vendors")
 }
@@ -185,18 +191,28 @@ model ProductCategory {
   @@map("product_categories")
 }
 
+enum ProductRegulatoryClass {
+  REGULAR
+  OOT
+  PREKURSOR
+}
+
 model Product {
-  id            String           @id @default(uuid())
-  code          String           @unique
-  name          String
-  categoryId    String?
-  category      ProductCategory? @relation(fields: [categoryId], references: [id])
-  unit          String
-  purchasePrice Decimal          @default(0) @db.Decimal(18, 2)
-  sellingPrice  Decimal          @default(0) @db.Decimal(18, 2)
-  minimumStock  Int              @default(0)
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  id              String                 @id @default(uuid())
+  code            String                 @unique
+  name            String
+  categoryId      String?
+  category        ProductCategory?       @relation(fields: [categoryId], references: [id])
+  unit            String
+  purchasePrice   Decimal                @default(0) @db.Decimal(18, 2)
+  sellingPrice    Decimal                @default(0) @db.Decimal(18, 2)
+  minimumStock    Int                    @default(0)
+  regulatoryClass ProductRegulatoryClass @default(REGULAR)
+  activeSubstance String? // zat aktif — dipakai di Surat Pesanan OOT/Prekursor
+  dosageForm      String? // bentuk sediaan
+  strength        String? // kekuatan
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
 
   stockBalances        StockBalance[]
   stockBatches         StockBatch[]
@@ -207,6 +223,7 @@ model Product {
   invoiceItems         InvoiceItem[]
   vendorBillItems      VendorBillItem[]
   unitConversions      ProductUnitConversion[]
+  ootOrderItems        OotOrderItem[]
 
   @@map("products")
 }
@@ -406,29 +423,33 @@ model SalesOrder {
   confirmedBy   User?    @relation("SalesOrderConfirmedBy", fields: [confirmedById], references: [id])
   confirmedAt   DateTime?
 
+  incomingOotLetters IncomingOotLetter[]
+
   @@map("sales_orders")
 }
 
-model SalesOrderItem {
-  id           String    @id @default(uuid())
-  salesOrderId String
-  productId    String
-  unit         String    @default("")
-  quantity     Int
-  baseQuantity Int       @default(0)
-  price        Decimal   @db.Decimal(18, 2)
-  discount     Decimal   @default(0) @db.Decimal(18, 2)
-  taxRate      Decimal   @default(0) @db.Decimal(5, 2)
-  taxAmount    Decimal   @default(0) @db.Decimal(18, 2)
-  expiryDate   DateTime?
-  batchNumber  String?
-  total        Decimal   @db.Decimal(18, 2)
+  model SalesOrderItem {
+    id           String    @id @default(uuid())
+    salesOrderId String
+    productId    String
+    unit         String    @default("")
+    quantity     Int
+    baseQuantity Int       @default(0)
+    price        Decimal   @db.Decimal(18, 2)
+    discount     Decimal   @default(0) @db.Decimal(18, 2)
+    taxRate      Decimal   @default(0) @db.Decimal(5, 2)
+    taxAmount    Decimal   @default(0) @db.Decimal(18, 2)
+    expiryDate   DateTime?
+    batchNumber  String?
+    total        Decimal   @db.Decimal(18, 2)
+    createdById  String?
+    createdBy    User?     @relation("SalesOrderItemCreatedBy", fields: [createdById], references: [id])
 
-  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
-  product    Product    @relation(fields: [productId], references: [id])
+    salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+    product    Product    @relation(fields: [productId], references: [id])
 
-  @@map("sales_order_items")
-}
+    @@map("sales_order_items")
+  }
 
 model PurchaseOrder {
   id                String              @id @default(uuid())
@@ -497,8 +518,9 @@ model OotOrder {
 }
 
 model OotOrderItem {
-  id            String @id @default(uuid())
+  id            String  @id @default(uuid())
   ootOrderId    String
+  productId     String? // opsional: kalau dipilih dari Product, field text di bawah auto-terisi tapi tetap snapshot (bisa diedit)
   namaObat      String
   zatAktif      String
   bentukSediaan String
@@ -506,8 +528,37 @@ model OotOrderItem {
   jumlah        Int
 
   ootOrder OotOrder @relation(fields: [ootOrderId], references: [id], onDelete: Cascade)
+  product  Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@map("oot_order_items")
+}
+
+// Surat Pesanan OOT/Prekursor yang DITERIMA dari customer sebelum NPP boleh
+// mengirim/invoice barang tsb — kebalikan arah dari OotOrder (yang NPP kirim
+// KE vendor). Nomornya milik customer sendiri jadi TIDAK unik global, dan
+// tidak ada PDF yang perlu dibuat (dokumen aslinya sudah ada di customer).
+// Sengaja tanpa sub-tabel item — barang/qty yang dipesan sudah tercatat di
+// SalesOrderItem, surat ini murni bukti/referensi bahwa paperwork sudah ada.
+model IncomingOotLetter {
+  id            String   @id @default(uuid())
+  letterNo      String // nomor surat milik customer
+  letterDate    DateTime
+  docTitle      String?
+  customerId    String
+  salesOrderId  String?
+  attachmentUrl String? // opsional, link/path scan surat
+  note          String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  salesOrder  SalesOrder? @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
+  createdById String?
+  createdBy   User?       @relation("IncomingOotLetterCreatedBy", fields: [createdById], references: [id])
+
+  @@index([customerId])
+  @@index([salesOrderId])
+  @@map("incoming_oot_letters")
 }
 
 model Invoice {
@@ -528,6 +579,14 @@ model Invoice {
   grandTotal    Decimal       @default(0) @db.Decimal(18, 2)
   paidAt        DateTime?
   note          String?       @db.Text
+  // ── Faktur Pajak (NSFP) ──────────────────────────────────────────────
+  // Nomor Seri Faktur Pajak dari e-Faktur DJP. Format: 16 digit, mis.
+  // "04002600012038545". Diisi SETELAH invoice diposting dan faktur pajak
+  // resmi diterbitkan di e-Faktur — bukan saat membuat invoice.
+  // nsfpDate: tanggal penomoran/penerbitan faktur pajak (bisa beda dari
+  // invoiceDate jika ada delay administrasi).
+  nsfp          String?       @unique
+  nsfpDate      DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -820,6 +879,16 @@ model CompanySetting {
   city            String?  // kota penutup surat, mis. "Bekasi, 25 Juni 2026"
   signatoryName   String?  // nama penandatangan surat (Hormat Kami)
   signatoryTitle  String?  // jabatan penandatangan, mis. "General Manager"
+  sphSignatoryName   String?  // nama penandatangan khusus SPH (General Manager)
+  sphSignatoryTitle  String?  // jabatan penandatangan khusus SPH (General Manager)
+  
+  // ── Tarif PPN Default ────────────────────────────────────────────────
+  // Tarif PPN aktif perusahaan (%). Default 11% sesuai PMK No.116/PMK.010/2022.
+  // Dipakai sebagai nilai awal saat produk baru dibuat. Ubah dari UI Settings
+  // jika ada perubahan tarif nasional (mis. 11% → 12%), tanpa deploy ulang kode.
+  // vatEffectiveDate: opsional, catat sejak kapan tarif ini berlaku (audit trail).
+  defaultVatRate   Decimal  @default(11.00) @db.Decimal(5, 2)
+  vatEffectiveDate DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -835,6 +904,10 @@ model OpeningBalance {
   id          String   @id @default(uuid())
   asOfDate    DateTime @default(now())
   cashAndBank Decimal  @default(0) @db.Decimal(18, 2)
+  // receivables/payables sudah TIDAK dipakai lagi sejak OpeningBalanceItem
+  // ada (piutang/hutang awal sekarang per-item, bukan angka gabungan) —
+  // kolom dibiarkan ada (bukan dihapus) supaya tidak perlu migration lagi,
+  // selalu 0 untuk data baru.
   receivables Decimal  @default(0) @db.Decimal(18, 2)
   payables    Decimal  @default(0) @db.Decimal(18, 2)
   note        String?  @db.Text
@@ -842,6 +915,52 @@ model OpeningBalance {
   updatedAt   DateTime @updatedAt
 
   @@map("opening_balances")
+}
+
+enum OpeningBalanceItemType {
+  RECEIVABLE
+  PAYABLE
+}
+
+// Piutang/hutang awal migrasi dari sistem lama, per pelanggan/vendor —
+// pengganti field receivables/payables gabungan di OpeningBalance. Sisa
+// belum lunas = amount - SUM(settlements.amount); dipakai Neraca, AR/AP
+// Aging, dan Lap. Pemasukan/Pengeluaran (lewat OpeningBalanceSettlement).
+model OpeningBalanceItem {
+  id           String                 @id @default(uuid())
+  type         OpeningBalanceItemType
+  customerId   String?
+  vendorId     String?
+  description  String
+  originalDate DateTime               @default(now())
+  amount       Decimal                @db.Decimal(18, 2)
+  note         String?                @db.Text
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  customer    Customer?                  @relation(fields: [customerId], references: [id])
+  vendor      Vendor?                    @relation(fields: [vendorId], references: [id])
+  settlements OpeningBalanceSettlement[]
+
+  @@map("opening_balance_items")
+}
+
+// Pelunasan piutang awal / pembayaran hutang awal — satu item bisa dilunasi
+// bertahap (beberapa settlement), sama seperti Payment/VendorPayment untuk
+// Invoice/VendorBill biasa.
+model OpeningBalanceSettlement {
+  id                   String   @id @default(uuid())
+  openingBalanceItemId String
+  amount               Decimal  @db.Decimal(18, 2)
+  settlementDate       DateTime @default(now())
+  note                 String?  @db.Text
+  createdById          String?
+  createdAt            DateTime @default(now())
+
+  item      OpeningBalanceItem @relation(fields: [openingBalanceItemId], references: [id], onDelete: Cascade)
+  createdBy User?              @relation("OpeningBalanceSettlementCreatedBy", fields: [createdById], references: [id])
+
+  @@map("opening_balance_settlements")
 }
 
 model ManualExpense {

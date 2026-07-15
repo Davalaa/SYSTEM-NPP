@@ -2,13 +2,14 @@
 
 import type { Invoice, InvoiceStatus } from "@/lib/types";
 import { downloadPdf } from "@/lib/api";
-import { useState } from "react";
+import { useState, Fragment } from "react";
 
 interface Props {
   invoices: Invoice[];
   onMarkPaid: (invoice: Invoice) => void;
   onCancel: (invoice: Invoice) => void;
   onCreatePayment: (invoice: Invoice) => void;
+  onRefresh?: () => void;
 }
 
 const statusConfig: Record<
@@ -41,6 +42,27 @@ function formatRupiah(value: number) {
   });
 }
 
+// Hitung DPP (Dasar Pengenaan Pajak) dari items invoice
+function calcDpp(inv: Invoice): number {
+  if (inv.items && inv.items.length > 0) {
+    return inv.items.reduce(
+      (sum, item) => sum + (Number(item.total) - Number(item.taxAmount ?? 0)),
+      0,
+    );
+  }
+  return Number(inv.grandTotal) - Number(inv.tax ?? 0) - Number(inv.shippingCost ?? 0);
+}
+
+function calcPpn(inv: Invoice): number {
+  if (inv.items && inv.items.length > 0) {
+    return inv.items.reduce(
+      (sum, item) => sum + Number(item.taxAmount ?? 0),
+      0,
+    );
+  }
+  return Number(inv.tax ?? 0);
+}
+
 export default function InvoiceTable({
   invoices,
   onMarkPaid,
@@ -48,12 +70,13 @@ export default function InvoiceTable({
   onCreatePayment,
 }: Props) {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const handleDownload = async (inv: Invoice) => {
     setDownloadingId(inv.id);
     try {
       await downloadPdf(`/invoices/${inv.id}/pdf`, `${inv.invoiceNo}.pdf`);
-    } catch (err) {
+    } catch {
       alert("Gagal mengunduh PDF");
     } finally {
       setDownloadingId(null);
@@ -76,6 +99,7 @@ export default function InvoiceTable({
       <table className="w-full text-sm">
         <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
           <tr>
+            <th className="px-4 py-3"></th>
             <th className="px-4 py-3">No. Invoice</th>
             <th className="px-4 py-3">Customer</th>
             <th className="px-4 py-3">No. SO</th>
@@ -105,109 +129,162 @@ export default function InvoiceTable({
             );
             const outstanding = Number(inv.grandTotal) - alreadyPaid;
 
+            const isExpanded = expandedId === inv.id;
+            const dpp = calcDpp(inv);
+            const ppn = calcPpn(inv);
+
             return (
-              <tr key={inv.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3 font-mono text-xs font-medium text-gray-800">
-                  {inv.invoiceNo}
-                </td>
-
-                <td className="px-4 py-3 font-medium text-gray-900">
-                  {inv.customer.name}
-                </td>
-
-                <td className="px-4 py-3 text-xs text-gray-500">
-                  {inv.salesOrder.salesOrderNo}
-                </td>
-
-                <td className="px-4 py-3 text-sm">
-                  {inv.dueDate ? (
-                    <span
-                      className={
-                        isOverdue ? "font-medium text-red-600" : "text-gray-500"
-                      }
-                    >
-                      {new Date(inv.dueDate).toLocaleDateString("id-ID")}
-                      {isOverdue && " ⚠"}
-                    </span>
-                  ) : (
-                    <span className="text-gray-400">-</span>
-                  )}
-                </td>
-
-                <td className="px-4 py-3 text-xs text-gray-500">
-                  {inv.paidAt
-                    ? new Date(inv.paidAt).toLocaleDateString("id-ID")
-                    : "-"}
-                </td>
-
-                <td className="px-4 py-3 text-right font-semibold text-gray-900">
-                  {formatRupiah(inv.grandTotal)}
-                </td>
-
-                <td className="px-4 py-3 text-right">
-                  {inv.status === "UNPAID" || inv.status === "PARTIAL" ? (
-                    <span className="font-medium text-orange-600">
-                      {formatRupiah(outstanding)}
-                    </span>
-                  ) : (
-                    <span className="text-gray-400">-</span>
-                  )}
-                </td>
-
-                <td className="px-4 py-3">
-                  <span
-                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${className}`}
-                  >
-                    {label}
-                  </span>
-                </td>
-
-                <td className="px-4 py-3 text-xs text-gray-500">
-                  {inv.createdBy?.name ?? "-"}
-                </td>
-
-                <td className="px-4 py-3 text-xs text-gray-400">
-                  {new Date(inv.createdAt).toLocaleDateString("id-ID")}
-                </td>
-
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-2">
+              <Fragment key={inv.id}>
+                <tr className="hover:bg-gray-50">
+                  {/* Toggle expand untuk lihat breakdown DPP/PPN */}
+                  <td className="px-3 py-3">
                     <button
-                      onClick={() => handleDownload(inv)}
-                      disabled={downloadingId === inv.id}
-                      className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                      onClick={() => setExpandedId(isExpanded ? null : inv.id)}
+                      className="text-gray-400 hover:text-gray-600 text-xs"
+                      title="Lihat detail DPP & PPN"
                     >
-                      {downloadingId === inv.id ? "Mengunduh..." : "📄 PDF"}
+                      {isExpanded ? "▲" : "▼"}
                     </button>
+                  </td>
 
-                    {(inv.status === "UNPAID" || inv.status === "PARTIAL") && (
-                      <button
-                        onClick={() => onCreatePayment(inv)}
-                        className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
+                  <td className="px-4 py-3 font-mono text-xs font-medium text-gray-800">
+                    {inv.invoiceNo}
+                  </td>
+
+                  <td className="px-4 py-3 font-medium text-gray-900">
+                    {inv.customer.name}
+                  </td>
+
+                  <td className="px-4 py-3 text-xs text-gray-500">
+                    {inv.salesOrder.salesOrderNo}
+                  </td>
+
+                  <td className="px-4 py-3 text-sm">
+                    {inv.dueDate ? (
+                      <span
+                        className={
+                          isOverdue ? "font-medium text-red-600" : "text-gray-500"
+                        }
                       >
-                        Catat Payment
-                      </button>
+                        {new Date(inv.dueDate).toLocaleDateString("id-ID")}
+                        {isOverdue && " ⚠"}
+                      </span>
+                    ) : (
+                      <span className="text-gray-400">-</span>
                     )}
+                  </td>
 
-                    {inv.status === "UNPAID" && (
-                      <>
-                        <button
-                          onClick={() => onMarkPaid(inv)}
-                          className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
-                        >
-                          Tandai Lunas
-                        </button>
-                        <button
-                          onClick={() => onCancel(inv)}
-                          className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-                        >
-                          Batalkan
-                        </button>
-                      </>
+                  <td className="px-4 py-3 text-xs text-gray-500">
+                    {inv.paidAt
+                      ? new Date(inv.paidAt).toLocaleDateString("id-ID")
+                      : "-"}
+                  </td>
+
+                  <td className="px-4 py-3 text-right font-semibold text-gray-900">
+                    {formatRupiah(inv.grandTotal)}
+                  </td>
+
+                  <td className="px-4 py-3 text-right">
+                    {inv.status === "UNPAID" || inv.status === "PARTIAL" ? (
+                      <span className="font-medium text-orange-600">
+                        {formatRupiah(outstanding)}
+                      </span>
+                    ) : (
+                      <span className="text-gray-400">-</span>
                     )}
-                  </div>
-                </td>
-              </tr>
+                  </td>
+
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${className}`}
+                    >
+                      {label}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-3 text-xs text-gray-500">
+                    {inv.createdBy?.name ?? "-"}
+                  </td>
+
+                  <td className="px-4 py-3 text-xs text-gray-400">
+                    {new Date(inv.createdAt).toLocaleDateString("id-ID")}
+                  </td>
+
+                  <td className="px-4 py-3">
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => handleDownload(inv)}
+                        disabled={downloadingId === inv.id}
+                        className="rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                      >
+                        {downloadingId === inv.id ? "Mengunduh..." : "📄 PDF"}
+                      </button>
+
+                      {(inv.status === "UNPAID" || inv.status === "PARTIAL") && (
+                        <button
+                          onClick={() => onCreatePayment(inv)}
+                          className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
+                        >
+                          Catat Payment
+                        </button>
+                      )}
+
+                      {inv.status === "UNPAID" && (
+                        <>
+                          <button
+                            onClick={() => onMarkPaid(inv)}
+                            className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                          >
+                            Tandai Lunas
+                          </button>
+                          <button
+                            onClick={() => onCancel(inv)}
+                            className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                          >
+                            Batalkan
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+
+                {/* Baris expand: breakdown DPP / PPN / Total */}
+                {isExpanded && (
+                  <tr className="bg-blue-50">
+                    <td colSpan={12} className="px-8 py-3">
+                      <div className="flex items-center gap-8 text-sm">
+                        <span className="text-gray-500 font-medium">Rincian Pajak:</span>
+                        <div className="flex gap-6">
+                          <div>
+                            <span className="text-xs text-gray-500">DPP (Dasar Pengenaan Pajak)</span>
+                            <p className="font-semibold text-gray-800">{formatRupiah(dpp)}</p>
+                          </div>
+                          <div className="border-l border-gray-200 pl-6">
+                            <span className="text-xs text-gray-500">Total PPN</span>
+                            <p className="font-semibold text-blue-700">{formatRupiah(ppn)}</p>
+                          </div>
+                          {Number(inv.shippingCost ?? 0) > 0 && (
+                            <div className="border-l border-gray-200 pl-6">
+                              <span className="text-xs text-gray-500">Ongkos Kirim</span>
+                              <p className="font-semibold text-gray-800">{formatRupiah(Number(inv.shippingCost))}</p>
+                            </div>
+                          )}
+                          <div className="border-l border-gray-200 pl-6">
+                            <span className="text-xs text-gray-500">Total Tagihan</span>
+                            <p className="font-bold text-gray-900">{formatRupiah(Number(inv.grandTotal))}</p>
+                          </div>
+                        </div>
+                        {ppn === 0 && (
+                          <span className="ml-4 text-xs text-amber-600 bg-amber-100 px-2 py-0.5 rounded">
+                            Tidak ada PPN (semua item bebas pajak)
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             );
           })}
         </tbody>

@@ -13,6 +13,7 @@ import {
 } from '../inventory/unit-conversion.helper';
 import { CreateVendorBillDto } from './dto/create-vendor-bill.dto';
 import { CreateVendorBillFromPurchaseOrderDto } from './dto/create-vendor-bill-from-purchase-order.dto';
+import { generateDocNo } from '../../common/doc-number.helper';
 
 @Injectable()
 export class VendorBillsService {
@@ -148,6 +149,10 @@ export class VendorBillsService {
           unit,
           quantity: item.quantity,
           baseQuantity,
+          // basePrice = harga satuan EXCLUSIVE PPN (DPP per unit dasar).
+          // item.price adalah harga satuan sebelum PPN (lineTotal = qty * price * (1-disc%),
+          // tanpa termasuk taxAmount), jadi basePrice = DPP per unit dasar — SUDAH BENAR.
+          // Jangan ubah ini ke grandTotal/unit, nanti HPP di StockBatch jadi inclusive PPN.
           basePrice: item.price / factor,
           baseUnit: product.unit,
           price: item.price,
@@ -169,7 +174,16 @@ export class VendorBillsService {
     const discount = dto.discount ?? 0;
     const grandTotal = subtotal - discount + totalItemTax;
 
-    const vendorBillNo = `VB-${Date.now()}`;
+    // Format: {seq}/VB/{MMYY} — contoh: 0012/VB/0726
+    // Kode 'VB' = Vendor Bill (tagihan dari vendor), urut reset setiap bulan.
+    const billDateObj = dto.billDate ? new Date(dto.billDate) : new Date();
+    const vendorBillNo = await generateDocNo({
+      prisma: this.prisma,
+      docCode: 'VB',
+      fieldName: 'vendorBillNo',
+      model: 'vendorBill',
+      date: billDateObj,
+    });
 
     const vendorBill = await this.prisma.$transaction(async (tx) => {
       const bill = await tx.vendorBill.create({
@@ -227,10 +241,14 @@ export class VendorBillsService {
       return bill;
     });
 
-    // Auto journal: Persediaan (D) vs Hutang Usaha (K)
+    // Auto journal: Persediaan+PPN Masukan (D) vs Hutang Usaha (K)
+    // calculatedItems sudah punya total (DPP) dan taxAmount terpisah.
     await this.accounting.journalVendorBillCreated(
       vendorBill.id,
-      Number(vendorBill.grandTotal),
+      calculatedItems.map((item) => ({
+        subtotal: item.total,      // DPP per item (harga before PPN)
+        taxAmount: item.taxAmount, // PPN per item
+      })),
       createdById,
     );
 
@@ -366,7 +384,16 @@ export class VendorBillsService {
     );
     const grandTotal = subtotal + totalItemTax;
 
-    const vendorBillNo = `VB-${Date.now()}`;
+    // Format: {seq}/VB/{MMYY} — contoh: 0012/VB/0726
+    // Kode 'VB' = Vendor Bill dari PO, urut reset setiap bulan.
+    const billDateFromPo = dto.billDate ? new Date(dto.billDate) : new Date();
+    const vendorBillNo = await generateDocNo({
+      prisma: this.prisma,
+      docCode: 'VB',
+      fieldName: 'vendorBillNo',
+      model: 'vendorBill',
+      date: billDateFromPo,
+    });
 
     const vendorBill = await this.prisma.$transaction(async (tx) => {
       const bill = await tx.vendorBill.create({
@@ -443,10 +470,14 @@ export class VendorBillsService {
       return bill;
     });
 
-    // Auto journal: Persediaan (D) vs Hutang Usaha (K)
+    // Auto journal: Persediaan+PPN Masukan (D) vs Hutang Usaha (K)
+    // vendorBill.items sudah punya total (DPP) dan taxAmount terpisah.
     await this.accounting.journalVendorBillCreated(
       vendorBill.id,
-      Number(vendorBill.grandTotal),
+      vendorBill.items.map((item) => ({
+        subtotal: Number(item.total),      // DPP per item
+        taxAmount: Number(item.taxAmount), // PPN per item
+      })),
       createdById,
     );
 

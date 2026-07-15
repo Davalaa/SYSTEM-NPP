@@ -8,6 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { CreateQuotationDto } from './dto/create-quotation.dto';
 import { UpdateQuotationDto } from './dto/update-quotation.dto';
+import { generateDocNo } from '../../common/doc-number.helper';
 
 @Injectable()
 export class QuotationsService {
@@ -16,8 +17,16 @@ export class QuotationsService {
     private readonly approvalsService: ApprovalsService,
   ) {}
 
-  private generateQuotationNo() {
-    return `QT-${Date.now()}`;
+  // Format: {seq}/SPH/{MMYY} — contoh: 0023/SPH/0726
+  // SPH = Surat Penawaran Harga
+  private async generateQuotationNo(date?: Date) {
+    return generateDocNo({
+      prisma: this.prisma,
+      docCode: 'SPH',
+      fieldName: 'quotationNo',
+      model: 'quotation',
+      date: date ?? new Date(),
+    });
   }
 
   private calculateTotals(items: any[], discount = 0, tax = 0) {
@@ -86,7 +95,9 @@ export class QuotationsService {
 
     return this.prisma.quotation.create({
       data: {
-        quotationNo: this.generateQuotationNo(),
+        quotationNo: await this.generateQuotationNo(
+          dto.quotationDate ? new Date(dto.quotationDate) : new Date(),
+        ),
         customerId: dto.customerId,
         recipientName: dto.recipientName,
         subject: dto.subject,

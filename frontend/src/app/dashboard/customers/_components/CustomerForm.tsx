@@ -54,7 +54,7 @@ export default function CustomerForm({ initial, onSubmit, onCancel }: Props) {
   const fields = [
     { label: 'Kode Customer*', field: 'code', type: 'text', placeholder: 'CUST-001' },
     { label: 'Nama Customer*', field: 'name', type: 'text', placeholder: 'PT Maju Jaya' },
-    { label: 'Email', field: 'email', type: 'email', placeholder: 'info@majujaya.com' },
+    { label: 'Email (opsional)', field: 'email', type: 'email', placeholder: 'info@majujaya.com' },
     { label: 'No. Telepon', field: 'phone', type: 'text', placeholder: '021-12345678' },
     { label: 'Alamat', field: 'address', type: 'text', placeholder: 'Jl. Sudirman No. 1' },
   ];

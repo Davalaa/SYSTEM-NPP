@@ -119,7 +119,7 @@ export function buildPurchaseOrderPdf(
     }),
 
     content: [
-      ...buildFakturHeader(info, 'PESANAN PEMBELIAN (PO)', rightRows),
+      ...buildFakturHeader(info, 'PESANAN PEMBELIAN (PO)', rightRows, [], -15),
 
       {
         margin: [0, 12, 0, 0],
@@ -176,14 +176,6 @@ export function buildPurchaseOrderPdf(
                 [
                   { text: 'Sub Total', style: 'summaryLabel' },
                   { text: formatNum(subtotal), style: 'summaryValue', alignment: 'right' },
-                ],
-                [
-                  { text: 'Kirim Tgl', style: 'summaryLabel' },
-                  {
-                    text: formatDate(po.orderDate ?? po.createdAt),
-                    style: 'summaryValue',
-                    alignment: 'right',
-                  },
                 ],
                 [
                   { text: `Potongan (${discountPct.toFixed(2)}%)`, style: 'summaryLabel' },

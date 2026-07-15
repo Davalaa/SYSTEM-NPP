@@ -37,6 +37,8 @@ export interface ProductUnitConversion {
   isBase: boolean;
 }
 
+export type ProductRegulatoryClass = 'REGULAR' | 'OOT' | 'PREKURSOR';
+
 export interface Product {
   id: string;
   code: string;
@@ -49,6 +51,12 @@ export interface Product {
   sellingPrice: number;
   minimumStock: number;
   isActive: boolean;
+  regulatoryClass: ProductRegulatoryClass;
+  activeSubstance: string | null;
+  dosageForm: string | null;
+  strength: string | null;
+  taxable: boolean;
+  defaultTaxRate: number;
   createdAt: string;
   unitConversions?: ProductUnitConversion[];
 }
@@ -119,6 +127,11 @@ export interface CompanySetting {
   city: string | null;
   signatoryName: string | null;
   signatoryTitle: string | null;
+  sphSignatoryName: string | null;
+  sphSignatoryTitle: string | null;
+  // Tarif PPN default untuk produk baru
+  defaultVatRate: number;
+  vatEffectiveDate: string | null;
 }
 
 export interface OpeningBalance {
@@ -128,6 +141,32 @@ export interface OpeningBalance {
   receivables: number;
   payables: number;
   note: string | null;
+}
+
+export type OpeningBalanceItemType = 'RECEIVABLE' | 'PAYABLE';
+
+export interface OpeningBalanceSettlement {
+  id: string;
+  amount: number;
+  settlementDate: string;
+  note: string | null;
+  createdBy?: Pick<User, 'id' | 'name'> | null;
+}
+
+export interface OpeningBalanceItem {
+  id: string;
+  type: OpeningBalanceItemType;
+  customerId: string | null;
+  vendorId: string | null;
+  customer: Pick<Customer, 'id' | 'name' | 'code'> | null;
+  vendor: Pick<Vendor, 'id' | 'name' | 'code'> | null;
+  description: string;
+  originalDate: string;
+  amount: number;
+  note: string | null;
+  settledAmount: number;
+  remaining: number;
+  settlements: OpeningBalanceSettlement[];
 }
 
 export interface Role {
@@ -269,6 +308,9 @@ export interface Invoice {
   cogsAmount?: number;
   grandTotal: number;
   note: string | null;
+  // Nomor Seri Faktur Pajak dari e-Faktur DJP — diisi setelah invoice terbit
+  nsfp: string | null;
+  nsfpDate: string | null;
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
   items?: InvoiceItem[];
@@ -336,6 +378,8 @@ export interface POReceivingProgress {
 
 export interface OotOrderItem {
   id: string;
+  productId: string | null;
+  product?: Pick<Product, 'id' | 'name' | 'code'> | null;
   namaObat: string;
   zatAktif: string;
   bentukSediaan: string;
@@ -353,6 +397,21 @@ export interface OotOrder {
   vendor: Pick<Vendor, 'id' | 'code' | 'name' | 'address' | 'phone'>;
   note: string | null;
   items: OotOrderItem[];
+  createdAt: string;
+  createdBy: Pick<User, 'id' | 'name'> | null;
+}
+
+export interface IncomingOotLetter {
+  id: string;
+  letterNo: string;
+  letterDate: string;
+  docTitle: string | null;
+  customerId: string;
+  customer: Pick<Customer, 'id' | 'name' | 'code'>;
+  salesOrderId: string | null;
+  salesOrder?: Pick<SalesOrder, 'id' | 'salesOrderNo'> | null;
+  attachmentUrl: string | null;
+  note: string | null;
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
 }
