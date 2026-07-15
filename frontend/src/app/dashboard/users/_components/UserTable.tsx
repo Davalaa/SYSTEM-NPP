@@ -6,7 +6,7 @@ import { getUser } from '@/lib/auth';
 interface Props {
   users: User[];
   onEdit: (user: User) => void;
-  onDelete: (user: User) => void;
+  onToggleStatus: (user: User, newStatus: 'ACTIVE' | 'INACTIVE') => void;
 }
 
 const roleColors: Record<string, string> = {
@@ -19,7 +19,7 @@ const roleColors: Record<string, string> = {
   DIREKTUR: 'bg-red-100 text-red-700',
 };
 
-export default function UserTable({ users, onEdit, onDelete }: Props) {
+export default function UserTable({ users, onEdit, onToggleStatus }: Props) {
   const currentUser = getUser();
 
   if (users.length === 0) {
@@ -88,14 +88,23 @@ export default function UserTable({ users, onEdit, onDelete }: Props) {
                     >
                       Edit
                     </button>
-                    {/* Tidak bisa hapus diri sendiri */}
+                    {/* Tidak bisa ubah status diri sendiri */}
                     {!isSelf && (
-                      <button
-                        onClick={() => onDelete(u)}
-                        className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-                      >
-                        Nonaktifkan
-                      </button>
+                      u.status === 'ACTIVE' ? (
+                        <button
+                          onClick={() => onToggleStatus(u, 'INACTIVE')}
+                          className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                        >
+                          Nonaktifkan
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => onToggleStatus(u, 'ACTIVE')}
+                          className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
+                        >
+                          Aktifkan
+                        </button>
+                      )
                     )}
                   </div>
                 </td>

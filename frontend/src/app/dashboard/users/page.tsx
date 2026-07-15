@@ -14,9 +14,12 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<User | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
+  const [statusModal, setStatusModal] = useState<{
+    user: User;
+    newStatus: 'ACTIVE' | 'INACTIVE';
+  } | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusError, setStatusError] = useState('');
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -43,22 +46,24 @@ export default function UsersPage() {
     setShowForm(true);
   };
 
-  const handleDeleteConfirm = async () => {
-    if (!deleteTarget) return;
+  const handleStatusConfirm = async () => {
+    if (!statusModal) return;
 
-    setDeleteError('');
-    setDeleteLoading(true);
+    setStatusError('');
+    setStatusLoading(true);
 
     try {
-      await api.delete(`/users/${deleteTarget.id}`);
-      setDeleteTarget(null);
+      await api.patch(`/users/${statusModal.user.id}/status`, {
+        status: statusModal.newStatus,
+      });
+      setStatusModal(null);
       fetchUsers();
     } catch (err: any) {
-      setDeleteError(
-        err.response?.data?.message ?? 'Gagal menonaktifkan user',
+      setStatusError(
+        err.response?.data?.message ?? 'Gagal mengubah status user',
       );
     } finally {
-      setDeleteLoading(false);
+      setStatusLoading(false);
     }
   };
 
@@ -106,7 +111,9 @@ export default function UsersPage() {
           <UserTable
             users={users}
             onEdit={handleEdit}
-            onDelete={setDeleteTarget}
+            onToggleStatus={(user, newStatus) =>
+              setStatusModal({ user, newStatus })
+            }
           />
         )}
       </div>
@@ -122,30 +129,36 @@ export default function UsersPage() {
         />
       )}
 
-      {deleteTarget && (
+      {statusModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
             <h3 className="text-lg font-semibold text-gray-900">
-              Nonaktifkan User
+              {statusModal.newStatus === 'ACTIVE'
+                ? 'Aktifkan User'
+                : 'Nonaktifkan User'}
             </h3>
 
             <p className="mt-2 text-sm text-gray-600">
-              Yakin ingin menonaktifkan{' '}
-              <span className="font-medium">{deleteTarget.name}</span>?
-              User tidak akan bisa login setelah dinonaktifkan.
+              Yakin ingin{' '}
+              {statusModal.newStatus === 'ACTIVE'
+                ? 'mengaktifkan kembali'
+                : 'menonaktifkan'}{' '}
+              <span className="font-medium">{statusModal.user.name}</span>?
+              {statusModal.newStatus === 'INACTIVE' &&
+                ' User tidak akan bisa login setelah dinonaktifkan.'}
             </p>
 
-            {deleteError && (
+            {statusError && (
               <div className="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-                {deleteError}
+                {statusError}
               </div>
             )}
 
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => {
-                  setDeleteTarget(null);
-                  setDeleteError('');
+                  setStatusModal(null);
+                  setStatusError('');
                 }}
                 className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
               >
@@ -153,11 +166,19 @@ export default function UsersPage() {
               </button>
 
               <button
-                onClick={handleDeleteConfirm}
-                disabled={deleteLoading}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                onClick={handleStatusConfirm}
+                disabled={statusLoading}
+                className={`rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${
+                  statusModal.newStatus === 'ACTIVE'
+                    ? 'bg-green-600 hover:bg-green-700'
+                    : 'bg-red-600 hover:bg-red-700'
+                }`}
               >
-                {deleteLoading ? 'Memproses...' : 'Nonaktifkan'}
+                {statusLoading
+                  ? 'Memproses...'
+                  : statusModal.newStatus === 'ACTIVE'
+                  ? 'Aktifkan'
+                  : 'Nonaktifkan'}
               </button>
             </div>
           </div>

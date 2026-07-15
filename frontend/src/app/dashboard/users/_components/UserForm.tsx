@@ -17,6 +17,7 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
     email: '',
     password: '',
     roleId: '',
+    status: 'ACTIVE',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -32,6 +33,7 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
         email: initial.email ?? '',
         password: '',
         roleId: initial.roleId ?? '',
+        status: initial.status ?? 'ACTIVE',
       });
     }
   }, [initial]);
@@ -53,6 +55,7 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
         name: form.name,
         email: form.email,
         roleId: form.roleId,
+        status: form.status,
       };
       if (form.password.trim()) {
         payload.password = form.password;
@@ -141,6 +144,22 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
               ))}
             </select>
           </div>
+
+          {initial && (
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Status Akun*
+              </label>
+              <select
+                value={form.status}
+                onChange={(e) => set('status', e.target.value)}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+              >
+                <option value="ACTIVE">Aktif</option>
+                <option value="INACTIVE">Nonaktif</option>
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="mt-6 flex justify-end gap-3">

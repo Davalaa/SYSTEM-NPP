@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -26,7 +27,7 @@ const ONLINE_THRESHOLD_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async findAll() {
     return this.prisma.user.findMany({
@@ -118,7 +119,15 @@ export class UsersService {
       select: userSafeSelect,
     });
   }
-
+  async updateStatus(id: string, status: UserStatus) {
+    // Pastikan user ada terlebih dahulu
+    await this.findOne(id);
+    return this.prisma.user.update({
+      where: { id },
+      data: { status },
+      select: userSafeSelect,
+    });
+  }
   async remove(id: string) {
     await this.findOne(id);
 

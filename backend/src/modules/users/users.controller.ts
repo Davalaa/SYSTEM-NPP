@@ -18,6 +18,7 @@ import type { AuthUser } from '../auth/decorators/current-user.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpdateRolePermissionsDto } from './dto/update-role-permissions.dto';
 import { UsersService } from './users.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
@@ -142,6 +143,20 @@ export class UsersController {
   @Put(':id')
   update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
     return this.usersService.update(id, dto);
+  }
+
+  @Patch(':id/status')
+  updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserStatusDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    if (id === user.id && dto.status === 'INACTIVE') {
+      throw new BadRequestException(
+        'Anda tidak dapat menonaktifkan akun Anda sendiri',
+      );
+    }
+    return this.usersService.updateStatus(id, dto.status);
   }
 
   @Delete(':id')
