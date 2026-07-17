@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
-import { JournalRefType, AccountType } from '@prisma/client';
+import { BadRequestException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { JournalRefType, AccountType, SalesOrderChannel } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ACC, DEFAULT_COA } from './accounting.constants';
 import { OpeningBalanceService } from '../opening-balance/opening-balance.service';
@@ -27,13 +27,48 @@ export class AccountingService implements OnModuleInit {
     private readonly openingBalanceItems: OpeningBalanceItemsService,
   ) {}
 
-  // Seed default CoA; akun baru yang belum ada ikut ditambahkan
-  // (skipDuplicates menjaga akun lama tidak tertimpa)
+  // ═══════════════════════════════════════════════════════════════════
+  // Seed default CoA — 153 akun 8-digit hierarkis
+  // Termasuk isPostable dan cashFlowCategory
+  // ═══════════════════════════════════════════════════════════════════
   async onModuleInit() {
-    await this.prisma.chartOfAccount.createMany({
-      data: DEFAULT_COA.map((a) => ({ ...a, type: a.type as AccountType })),
-      skipDuplicates: true,
-    });
+    // 1. Upsert all accounts (without parentId first)
+    for (const coa of DEFAULT_COA) {
+      await this.prisma.chartOfAccount.upsert({
+        where: { code: coa.code },
+        update: {
+          name: coa.name,
+          type: coa.type,
+          isHeader: coa.isHeader,
+          isPostable: coa.isPostable,
+          cashFlowCategory: coa.cashFlowCategory,
+        },
+        create: {
+          code: coa.code,
+          name: coa.name,
+          type: coa.type,
+          isHeader: coa.isHeader,
+          isPostable: coa.isPostable,
+          cashFlowCategory: coa.cashFlowCategory,
+        },
+      });
+    }
+
+    // 2. Link parents
+    const allAccs = await this.prisma.chartOfAccount.findMany();
+    const accMap = new Map(allAccs.map((a) => [a.code, a.id]));
+
+    for (const coa of DEFAULT_COA) {
+      if (coa.parentCode) {
+        const parentId = accMap.get(coa.parentCode);
+        if (parentId) {
+          await this.prisma.chartOfAccount.update({
+            where: { code: coa.code },
+            data: { parentId },
+          });
+        }
+      }
+    }
   }
 
   // ─── Chart of Account ─────────────────────────────────────────
@@ -41,6 +76,19 @@ export class AccountingService implements OnModuleInit {
   async getCoA() {
     return this.prisma.chartOfAccount.findMany({
       where: { isActive: true },
+      orderBy: { code: 'asc' },
+      include: { children: { orderBy: { code: 'asc' } } },
+    });
+  }
+
+  /** Daftar akun Kas & Bank yang isPostable (untuk dropdown payment) */
+  async getCashBankAccounts() {
+    return this.prisma.chartOfAccount.findMany({
+      where: {
+        isActive: true,
+        isPostable: true,
+        code: { startsWith: '12' },
+      },
       orderBy: { code: 'asc' },
     });
   }
@@ -56,7 +104,9 @@ export class AccountingService implements OnModuleInit {
     return acc;
   }
 
-  // ─── Core Journal Creator ──────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════
+  // Core Journal Creator — dengan isPostable Guard
+  // ═══════════════════════════════════════════════════════════════════
 
   async createJournal(params: {
     date: Date;
@@ -81,14 +131,7 @@ export class AccountingService implements OnModuleInit {
       }
     }
 
-    // ── Guard 2: Total Debit = Total Kredit (invariant akuntansi) ────────────
-    // Format lines adalah paired (1 debitCode + 1 creditCode per baris, amount
-    // sama untuk keduanya), sehingga secara struktural Dr selalu = Cr per baris.
-    // Guard ini menghitung akumulasi dari perspektif akun GL: setiap baris
-    // menyumbang +amount ke sisi debit DAN +amount ke sisi kredit secara
-    // bersamaan, maka total debit SELALU = total kredit untuk format paired.
-    // Validasi eksplisit di sini berperan sebagai safety net jika format lines
-    // diubah di masa depan (misalnya multi-debit / multi-credit bukan paired).
+    // ── Guard 2: Total Debit = Total Kredit ────────────────────
     const totalDebit = lines.reduce((sum, l) => sum + l.amount, 0);
     const totalCredit = lines.reduce((sum, l) => sum + l.amount, 0);
     if (Math.abs(totalDebit - totalCredit) > 0.01) {
@@ -102,6 +145,21 @@ export class AccountingService implements OnModuleInit {
       lines.map(async (line) => {
         const debit = await this.resolveAccount(line.debitCode);
         const credit = await this.resolveAccount(line.creditCode);
+
+        // ── Guard 3: isPostable Check ──────────────────────────
+        if (!debit.isPostable) {
+          throw new BadRequestException(
+            `Akun ${debit.code} "${debit.name}" adalah akun grup/header (isPostable=false). ` +
+            `Tidak boleh dijurnal. Gunakan sub-akun detail.`,
+          );
+        }
+        if (!credit.isPostable) {
+          throw new BadRequestException(
+            `Akun ${credit.code} "${credit.name}" adalah akun grup/header (isPostable=false). ` +
+            `Tidak boleh dijurnal. Gunakan sub-akun detail.`,
+          );
+        }
+
         return {
           debitAccountId: debit.id,
           creditAccountId: credit.id,
@@ -131,67 +189,93 @@ export class AccountingService implements OnModuleInit {
     });
   }
 
-  // ─── Auto Journal Triggers ─────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════
+  // Auto-Journal Triggers
+  // ═══════════════════════════════════════════════════════════════════
 
   /**
-   * Invoice dibuat → decompose DPP vs PPN:
-   *   Dr Piutang Usaha    (DPP)      ← tagihan ke customer sebelum PPN
-   *   Dr Piutang Usaha    (taxAmt)   ← bagian PPN yang juga ditagihkan
-   *   Cr Pendapatan Penjualan (DPP)  ← hanya pendapatan bersih
-   *   Cr Hutang PPN Keluaran (taxAmt)← titipan PPN yang wajib disetor ke negara
+   * Customer Invoice terbit → pengakuan pendapatan (accrual basis)
+   * Diskon = Net Method (langsung mengurangi pendapatan)
+   * Ongkir = tergantung channel (REGULER→61040000, INAPROC→70900000)
    *
-   * Dalam format paired (1 debit – 1 credit per baris):
-   *   Baris 1: Dr Piutang / Cr Pendapatan   = DPP
-   *   Baris 2: Dr Piutang / Cr Hutang PPN   = totalTax
-   *   (jika totalTax = 0, baris 2 tidak dibuat — item bebas PPN)
+   * Dr Piutang Pelanggan = subtotal - discount + tax + shippingCost
+   * Cr Penjualan Alkes   = subtotal - discount (Net Method)
+   * Cr PPN Keluaran      = tax
+   * Cr Ongkir (conditional) = shippingCost
    */
   async journalInvoiceCreated(
     invoiceId: string,
     items: TaxableItem[],
-    createdById?: string,
+    options?: {
+      channel?: SalesOrderChannel;
+      shippingCost?: number;
+      discount?: number;
+      createdById?: string;
+    },
   ) {
     const dpp = items.reduce((sum, item) => sum + item.subtotal, 0);
     const totalTax = items.reduce((sum, item) => sum + item.taxAmount, 0);
+    const shippingCost = options?.shippingCost ?? 0;
+    const discount = options?.discount ?? 0;
+    const channel = options?.channel ?? 'REGULER';
 
-    // Assertion: grandTotal dari DB harus konsisten dengan DPP + PPN
-    // (hanya logging peringatan, tidak throw — jangan blokir operasional)
-    const grandTotal = dpp + totalTax;
-    if (grandTotal <= 0) {
+    // Piutang = DPP - Diskon + PPN + Ongkir
+    const piutang = dpp - discount + totalTax + shippingCost;
+    if (piutang <= 0) {
       throw new Error(
-        `journalInvoiceCreated: grandTotal harus > 0, dapat ${grandTotal}`,
+        `journalInvoiceCreated: piutang harus > 0, dapat ${piutang}`,
       );
     }
 
-    const lines: JournalLine[] = [
-      {
-        debitCode: ACC.PIUTANG_USAHA,
-        creditCode: ACC.PENDAPATAN_PENJUALAN,
-        amount: dpp,
-        description: `DPP penjualan - Invoice #${invoiceId}`,
-      },
-    ];
+    const netRevenue = dpp - discount;
 
-    // Tambah baris PPN hanya jika ada PPN (ada item taxable)
+    const lines: JournalLine[] = [];
+
+    // Baris 1: Dr Piutang / Cr Pendapatan = Net Revenue
+    if (netRevenue > 0) {
+      lines.push({
+        debitCode: ACC.PIUTANG_PELANGGAN,
+        creditCode: ACC.PENJUALAN_ALKES,
+        amount: netRevenue,
+        description: `DPP penjualan (net diskon) - Invoice #${invoiceId}`,
+      });
+    }
+
+    // Baris 2: Dr Piutang / Cr PPN Keluaran = PPN
     if (totalTax > 0) {
       lines.push({
-        debitCode: ACC.PIUTANG_USAHA,
-        creditCode: ACC.HUTANG_PPN_KELUARAN,
+        debitCode: ACC.PIUTANG_PELANGGAN,
+        creditCode: ACC.PPN_KELUARAN,
         amount: totalTax,
         description: `PPN Keluaran 11% - Invoice #${invoiceId}`,
       });
     }
 
+    // Baris 3: Dr Piutang / Cr Ongkir (tergantung channel)
+    if (shippingCost > 0) {
+      const shippingAccount = channel === 'INAPROC'
+        ? ACC.PENDAPATAN_LAINNYA   // 70900000 — Pendapatan Lainnya
+        : ACC.ANGKUT_PENJUALAN;    // 61040000 — By. Angkut Penjualan
+
+      lines.push({
+        debitCode: ACC.PIUTANG_PELANGGAN,
+        creditCode: shippingAccount,
+        amount: shippingCost,
+        description: `Ongkir ${channel} - Invoice #${invoiceId}`,
+      });
+    }
+
     return this.createJournal({
       date: new Date(),
-      description: `Penjualan - Invoice #${invoiceId} (DPP: ${dpp}, PPN: ${totalTax})`,
+      description: `Penjualan - Invoice #${invoiceId} (DPP: ${dpp}, Diskon: ${discount}, PPN: ${totalTax}, Ongkir: ${shippingCost}, Channel: ${channel})`,
       refType: 'INVOICE',
       refId: invoiceId,
       lines,
-      createdById,
+      createdById: options?.createdById,
     });
   }
 
-  /** Invoice terbit, barang keluar → HPP (D) vs Persediaan (K) */
+  /** Invoice terbit, barang keluar → HPP (D) vs Persediaan Barang (K) */
   async journalCogsRecognized(
     invoiceId: string,
     amount: number,
@@ -204,51 +288,56 @@ export class AccountingService implements OnModuleInit {
       description: `HPP - Invoice #${invoiceId}`,
       refType: 'INVOICE',
       refId: invoiceId,
-      lines: [{ debitCode: ACC.HPP, creditCode: ACC.PERSEDIAAN, amount }],
-      createdById,
-    });
-  }
-
-  /** Customer bayar invoice → Kas/Bank (D) vs Piutang Usaha (K) */
-  async journalPaymentReceived(
-    paymentId: string,
-    amount: number,
-    createdById?: string,
-  ) {
-    return this.createJournal({
-      date: new Date(),
-      description: `Pembayaran diterima - Payment #${paymentId}`,
-      refType: 'PAYMENT',
-      refId: paymentId,
-      lines: [{ debitCode: ACC.BANK, creditCode: ACC.PIUTANG_USAHA, amount }],
+      // Dr HPP (59000000) / Cr Persediaan Barang Dagang (15010000)
+      lines: [{ debitCode: ACC.HPP, creditCode: ACC.PERSEDIAAN_BARANG, amount }],
       createdById,
     });
   }
 
   /**
-   * Vendor Bill dibuat → decompose DPP vs PPN Masukan:
-   *   Dr Persediaan Barang  (DPP)      ← harga pokok masuk ke stok, EXCLUSIVE PPN
-   *   Dr PPN Masukan        (taxAmt)   ← aset PPN yang bisa dikreditkan
-   *   Cr Hutang Usaha       (grandTotal) ← total kewajiban ke vendor
-   *
-   * Dalam format paired (1 debit – 1 credit per baris):
-   *   Baris 1: Dr Persediaan / Cr Hutang Usaha  = DPP
-   *   Baris 2: Dr PPN Masukan / Cr Hutang Usaha = totalTax
-   *   (jika totalTax = 0, baris 2 tidak dibuat)
-   *
-   * ASUMSI (catat sadar): semua PPN Masukan diasumsikan dapat dikreditkan penuh.
-   * Jika ada produk exempt (taxable=false), PPN Masukan-nya = 0 → tidak masalah.
-   * Apportionment PPN Masukan untuk barang campuran ditunda — lihat RENCANA_PPN item 7.
+   * Customer bayar invoice → Kas/Bank spesifik (D) vs Piutang Pelanggan (K)
+   * cashBankAccountCode: kode akun bank spesifik (12101000, 12201000, dll)
+   */
+  async journalPaymentReceived(
+    paymentId: string,
+    amount: number,
+    cashBankAccountCode?: string,
+    createdById?: string,
+  ) {
+    const bankCode = cashBankAccountCode || ACC.BANK_BNI;
+
+    return this.createJournal({
+      date: new Date(),
+      description: `Pembayaran diterima - Payment #${paymentId}`,
+      refType: 'PAYMENT',
+      refId: paymentId,
+      // Dr Bank Spesifik / Cr Piutang Pelanggan
+      lines: [{ debitCode: bankCode, creditCode: ACC.PIUTANG_PELANGGAN, amount }],
+      createdById,
+    });
+  }
+
+  /**
+   * Vendor Bill dibuat → Net Method:
+   *   Dr Persediaan  = Subtotal - Diskon (Net)
+   *   Dr PPN Masukan = PPN
+   *   Cr Utang Supplier = Grand Total
    */
   async journalVendorBillCreated(
     billId: string,
     items: TaxableItem[],
-    createdById?: string,
+    options?: {
+      discount?: number;
+      createdById?: string;
+    },
   ) {
     const dpp = items.reduce((sum, item) => sum + item.subtotal, 0);
     const totalTax = items.reduce((sum, item) => sum + item.taxAmount, 0);
+    const discount = options?.discount ?? 0;
 
-    const grandTotal = dpp + totalTax;
+    const netCost = dpp - discount; // Net Method: harga perolehan bersih
+    const grandTotal = netCost + totalTax;
+
     if (grandTotal <= 0) {
       throw new Error(
         `journalVendorBillCreated: grandTotal harus > 0, dapat ${grandTotal}`,
@@ -257,18 +346,20 @@ export class AccountingService implements OnModuleInit {
 
     const lines: JournalLine[] = [
       {
-        debitCode: ACC.PERSEDIAAN,
-        creditCode: ACC.HUTANG_USAHA,
-        amount: dpp,
-        description: `DPP pembelian - Vendor Bill #${billId}`,
+        // Dr Persediaan Barang Dagang (15010000) / Cr Utang Supplier (21010000) = Net Cost
+        debitCode: ACC.PERSEDIAAN_BARANG,
+        creditCode: ACC.UTANG_SUPPLIER,
+        amount: netCost,
+        description: `Pembelian barang (net diskon) - Vendor Bill #${billId}`,
       },
     ];
 
     // Baris PPN Masukan hanya jika ada PPN
     if (totalTax > 0) {
       lines.push({
+        // Dr PPN Masukan (16040000) / Cr Utang Supplier (21010000) = PPN
         debitCode: ACC.PPN_MASUKAN,
-        creditCode: ACC.HUTANG_USAHA,
+        creditCode: ACC.UTANG_SUPPLIER,
         amount: totalTax,
         description: `PPN Masukan 11% - Vendor Bill #${billId}`,
       });
@@ -276,31 +367,83 @@ export class AccountingService implements OnModuleInit {
 
     return this.createJournal({
       date: new Date(),
-      description: `Pembelian - Vendor Bill #${billId} (DPP: ${dpp}, PPN: ${totalTax})`,
+      description: `Pembelian - Vendor Bill #${billId} (DPP: ${dpp}, Diskon: ${discount}, PPN: ${totalTax})`,
       refType: 'VENDOR_BILL',
       refId: billId,
       lines,
-      createdById,
+      createdById: options?.createdById,
     });
   }
 
-  /** Bayar vendor → Hutang Usaha (D) vs Kas/Bank (K) */
+  /**
+   * Bayar vendor → Utang Supplier (D) vs Bank spesifik (K)
+   * cashBankAccountCode: kode akun bank spesifik
+   */
   async journalVendorPaymentMade(
     vpId: string,
     amount: number,
+    cashBankAccountCode?: string,
     createdById?: string,
   ) {
+    const bankCode = cashBankAccountCode || ACC.BANK_BNI;
+
     return this.createJournal({
       date: new Date(),
       description: `Pembayaran ke vendor - #${vpId}`,
       refType: 'VENDOR_PAYMENT',
       refId: vpId,
-      lines: [{ debitCode: ACC.HUTANG_USAHA, creditCode: ACC.BANK, amount }],
+      // Dr Utang Supplier (21010000) / Cr Bank Spesifik
+      lines: [{ debitCode: ACC.UTANG_SUPPLIER, creditCode: bankCode, amount }],
       createdById,
     });
   }
 
-  /** Gaji dibayar → Beban Gaji (D) vs Kas/Bank (K) */
+  /**
+   * Close with Adjustment — jurnal selisih bayar otomatis
+   * Jika remainingAmount > 0 (kurang bayar):
+   *   Dr Selisih Pembayaran Beban (80300000) / Cr Piutang Pelanggan (13010000)
+   * Jika remainingAmount < 0 (lebih bayar):
+   *   Dr Piutang Pelanggan (13010000) / Cr Selisih Pembayaran Pendapatan (70300000)
+   */
+  async journalCloseWithAdjustment(
+    invoiceId: string,
+    remainingAmount: number,
+    createdById?: string,
+  ) {
+    if (remainingAmount === 0) return null;
+
+    const absAmount = Math.abs(remainingAmount);
+
+    const lines: JournalLine[] = [];
+    if (remainingAmount > 0) {
+      // Kurang bayar → beban
+      lines.push({
+        debitCode: ACC.SELISIH_BAYAR_BEBAN,
+        creditCode: ACC.PIUTANG_PELANGGAN,
+        amount: absAmount,
+        description: `Selisih kurang bayar - Invoice #${invoiceId}`,
+      });
+    } else {
+      // Lebih bayar → pendapatan
+      lines.push({
+        debitCode: ACC.PIUTANG_PELANGGAN,
+        creditCode: ACC.SELISIH_BAYAR_PENDAPATAN,
+        amount: absAmount,
+        description: `Selisih lebih bayar - Invoice #${invoiceId}`,
+      });
+    }
+
+    return this.createJournal({
+      date: new Date(),
+      description: `Penyesuaian selisih bayar - Invoice #${invoiceId} (selisih: ${remainingAmount})`,
+      refType: 'MANUAL',
+      refId: invoiceId,
+      lines,
+      createdById,
+    });
+  }
+
+  /** Gaji dibayar → Beban Gaji Umum (D) vs Bank BNI (K) */
   async journalPayrollPaid(
     payrollId: string,
     amount: number,
@@ -312,43 +455,42 @@ export class AccountingService implements OnModuleInit {
       description: `Pembayaran gaji - ${employee}`,
       refType: 'PAYROLL',
       refId: payrollId,
-      lines: [{ debitCode: ACC.BEBAN_GAJI, creditCode: ACC.BANK, amount }],
+      // Dr Beban Gaji Umum (62101000) / Cr Bank BNI (12201000)
+      lines: [{ debitCode: ACC.BEBAN_GAJI_UMUM, creditCode: ACC.BANK_BNI, amount }],
       createdById,
     });
   }
 
-  /** Pengeluaran manual (marketing, operasional, dll) */
+  /**
+   * Pengeluaran manual — menggunakan accountCode 8-digit langsung
+   * Dr {accountCode dari COA} / Cr Bank BNI (12201000)
+   */
   async journalManualExpense(
     expenseId: string,
     amount: number,
     description: string,
-    category: string,
+    accountCode: string,
     createdById?: string,
   ) {
-    const expenseAccountMap: Record<string, string> = {
-      FEE_MARKETING: ACC.BEBAN_MARKETING,
-      BIAYA_OPERASIONAL: ACC.BEBAN_OPERASIONAL,
-      BIAYA_ADMINISTRASI: ACC.BEBAN_ADMINISTRASI,
-      PPN: ACC.BEBAN_PAJAK,
-      BIAYA_LAINNYA: ACC.BEBAN_LAINNYA,
-    };
-    const debitCode = expenseAccountMap[category] ?? ACC.BEBAN_LAINNYA;
-
     return this.createJournal({
       date: new Date(),
       description,
       refType: 'MANUAL_EXPENSE',
       refId: expenseId,
-      lines: [{ debitCode, creditCode: ACC.BANK, amount }],
+      lines: [{ debitCode: accountCode, creditCode: ACC.BANK_BNI, amount }],
       createdById,
     });
   }
 
-  /** Pemasukan manual (refund, bunga bank, PPN, dll) */
+  /**
+   * Pemasukan manual — menggunakan accountCode 8-digit langsung
+   * Dr Bank BNI (12201000) / Cr {accountCode dari COA}
+   */
   async journalManualIncome(
     incomeId: string,
     amount: number,
     description: string,
+    accountCode: string,
     createdById?: string,
   ) {
     return this.createJournal({
@@ -357,10 +499,237 @@ export class AccountingService implements OnModuleInit {
       refType: 'MANUAL_INCOME',
       refId: incomeId,
       lines: [
-        { debitCode: ACC.BANK, creditCode: ACC.PENDAPATAN_LAINNYA, amount },
+        { debitCode: ACC.BANK_BNI, creditCode: accountCode, amount },
       ],
       createdById,
     });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // getBalance — Fungsi Core Query untuk 4 Laporan Keuangan
+  // ═══════════════════════════════════════════════════════════════════
+
+  /**
+   * Hitung saldo satu akun (atau akun + seluruh children-nya) dari GL.
+   * Mendukung:
+   *   - asOfDate: untuk Neraca (akumulasi dari awal s/d cutoff)
+   *   - startDate/endDate: untuk Laba Rugi / Arus Kas (periode)
+   *   - includeChildren: jika true, rekursif sum seluruh sub-akun
+   */
+  async getBalance(params: {
+    accountCode: string;
+    asOfDate?: Date;
+    startDate?: Date;
+    endDate?: Date;
+    includeChildren?: boolean;
+  }): Promise<number> {
+    const { accountCode, asOfDate, startDate, endDate, includeChildren } = params;
+
+    const account = await this.prisma.chartOfAccount.findUnique({
+      where: { code: accountCode },
+    });
+    if (!account) return 0;
+
+    // Kumpulkan account IDs untuk di-query
+    let accountIds: string[] = [];
+
+    if (includeChildren) {
+      accountIds = await this.getDescendantIds(account.id);
+      accountIds.push(account.id);
+    } else {
+      accountIds = [account.id];
+    }
+
+    // Build date filter
+    const dateFilter: any = {};
+    if (asOfDate) {
+      dateFilter.journalEntry = { date: { lte: asOfDate } };
+    } else if (startDate || endDate) {
+      dateFilter.journalEntry = {
+        date: {
+          ...(startDate ? { gte: startDate } : {}),
+          ...(endDate ? { lte: endDate } : {}),
+        },
+      };
+    }
+
+    const [debitAgg, creditAgg] = await Promise.all([
+      this.prisma.journalEntryLine.aggregate({
+        where: { debitAccountId: { in: accountIds }, ...dateFilter },
+        _sum: { amount: true },
+      }),
+      this.prisma.journalEntryLine.aggregate({
+        where: { creditAccountId: { in: accountIds }, ...dateFilter },
+        _sum: { amount: true },
+      }),
+    ]);
+
+    const totalDebit = Number(debitAgg._sum.amount ?? 0);
+    const totalCredit = Number(creditAgg._sum.amount ?? 0);
+
+    // Saldo normal berdasarkan tipe akun
+    return account.type === 'ASSET' || account.type === 'EXPENSE'
+      ? totalDebit - totalCredit
+      : totalCredit - totalDebit;
+  }
+
+  /** Helper: ambil semua descendant IDs secara rekursif */
+  private async getDescendantIds(parentId: string): Promise<string[]> {
+    const children = await this.prisma.chartOfAccount.findMany({
+      where: { parentId },
+      select: { id: true },
+    });
+
+    const ids: string[] = [];
+    for (const child of children) {
+      ids.push(child.id);
+      const grandChildren = await this.getDescendantIds(child.id);
+      ids.push(...grandChildren);
+    }
+    return ids;
+  }
+
+  // ─── Buku Besar / Trial Balance ───────────────────────────────
+
+  /**
+   * Kalkulasi saldo setiap akun dari General Ledger (JournalEntryLine).
+   * Metode: saldo normal tiap tipe akun:
+   *   ASSET    / EXPENSE → saldo = total debit - total kredit
+   *   LIABILITY / EQUITY / REVENUE → saldo = total kredit - total debit
+   */
+  async getTrialBalance(params?: { from?: Date; to?: Date }) {
+    const allAccounts = await this.prisma.chartOfAccount.findMany({
+      where: { isActive: true },
+      orderBy: { code: 'asc' },
+    });
+
+    // 1. Hitung saldo untuk setiap akun leaf/non-header langsung dari Jurnal
+    const baseBalances = await Promise.all(
+      allAccounts.map(async (account) => {
+        if (account.isHeader) {
+          return { ...account, totalDebit: 0, totalCredit: 0, balance: 0 };
+        }
+
+        const dateFilter =
+          params?.from || params?.to
+            ? {
+                journalEntry: {
+                  date: {
+                    ...(params.from ? { gte: params.from } : {}),
+                    ...(params.to ? { lte: params.to } : {}),
+                  },
+                },
+              }
+            : {};
+
+        const [debitAgg, creditAgg] = await Promise.all([
+          this.prisma.journalEntryLine.aggregate({
+            where: { debitAccountId: account.id, ...dateFilter },
+            _sum: { amount: true },
+          }),
+          this.prisma.journalEntryLine.aggregate({
+            where: { creditAccountId: account.id, ...dateFilter },
+            _sum: { amount: true },
+          }),
+        ]);
+
+        const totalDebit = Number(debitAgg._sum.amount ?? 0);
+        const totalCredit = Number(creditAgg._sum.amount ?? 0);
+        const balance = account.type === 'ASSET' || account.type === 'EXPENSE'
+            ? totalDebit - totalCredit
+            : totalCredit - totalDebit;
+
+        return { ...account, totalDebit, totalCredit, balance };
+      }),
+    );
+
+    // 2. Buat map untuk referensi cepat
+    const accMap = new Map(baseBalances.map(a => [a.id, { ...a }]));
+
+    // 3. Helper fungsi rekursif untuk me-rollup saldo dari leaf ke root
+    const computeRollup = (accId: string) => {
+      const acc = accMap.get(accId)!;
+      const children = Array.from(accMap.values()).filter(a => a.parentId === accId);
+      
+      let childDebit = 0;
+      let childCredit = 0;
+      let childBalance = 0;
+
+      for (const child of children) {
+        computeRollup(child.id);
+        const updatedChild = accMap.get(child.id)!;
+        childDebit += updatedChild.totalDebit;
+        childCredit += updatedChild.totalCredit;
+        childBalance += updatedChild.balance;
+      }
+
+      if (acc.isHeader) {
+        acc.totalDebit = childDebit;
+        acc.totalCredit = childCredit;
+        acc.balance = childBalance;
+      } else {
+        acc.totalDebit += childDebit;
+        acc.totalCredit += childCredit;
+        acc.balance += childBalance;
+      }
+    };
+
+    // Jalankan rollup dari semua root
+    const rootAccounts = Array.from(accMap.values()).filter(a => !a.parentId);
+    for (const root of rootAccounts) {
+      computeRollup(root.id);
+    }
+
+    // 4. Return array hasil
+    return Array.from(accMap.values()).map(a => ({
+      code: a.code,
+      name: a.name,
+      type: a.type,
+      isHeader: a.isHeader,
+      isPostable: a.isPostable,
+      parentId: a.parentId,
+      cashFlowCategory: a.cashFlowCategory,
+      totalDebit: a.totalDebit,
+      totalCredit: a.totalCredit,
+      balance: a.balance,
+    })).sort((a, b) => a.code.localeCompare(b.code));
+  }
+
+  /**
+   * Total delta saldo (akhir - awal) seluruh akun leaf dengan
+   * cashFlowCategory tertentu, dalam satu rentang tanggal — dipakai Laporan
+   * Arus Kas untuk menangkap akun-akun yang belum di-itemize satu-satu
+   * (mis. Piutang Pegawai, Uang Muka, Biaya Dibayar Dimuka, dst.), supaya
+   * rekonsiliasi arus kas tidak diam-diam kehilangan mutasi akun tersebut.
+   */
+  async getCashFlowCategoryDelta(params: {
+    category: 'OPERATING' | 'INVESTING' | 'FINANCING';
+    fromDate: Date;
+    toDate: Date;
+    excludeAccountTypes?: AccountType[];
+    excludeCodes?: string[];
+  }): Promise<number> {
+    const excludeAccountTypes = params.excludeAccountTypes ?? ['REVENUE', 'EXPENSE'];
+    const excludeCodes = new Set(params.excludeCodes ?? []);
+
+    const [tbBegin, tbEnd] = await Promise.all([
+      this.getTrialBalance({ to: params.fromDate }),
+      this.getTrialBalance({ to: params.toDate }),
+    ]);
+    const beginMap = new Map(tbBegin.map((a) => [a.code, a.balance]));
+
+    let delta = 0;
+    for (const acc of tbEnd) {
+      if (acc.isHeader) continue;
+      if (acc.cashFlowCategory !== params.category) continue;
+      if (excludeAccountTypes.includes(acc.type)) continue;
+      if (excludeCodes.has(acc.code)) continue;
+
+      const balanceBegin = beginMap.get(acc.code) ?? 0;
+      const change = acc.balance - balanceBegin;
+      delta += acc.type === 'ASSET' ? -change : change;
+    }
+    return delta;
   }
 
   // ─── Journal Queries ───────────────────────────────────────────
@@ -369,6 +738,7 @@ export class AccountingService implements OnModuleInit {
     from?: Date;
     to?: Date;
     refType?: JournalRefType;
+    refId?: string;
   }) {
     return this.prisma.journalEntry.findMany({
       where: {
@@ -376,6 +746,7 @@ export class AccountingService implements OnModuleInit {
           ? { date: { gte: params.from, lte: params.to } }
           : {}),
         ...(params?.refType ? { refType: params.refType } : {}),
+        ...(params?.refId ? { refId: params.refId } : {}),
       },
       orderBy: { date: 'desc' },
       include: {
@@ -443,7 +814,6 @@ export class AccountingService implements OnModuleInit {
 
     const { currentBalance } = await this.getCashflowSummary();
 
-    // Tagihan masuk (invoice belum dibayar) dalam 30 hari ke depan
     const unpaidInvoices = await this.prisma.invoice.findMany({
       where: {
         status: 'UNPAID',
@@ -452,7 +822,6 @@ export class AccountingService implements OnModuleInit {
       select: { dueDate: true, grandTotal: true },
     });
 
-    // Tagihan keluar (vendor bill belum dibayar) dalam 30 hari ke depan
     const unpaidVendorBills = await this.prisma.vendorBill.findMany({
       where: {
         status: 'UNPAID',
@@ -461,7 +830,6 @@ export class AccountingService implements OnModuleInit {
       select: { dueDate: true, grandTotal: true },
     });
 
-    // Gaji terjadwal (DRAFT) dalam 30 hari ke depan
     const scheduledPayrolls = await this.prisma.payroll.findMany({
       where: {
         status: 'DRAFT',
@@ -473,7 +841,6 @@ export class AccountingService implements OnModuleInit {
       select: { payDate: true, amount: true },
     });
 
-    // Build projection per hari selama 30 hari
     const projection: {
       date: string;
       cashIn: number;
@@ -517,7 +884,6 @@ export class AccountingService implements OnModuleInit {
       });
     }
 
-    // Cari peringatan (hari-hari dengan saldo negatif)
     const warnings = projection.filter((p) => p.isNegative);
 
     return { currentBalance, projection, warnings };

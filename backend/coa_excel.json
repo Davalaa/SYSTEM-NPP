@@ -1,0 +1,767 @@
+[
+  {
+    "code": "10000000",
+    "name": "ASET",
+    "type": "ASSET"
+  },
+  {
+    "code": "11000000",
+    "name": "Investasi",
+    "type": "ASSET"
+  },
+  {
+    "code": "11110000",
+    "name": "Deposito",
+    "type": "ASSET"
+  },
+  {
+    "code": "11110100",
+    "name": "Deposito ……………….",
+    "type": "ASSET"
+  },
+  {
+    "code": "11110200",
+    "name": "Deposito ……………….",
+    "type": "ASSET"
+  },
+  {
+    "code": "11120000",
+    "name": "Saham",
+    "type": "ASSET"
+  },
+  {
+    "code": "11120100",
+    "name": "Saham ......",
+    "type": "ASSET"
+  },
+  {
+    "code": "11120200",
+    "name": "Saham ......",
+    "type": "ASSET"
+  },
+  {
+    "code": "12000000",
+    "name": "Kas dan Bank",
+    "type": "ASSET"
+  },
+  {
+    "code": "12100000",
+    "name": "Kas",
+    "type": "ASSET"
+  },
+  {
+    "code": "12101000",
+    "name": "Kas - IDR",
+    "type": "ASSET"
+  },
+  {
+    "code": "12102000",
+    "name": "Kas - USD",
+    "type": "ASSET"
+  },
+  {
+    "code": "12109000",
+    "name": "Kas Transit",
+    "type": "ASSET"
+  },
+  {
+    "code": "12200000",
+    "name": "Bank",
+    "type": "ASSET"
+  },
+  {
+    "code": "12201000",
+    "name": "Bank BNI 46 - IDR (B01)",
+    "type": "ASSET"
+  },
+  {
+    "code": "12202000",
+    "name": "Bank BJB - IDR (B02)",
+    "type": "ASSET"
+  },
+  {
+    "code": "12203000",
+    "name": "Bank OCBC - IDR (B03)",
+    "type": "ASSET"
+  },
+  {
+    "code": "12204000",
+    "name": "Bank OCBC - IDR (B04)",
+    "type": "ASSET"
+  },
+  {
+    "code": "12205000",
+    "name": "Bank Banten - IDR (B05)",
+    "type": "ASSET"
+  },
+  {
+    "code": "12209000",
+    "name": "Bank Transit",
+    "type": "ASSET"
+  },
+  {
+    "code": "13000000",
+    "name": "Piutang",
+    "type": "ASSET"
+  },
+  {
+    "code": "13010000",
+    "name": "Piutang Pelanggan",
+    "type": "ASSET"
+  },
+  {
+    "code": "13020000",
+    "name": "Piutang Pegawai",
+    "type": "ASSET"
+  },
+  {
+    "code": "13030000",
+    "name": "Piutang Hasil Investasi",
+    "type": "ASSET"
+  },
+  {
+    "code": "13090000",
+    "name": "Piutang Lainnya",
+    "type": "ASSET"
+  },
+  {
+    "code": "14000000",
+    "name": "Pembayaran Dimuka",
+    "type": "ASSET"
+  },
+  {
+    "code": "14010000",
+    "name": "Uang Muka Pembelian",
+    "type": "ASSET"
+  },
+  {
+    "code": "14010200",
+    "name": "Uang Muka Umum",
+    "type": "ASSET"
+  },
+  {
+    "code": "15010000",
+    "name": "Persediaan Barang Dagang",
+    "type": "ASSET"
+  },
+  {
+    "code": "16000000",
+    "name": "Pajak Dibayar Dimuka",
+    "type": "ASSET"
+  },
+  {
+    "code": "16010000",
+    "name": "Pajak Dimuka - PPh Pasal 22",
+    "type": "ASSET"
+  },
+  {
+    "code": "16020000",
+    "name": "Pajak Dimuka - PPh Pasal 23",
+    "type": "ASSET"
+  },
+  {
+    "code": "16030000",
+    "name": "Pajak Dimuka - PPh Pasal 25",
+    "type": "ASSET"
+  },
+  {
+    "code": "16040000",
+    "name": "Pajak Dimuka - PPN Masukan",
+    "type": "ASSET"
+  },
+  {
+    "code": "17000000",
+    "name": "Biaya Dibayar Dimuka",
+    "type": "ASSET"
+  },
+  {
+    "code": "17010000",
+    "name": "Sewa Dibayar Dimuka",
+    "type": "ASSET"
+  },
+  {
+    "code": "17020000",
+    "name": "Asuransi Dibayar Dimuka",
+    "type": "ASSET"
+  },
+  {
+    "code": "17090000",
+    "name": "Biaya Dimuka Lainnya",
+    "type": "ASSET"
+  },
+  {
+    "code": "18000000",
+    "name": "Aktiva Tetap",
+    "type": "ASSET"
+  },
+  {
+    "code": "18100000",
+    "name": "Harga Perolehan",
+    "type": "ASSET"
+  },
+  {
+    "code": "18101000",
+    "name": "Tanah",
+    "type": "ASSET"
+  },
+  {
+    "code": "18102000",
+    "name": "Gedung",
+    "type": "ASSET"
+  },
+  {
+    "code": "18103000",
+    "name": "Kendaraan",
+    "type": "ASSET"
+  },
+  {
+    "code": "18104000",
+    "name": "Peralatan Kantor",
+    "type": "ASSET"
+  },
+  {
+    "code": "18105000",
+    "name": "Perabot Kantor",
+    "type": "ASSET"
+  },
+  {
+    "code": "18200000",
+    "name": "Akumulasi Penyusutan",
+    "type": "ASSET"
+  },
+  {
+    "code": "18201000",
+    "name": "Akm. Penys. - Gedung",
+    "type": "ASSET"
+  },
+  {
+    "code": "18202000",
+    "name": "Akm. Penys. - Kendaraan",
+    "type": "ASSET"
+  },
+  {
+    "code": "18203000",
+    "name": "Akm. Penys. - Peralatan Kantor",
+    "type": "ASSET"
+  },
+  {
+    "code": "18204000",
+    "name": "Akm. Penys. - Perabot Kantor",
+    "type": "ASSET"
+  },
+  {
+    "code": "20000000",
+    "name": "KEWAJIBAN",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "21010000",
+    "name": "Utang Supplier",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "21020000",
+    "name": "Uang Muka Pelanggan",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22000000",
+    "name": "Utang Pajak",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22010000",
+    "name": "Utang Pajak PPh Pasal 21",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22020000",
+    "name": "Utang Pajak PPh Pasal 23",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22030000",
+    "name": "Utang Pajak PPh Pasal 4(2)",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22040000",
+    "name": "Utang Pajak Pasal 25",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22050000",
+    "name": "Utang Pajak Pasal 29",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22060000",
+    "name": "Utang Pajak Pertambahan Nilai",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22061000",
+    "name": "PPN Masukan",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22062000",
+    "name": "PPN Keluaran",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "22070000",
+    "name": "Utang Pajak PBB",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "24000000",
+    "name": "Biaya Yang Masih Harus Dibayar",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "24010000",
+    "name": "BYMD - Konsultan, Aktuaris, Notaris",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "24020000",
+    "name": "BYMD - Komisi Penjualan",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "24090000",
+    "name": "BYMD - Biaya Operasional Lainnya",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "25000000",
+    "name": "Utang Lain-lain",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "25010000",
+    "name": "Utang Lain - Leasing",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "25020000",
+    "name": "Utang Lain - Pemegang Saham",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "25090000",
+    "name": "Utang Lain - Lainya",
+    "type": "LIABILITY"
+  },
+  {
+    "code": "30000000",
+    "name": "E K U I T A S",
+    "type": "EQUITY"
+  },
+  {
+    "code": "31000000",
+    "name": "Modal",
+    "type": "EQUITY"
+  },
+  {
+    "code": "31100000",
+    "name": "Modal Disetor",
+    "type": "EQUITY"
+  },
+  {
+    "code": "31101000",
+    "name": "Saham - Bapak Edy JR",
+    "type": "EQUITY"
+  },
+  {
+    "code": "31102000",
+    "name": "Saham - Ibu Zulmi Natria Helfi",
+    "type": "EQUITY"
+  },
+  {
+    "code": "31103000",
+    "name": "Saham - Ibu Winarti",
+    "type": "EQUITY"
+  },
+  {
+    "code": "32000000",
+    "name": "Saldo Laba",
+    "type": "EQUITY"
+  },
+  {
+    "code": "32010000",
+    "name": "Laba Belum Dibagi",
+    "type": "EQUITY"
+  },
+  {
+    "code": "32020000",
+    "name": "Deviden",
+    "type": "EQUITY"
+  },
+  {
+    "code": "33000000",
+    "name": "Laba Tahun Berjalan",
+    "type": "EQUITY"
+  },
+  {
+    "code": "40000000",
+    "name": "PENDAPATAN",
+    "type": "REVENUE"
+  },
+  {
+    "code": "41000000",
+    "name": "Penjualan Alat Kesehatan",
+    "type": "REVENUE"
+  },
+  {
+    "code": "41010000",
+    "name": "Alat Kesehatan - Medis",
+    "type": "REVENUE"
+  },
+  {
+    "code": "41020000",
+    "name": "Alat Kesehatan - Non Medis",
+    "type": "REVENUE"
+  },
+  {
+    "code": "42000000",
+    "name": "Penjualan .....",
+    "type": "REVENUE"
+  },
+  {
+    "code": "42010000",
+    "name": ".........",
+    "type": "REVENUE"
+  },
+  {
+    "code": "42020000",
+    "name": ".........",
+    "type": "REVENUE"
+  },
+  {
+    "code": "50000000",
+    "name": "Harga Pokok Penjualan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "51000000",
+    "name": "Saldo Awal Barang Dagang",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "52000000",
+    "name": "Pembelian Barang Dagang",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "52010000",
+    "name": "By. Pembelian",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "52020000",
+    "name": "By. Angkut Pembelian",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "52030000",
+    "name": "Retur Pembelian",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "53000000",
+    "name": "Pot. Pembelian",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "54000000",
+    "name": "....",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "55000000",
+    "name": "....",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "58000000",
+    "name": "By. Lainnya",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "59000000",
+    "name": "Saldo Akhir Persediaan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "6000000",
+    "name": "Beban Usaha",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "6100000",
+    "name": "Biaya Pemasaran",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61010000",
+    "name": "By. Gaji dan Tunjangan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61020000",
+    "name": "By. Entertain",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61030000",
+    "name": "By. Sponsor, Iklan dan Promosi",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61040000",
+    "name": "By. Angkut Penjualan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61050000",
+    "name": "By. Perjalanan Dinas",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61060000",
+    "name": "By. Pesangon",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61070000",
+    "name": "By. Komisi Penjualan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61080000",
+    "name": "...",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61090000",
+    "name": "...",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "61990000",
+    "name": "By. Pemasaran Lainnya",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "6200000",
+    "name": "Biaya Umum dan Administrasi",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "6210000",
+    "name": "Biaya Umum",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62101000",
+    "name": "By. Gaji dan Tunjangan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62102000",
+    "name": "By. BPJS",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62103000",
+    "name": "By.Telepon dan Internet",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62104000",
+    "name": "By. Listrik dan Air",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62105000",
+    "name": "By. BBM, Parkir dan Toll",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62106000",
+    "name": "By. Pos",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62107000",
+    "name": "By. Pemeliharaan dan Perbaikan Gedung",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62108000",
+    "name": "By. Pemeliharaan dan Perbaikan Kendaraan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62109000",
+    "name": "By. Pemeliharaan dan Perbaikan Peralatan Kantor",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62110000",
+    "name": "By. Jasa Profesional",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62111000",
+    "name": "By. Administrasi Bank",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62112000",
+    "name": "By. Transportasi",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62113000",
+    "name": "By. Pajak (PPh Pasal 21, Denda dan Bunga Pajak)",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62119000",
+    "name": "By. Umum Lainnya",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "6220000",
+    "name": "Biaya Administrasi",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62201000",
+    "name": "By. Alat Tulis Kantor",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62202000",
+    "name": "By. Barang Cetakan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62203000",
+    "name": "By. Foto Copy & Jilid",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62204000",
+    "name": "By. Materai",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62205000",
+    "name": "By. Keperluan Kantor",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62206000",
+    "name": "Biaya Penyusutan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62206100",
+    "name": "By. Penyst. - Gedung",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62206200",
+    "name": "By. Penyst. - Kendaraan",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62206300",
+    "name": "By. Penyst. - Peralatan Kantor",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62206400",
+    "name": "By. Penyst. - Perabot Kantor",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62207000",
+    "name": "Biaya Asuransi",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "62209000",
+    "name": "By. Administrasi Lainnya",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "70000000",
+    "name": "Pendapatan Non Operasional",
+    "type": "REVENUE"
+  },
+  {
+    "code": "70100000",
+    "name": "Jasa Giro",
+    "type": "REVENUE"
+  },
+  {
+    "code": "70200000",
+    "name": "Laba Penjualan Aset",
+    "type": "REVENUE"
+  },
+  {
+    "code": "70300000",
+    "name": "Selisih Pembayaran",
+    "type": "REVENUE"
+  },
+  {
+    "code": "70400000",
+    "name": "......",
+    "type": "REVENUE"
+  },
+  {
+    "code": "70900000",
+    "name": "Pendapatan Lainnya",
+    "type": "REVENUE"
+  },
+  {
+    "code": "80000000",
+    "name": "Beban Non Operasional",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "80100000",
+    "name": "Pajak Jasa Giro",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "80200000",
+    "name": "Rugi Penjualan Aset",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "80300000",
+    "name": "Selisih Pembayaran",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "80400000",
+    "name": "Biaya Bunga Pinjaman Bank",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "80900000",
+    "name": "By. Lainnya",
+    "type": "EXPENSE"
+  },
+  {
+    "code": "80999900",
+    "name": "Pajak Badan Kini",
+    "type": "EXPENSE"
+  }
+]

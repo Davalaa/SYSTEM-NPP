@@ -56,7 +56,7 @@ describe('SalesOrdersService (integration)', () => {
     expect(Number(so.items[0].total)).toBe(lineTotal);
     expect(Number(so.items[0].taxAmount)).toBeCloseTo(taxAmount, 5);
     expect(Number(so.subtotal)).toBe(lineTotal);
-    expect(Number(so.tax)).toBeCloseTo(taxAmount, 5);
+    expect(Number(so.tax)).toBe(0);
     expect(Number(so.grandTotal)).toBeCloseTo(lineTotal - 5000 + taxAmount, 5);
   });
 

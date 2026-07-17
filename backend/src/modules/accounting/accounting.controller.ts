@@ -47,16 +47,29 @@ export class AccountingController {
     return this.service.getCoA();
   }
 
+  @Get('trial-balance')
+  getTrialBalance(
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.service.getTrialBalance({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+  }
+
   @Get('journals')
   findAll(
     @Query('from') from?: string,
     @Query('to') to?: string,
     @Query('refType') refType?: string,
+    @Query('refId') refId?: string,
   ) {
     return this.service.findAllJournals({
       from: from ? new Date(from) : undefined,
       to: to ? new Date(to) : undefined,
       refType: refType ? (refType as JournalRefType) : undefined,
+      refId,
     });
   }
 

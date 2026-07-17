@@ -1,0 +1,157 @@
+
+=== SHEET: AKUN" YG DI PAKAI (BUKU BESAR) ===
+Row 1: A: "PT. NUSA PHARMA PERSADA" [F: +'[1]Arus Kas'!A1]
+Row 2: B: "NERACA SALDO"
+Row 6: B: "Account Code" | C: "Account Name" | D: "Amount"
+Row 9: A: 1 | B: "10000000" | C: "ASET" | D: 0 [F: +D10+D17+D29+D34+D38+D37+D43+D47]
+Row 10: A: 2 [F: +A9+1] | B: "11000000" | C: "Investasi" | D: 0 [F: +D11+D14]
+Row 11: A: 3 [F: +A10+1] | B: "11110000" | C: "Deposito" | D: 0 [F: SUM(D12:D13)]
+Row 12: A: 4 [F: +A11+1] | B: "11110100" | C: "Deposito ………………." | D: 0 | E: 29176437
+Row 13: A: 5 [F: +A12+1] | B: "11110200" | C: "Deposito ………………." | D: 0
+Row 14: A: 6 [F: +A13+1] | B: "11120000" | C: "Saham" | D: 0 [F: SUM(D15:D16)]
+Row 15: A: 7 [F: +A14+1] | B: "11120100" | C: "Saham ......" | D: 0
+Row 16: A: 8 [F: +A15+1] | B: "11120200" | C: "Saham ......" | D: 0
+Row 17: A: 9 [F: +A16+1] | B: "12000000" | C: "Kas dan Bank" | D: 0 [F: +D18+D22]
+Row 18: A: 10 [F: +A17+1] | B: "12100000" | C: "Kas" | D: 0 [F: SUM(D19:D21)]
+Row 19: A: 11 [F: +A18+1] | B: "12101000" | C: "Kas - IDR" | D: 0 | E: 492408
+Row 20: A: 12 [F: +A19+1] | B: "12102000" | C: "Kas - USD" | D: 0
+Row 21: A: 13 [F: +A20+1] | B: "12109000" | C: "Kas Transit" | D: 0 | E: 86742960
+Row 22: A: 14 [F: +A21+1] | B: "12200000" | C: "Bank" | D: 0 [F: SUM(D23:D27)]
+Row 23: A: 15 [F: +A22+1] | B: "12201000" | C: "Bank BNI 46 - IDR (B01)" | D: 0 | E: 148410915
+Row 24: A: 16 [F: +A23+1] | B: "12202000" | C: "Bank BJB - IDR (B02)" | D: 0 | E: 160780862.95000002
+Row 25: A: 17 [F: +A24+1] | B: "12203000" | C: "Bank OCBC - IDR (B03)" | D: 0 | E: 2100000
+Row 26: A: 18 [F: +A25+1] | B: "12204000" | C: "Bank OCBC - IDR (B04)" | D: 0
+Row 27: A: 19 [F: +A26+1] | B: "12205000" | C: "Bank Banten - IDR (B05)" | D: 0
+Row 28: A: 19 [F: +A26+1] | B: "12209000" | C: "Bank Transit" | D: 0
+Row 29: A: 20 [F: +A28+1] | B: "13000000" | C: "Piutang" | D: 0 [F: SUM(D30:D33)]
+Row 30: A: 21 [F: +A29+1] | B: "13010000" | C: "Piutang Pelanggan" | D: 0
+Row 31: A: 22 [F: +A30+1] | B: "13020000" | C: "Piutang Pegawai" | D: 0 | E: 340605183 [F: 276299833+64305350]
+Row 32: A: 23 [F: +A31+1] | B: "13030000" | C: "Piutang Hasil Investasi" | D: 0
+Row 33: A: 24 [F: +A32+1] | B: "13090000" | C: "Piutang Lainnya" | D: 0
+Row 34: A: 25 [F: +A33+1] | B: "14000000" | C: "Pembayaran Dimuka" | D: 0 [F: SUM(D35:D36)]
+Row 35: A: 26 [F: +A34+1] | B: "14010000" | C: "Uang Muka Pembelian" | D: 0
+Row 36: A: 27 [F: +A35+1] | B: "14010200" | C: "Uang Muka Umum" | D: 0 | E: 120395244 [F: 120395244]
+Row 37: A: 28 [F: +A36+1] | B: "15010000" | C: "Persediaan Barang Dagang" | D: 0
+Row 38: A: 29 [F: +A37+1] | B: "16000000" | C: "Pajak Dibayar Dimuka" | D: 0 [F: SUM(D39:D42)]
+Row 39: A: 30 [F: +A38+1] | B: "16010000" | C: "Pajak Dimuka - PPh Pasal 22" | D: 0
+Row 40: A: 31 [F: +A39+1] | B: "16020000" | C: "Pajak Dimuka - PPh Pasal 23" | D: 0
+Row 41: A: 32 [F: +A40+1] | B: "16030000" | C: "Pajak Dimuka - PPh Pasal 25" | D: 0
+Row 42: A: 33 [F: +A41+1] | B: "16040000" | C: "Pajak Dimuka - PPN Masukan" | D: 0
+Row 43: A: 34 [F: +A42+1] | B: "17000000" | C: "Biaya Dibayar Dimuka" | D: 0 [F: SUM(D44:D46)]
+Row 44: A: 35 [F: +A43+1] | B: "17010000" | C: "Sewa Dibayar Dimuka" | D: 0
+Row 45: A: 36 [F: +A44+1] | B: "17020000" | C: "Asuransi Dibayar Dimuka" | D: 0
+Row 46: A: 37 [F: +A45+1] | B: "17090000" | C: "Biaya Dimuka Lainnya" | D: 0
+Row 47: A: 38 [F: +A46+1] | B: "18000000" | C: "Aktiva Tetap" | D: 0 [F: +D48+D54]
+Row 48: A: 39 [F: +A47+1] | B: "18100000" | C: "Harga Perolehan" | D: 0 [F: SUM(D49:D53)]
+Row 49: A: 40 [F: +A48+1] | B: "18101000" | C: "Tanah" | D: 0 | E: 783399156 [F: 46300000+737099156]
+Row 50: A: 41 [F: +A49+1] | B: "18102000" | C: "Gedung" | D: 0 | E: 0
+Row 51: A: 42 [F: +A50+1] | B: "18103000" | C: "Kendaraan" | D: 0
+Row 52: A: 43 [F: +A51+1] | B: "18104000" | C: "Peralatan Kantor" | D: 0 | E: 1677000
+Row 53: A: 44 [F: +A52+1] | B: "18105000" | C: "Perabot Kantor" | D: 0
+Row 54: A: 45 [F: +A53+1] | B: "18200000" | C: "Akumulasi Penyusutan" | D: 0 [F: SUM(D55:D58)]
+Row 55: A: 46 [F: +A54+1] | B: "18201000" | C: "Akm. Penys. - Gedung" | D: 0 | E: 0
+Row 56: A: 47 [F: +A55+1] | B: "18202000" | C: "Akm. Penys. - Kendaraan" | D: 0
+Row 57: A: 48 [F: +A56+1] | B: "18203000" | C: "Akm. Penys. - Peralatan Kantor" | D: 0
+Row 58: A: 49 [F: +A57+1] | B: "18204000" | C: "Akm. Penys. - Perabot Kantor" | D: 0
+Row 59: A: 50 [F: +A58+1] | B: "20000000" | C: "KEWAJIBAN" | D: 0 [F: +D60+D61+D62+D72+D76]
+Row 60: A: 51 [F: +A59+1] | B: "21010000" | C: "Utang Supplier" | D: 0
+Row 61: A: 52 [F: +A60+1] | B: "21020000" | C: "Uang Muka Pelanggan" | D: 0 | E: 47652934
+Row 62: A: 53 [F: +A61+1] | B: "22000000" | C: "Utang Pajak" | D: 0 [F: +D63+D64+D65+D66+D67+D68+D71]
+Row 63: A: 54 [F: +A62+1] | B: "22010000" | C: "Utang Pajak PPh Pasal 21" | D: 0 | E: 372197
+Row 64: A: 55 [F: +A63+1] | B: "22020000" | C: "Utang Pajak PPh Pasal 23" | D: 0
+Row 65: A: 56 [F: +A64+1] | B: "22030000" | C: "Utang Pajak PPh Pasal 4(2)" | D: 0 | E: 0
+Row 66: A: 57 [F: +A65+1] | B: "22040000" | C: "Utang Pajak Pasal 25" | D: 0
+Row 67: A: 58 [F: +A66+1] | B: "22050000" | C: "Utang Pajak Pasal 29" | D: 0
+Row 68: A: 59 [F: +A67+1] | B: "22060000" | C: "Utang Pajak Pertambahan Nilai" | D: 0
+Row 69: A: 60 [F: +A68+1] | B: "22061000" | C: "PPN Masukan" | D: 0
+Row 70: A: 61 [F: +A69+1] | B: "22062000" | C: "PPN Keluaran" | D: 0
+Row 71: A: 62 [F: +A70+1] | B: "22070000" | C: "Utang Pajak PBB" | D: 0
+Row 72: A: 63 [F: +A71+1] | B: "24000000" | C: "Biaya Yang Masih Harus Dibayar" | D: 0 [F: SUM(D73:D75)]
+Row 73: A: 64 [F: +A72+1] | B: "24010000" | C: "BYMD - Konsultan, Aktuaris, Notaris" | D: 0 | E: 18000000
+Row 74: A: 65 [F: +A73+1] | B: "24020000" | C: "BYMD - Komisi Penjualan" | D: 0
+Row 75: A: 66 [F: +A74+1] | B: "24090000" | C: "BYMD - Biaya Operasional Lainnya" | D: 0 | E: 5263630
+Row 76: A: 67 [F: +A75+1] | B: "25000000" | C: "Utang Lain-lain" | D: 0 [F: SUM(D77:D79)]
+Row 77: A: 68 [F: +A76+1] | B: "25010000" | C: "Utang Lain - Leasing" | D: 0
+Row 78: A: 69 [F: +A77+1] | B: "25020000" | C: "Utang Lain - Pemegang Saham" | D: 0
+Row 79: A: 70 [F: +A78+1] | B: "25090000" | C: "Utang Lain - Lainya" | D: 0 | E: 106679153
+Row 80: A: 71 [F: +A79+1] | B: "30000000" | C: "E K U I T A S" | D: 0 [F: +D81+D86]
+Row 81: A: 72 [F: +A80+1] | B: "31000000" | C: "Modal " | D: 0 [F: +D82]
+Row 82: A: 73 [F: +A81+1] | B: "31100000" | C: "Modal Disetor" | D: 0 [F: SUM(D83:D85)]
+Row 83: A: 74 [F: +A82+1] | B: "31101000" | C: "Saham - Bapak Edy JR" | D: 0
+Row 84: A: 75 [F: +A83+1] | B: "31102000" | C: "Saham - Ibu Zulmi Natria Helfi" | D: 0
+Row 85: A: 76 [F: +A84+1] | B: "31103000" | C: "Saham - Ibu Winarti" | D: 0
+Row 86: A: 77 [F: +A85+1] | B: "32000000" | C: "Saldo Laba" | D: 0 [F: +D87+D88+D89]
+Row 87: A: 78 [F: +A86+1] | B: "32010000" | C: "Laba Belum Dibagi" | D: 0
+Row 88: A: 79 [F: +A87+1] | B: "32020000" | C: "Deviden" | D: 0
+Row 89: A: 80 [F: +A88+1] | B: "33000000" | C: "Laba Tahun Berjalan" | D: 0
+Row 90: A: 81 [F: +A89+1] | B: "40000000" | C: "PENDAPATAN" | D: 0 [F: +D91+D94]
+Row 91: A: 82 [F: +A90+1] | B: "41000000" | C: "Penjualan Alat Kesehatan" | D: 0 [F: SUM(D92:D93)]
+Row 92: A: 83 [F: +A91+1] | B: "41010000" | C: "Alat Kesehatan - Medis" | D: 0
+Row 93: A: 84 [F: +A92+1] | B: "41020000" | C: "Alat Kesehatan - Non Medis" | D: 0
+Row 94: A: 85 [F: +A93+1] | B: "42000000" | C: "Penjualan ....." | D: 0 [F: SUM(D95:D96)]
+Row 95: A: 86 [F: +A94+1] | B: "42010000" | C: "........." | D: 0
+Row 96: A: 87 [F: +A95+1] | B: "42020000" | C: "........." | D: 0
+Row 97: A: 88 [F: +A96+1] | B: "50000000" | C: "Harga Pokok Penjualan" | D: 0 [F: +D98+D100+D101+D102+D103+D104+D105+D106+D107]
+Row 98: A: 89 [F: +A97+1] | B: "51000000" | C: "Saldo Awal Barang Dagang" | D: 0
+Row 99: A: 90 [F: +A98+1] | B: "52000000" | C: "Pembelian Barang Dagang" | D: 0 [F: SUM(D100:D103)]
+Row 100: A: 91 [F: +A99+1] | B: "52010000" | C: "By. Pembelian" | D: 0
+Row 101: A: 92 [F: +A100+1] | B: "52020000" | C: "By. Angkut Pembelian" | D: 0
+Row 102: A: 93 [F: +A101+1] | B: "52030000" | C: "Retur Pembelian" | D: 0
+Row 103: A: 94 [F: +A102+1] | B: "53000000" | C: "Pot. Pembelian" | D: 0
+Row 104: A: 95 [F: +A103+1] | B: "54000000" | C: "...." | D: 0
+Row 105: A: 96 [F: +A104+1] | B: "55000000" | C: "...." | D: 0
+Row 106: A: 97 [F: +A105+1] | B: "58000000" | C: "By. Lainnya" | D: 0
+Row 107: A: 98 [F: +A106+1] | B: "59000000" | C: "Saldo Akhir Persediaan" | D: 0
+Row 108: A: 99 [F: +A107+1] | B: "6000000" | C: "Beban Usaha" | D: 0 [F: +D109+D120]
+Row 109: A: 100 [F: +A108+1] | B: "6100000" | C: "Biaya Pemasaran" | D: 0 [F: SUM(D110:D119)]
+Row 110: A: 101 [F: +A109+1] | B: "61010000" | C: "By. Gaji dan Tunjangan" | D: 0
+Row 111: A: 102 [F: +A110+1] | B: "61020000" | C: "By. Entertain" | D: 0
+Row 112: A: 103 [F: +A111+1] | B: "61030000" | C: "By. Sponsor, Iklan dan Promosi" | D: 0
+Row 113: A: 104 [F: +A112+1] | B: "61040000" | C: "By. Angkut Penjualan" | D: 0
+Row 114: A: 105 [F: +A113+1] | B: "61050000" | C: "By. Perjalanan Dinas" | D: 0
+Row 115: A: 106 [F: +A114+1] | B: "61060000" | C: "By. Pesangon" | D: 0
+Row 116: A: 107 [F: +A115+1] | B: "61070000" | C: "By. Komisi Penjualan" | D: 0
+Row 117: A: 108 [F: +A116+1] | B: "61080000" | C: "..." | D: 0
+Row 118: A: 109 [F: +A117+1] | B: "61090000" | C: "..." | D: 0
+Row 119: A: 110 [F: +A118+1] | B: "61990000" | C: "By. Pemasaran Lainnya" | D: 0
+Row 120: A: 111 [F: +A119+1] | B: "6200000" | C: "Biaya Umum dan Administrasi" | D: 0 [F: +D121+D136]
+Row 121: A: 112 [F: +A120+1] | B: "6210000" | C: "Biaya Umum" | D: 0 [F: SUM(D122:D135)]
+Row 122: A: 113 [F: +A121+1] | B: "62101000" | C: "By. Gaji dan Tunjangan" | D: 0
+Row 123: A: 114 [F: +A122+1] | B: "62102000" | C: "By. BPJS" | D: 0
+Row 124: A: 115 [F: +A123+1] | B: "62103000" | C: "By.Telepon dan Internet" | D: 0
+Row 125: A: 116 [F: +A124+1] | B: "62104000" | C: "By. Listrik dan Air" | D: 0
+Row 126: A: 117 [F: +A125+1] | B: "62105000" | C: "By. BBM, Parkir dan Toll" | D: 0
+Row 127: A: 118 [F: +A126+1] | B: "62106000" | C: "By. Pos" | D: 0
+Row 128: A: 119 [F: +A127+1] | B: "62107000" | C: "By. Pemeliharaan dan Perbaikan Gedung" | D: 0
+Row 129: A: 120 [F: +A128+1] | B: "62108000" | C: "By. Pemeliharaan dan Perbaikan Kendaraan" | D: 0
+Row 130: A: 121 [F: +A129+1] | B: "62109000" | C: "By. Pemeliharaan dan Perbaikan Peralatan Kantor" | D: 0
+Row 131: A: 122 [F: +A130+1] | B: "62110000" | C: "By. Jasa Profesional" | D: 0
+Row 132: A: 123 [F: +A131+1] | B: "62111000" | C: "By. Administrasi Bank" | D: 0
+Row 133: A: 124 [F: +A132+1] | B: "62112000" | C: "By. Transportasi" | D: 0
+Row 134: A: 125 [F: +A133+1] | B: "62113000" | C: "By. Pajak (PPh Pasal 21, Denda dan Bunga Pajak)" | D: 0
+Row 135: A: 126 [F: +A134+1] | B: "62119000" | C: "By. Umum Lainnya" | D: 0
+Row 136: A: 127 [F: +A135+1] | B: "6220000" | C: "Biaya Administrasi" | D: 0 [F: SUM(D137:D142)+D147+D148]
+Row 137: A: 128 [F: +A136+1] | B: "62201000" | C: "By. Alat Tulis Kantor" | D: 0
+Row 138: A: 129 [F: +A137+1] | B: "62202000" | C: "By. Barang Cetakan" | D: 0
+Row 139: A: 130 [F: +A138+1] | B: "62203000" | C: "By. Foto Copy & Jilid" | D: 0
+Row 140: A: 131 [F: +A139+1] | B: "62204000" | C: "By. Materai" | D: 0
+Row 141: A: 132 [F: +A140+1] | B: "62205000" | C: "By. Keperluan Kantor" | D: 0
+Row 142: A: 133 [F: +A141+1] | B: "62206000" | C: "Biaya Penyusutan" | D: 0 [F: SUM(D143:D146)]
+Row 143: A: 134 [F: +A142+1] | B: "62206100" | C: "By. Penyst. - Gedung" | D: 0
+Row 144: A: 135 [F: +A143+1] | B: "62206200" | C: "By. Penyst. - Kendaraan" | D: 0
+Row 145: A: 136 [F: +A144+1] | B: "62206300" | C: "By. Penyst. - Peralatan Kantor" | D: 0
+Row 146: A: 137 [F: +A145+1] | B: "62206400" | C: "By. Penyst. - Perabot Kantor" | D: 0
+Row 147: A: 138 [F: +A146+1] | B: "62207000" | C: "Biaya Asuransi" | D: 0
+Row 148: A: 139 [F: +A147+1] | B: "62209000" | C: "By. Administrasi Lainnya" | D: 0
+Row 149: A: 140 [F: +A148+1] | B: "70000000" | C: "Pendapatan Non Operasional" | D: 0 [F: SUM(D150:D154)]
+Row 150: A: 141 [F: +A149+1] | B: "70100000" | C: "Jasa Giro" | D: 0
+Row 151: A: 142 [F: +A150+1] | B: "70200000" | C: "Laba Penjualan Aset" | D: 0
+Row 152: A: 143 [F: +A151+1] | B: "70300000" | C: "Selisih Pembayaran" | D: 0
+Row 153: A: 144 [F: +A152+1] | B: "70400000" | C: "......" | D: 0
+Row 154: A: 145 [F: +A153+1] | B: "70900000" | C: "Pendapatan Lainnya" | D: 0
+Row 155: A: 146 [F: +A154+1] | B: "80000000" | C: "Beban Non Operasional" | D: 0 [F: SUM(D156:D160)]
+Row 156: A: 147 [F: +A155+1] | B: "80100000" | C: "Pajak Jasa Giro" | D: 0
+Row 157: A: 148 [F: +A156+1] | B: "80200000" | C: "Rugi Penjualan Aset" | D: 0
+Row 158: A: 149 [F: +A157+1] | B: "80300000" | C: "Selisih Pembayaran" | D: 0
+Row 159: A: 150 [F: +A158+1] | B: "80400000" | C: "Biaya Bunga Pinjaman Bank" | D: 0
+Row 160: A: 151 [F: +A159+1] | B: "80900000" | C: "By. Lainnya" | D: 0

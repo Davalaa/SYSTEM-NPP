@@ -163,6 +163,27 @@ export class OpeningBalanceItemsService {
     return { receivables, payables };
   }
 
+  /**
+   * Total nilai GROSS (belum dikurangi settlement) piutang/hutang awal —
+   * dipakai Neraca untuk entri penyeimbang ekuitas (saldo awal migrasi diakui
+   * penuh sekali di ekuitas saat pertama kali dicatat, tidak berubah lagi
+   * oleh settlement berikutnya — beda dengan getOutstandingTotals yang
+   * menghitung SISA setelah settlement).
+   */
+  async getGrossTotals(asOfDate?: Date) {
+    const items = await this.prisma.openingBalanceItem.findMany({
+      where: asOfDate ? { originalDate: { lte: asOfDate } } : {},
+    });
+
+    let receivables = 0;
+    let payables = 0;
+    for (const item of items) {
+      if (item.type === 'RECEIVABLE') receivables += Number(item.amount);
+      else payables += Number(item.amount);
+    }
+    return { receivables, payables };
+  }
+
   /** Total nilai settlement (arus kas) dalam rentang tanggal — dipakai Cashflow/Lap. Pemasukan-Pengeluaran. */
   async getSettlementTotals(type: OpeningBalanceItemType, range: DateRange = {}) {
     const result = await this.prisma.openingBalanceSettlement.aggregate({

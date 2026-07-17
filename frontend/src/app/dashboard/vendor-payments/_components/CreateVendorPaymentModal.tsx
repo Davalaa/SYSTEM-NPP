@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import type { VendorBill, VendorPaymentMethod } from '@/lib/types';
 
@@ -35,9 +35,21 @@ export default function CreateVendorPaymentModal({ bill, onDone, onCancel }: Pro
   const [method, setMethod] = useState<VendorPaymentMethod>('BANK_TRANSFER');
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
   const [amount, setAmount] = useState(String(outstanding));
+  const [cashBankAccountId, setCashBankAccountId] = useState('');
+  const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    api.get('/accounting/coa')
+      .then((res) => {
+        const banks = res.data.filter((acc: any) => acc.isPostable && acc.cashFlowCategory !== 'EXCLUDED' && (acc.code.startsWith('121') || acc.code.startsWith('122')));
+        setBankAccounts(banks);
+        if (banks.length > 0) setCashBankAccountId(banks[0].id);
+      })
+      .catch(console.error);
+  }, []);
 
   const handleSubmit = async () => {
     setError('');
@@ -57,6 +69,7 @@ export default function CreateVendorPaymentModal({ bill, onDone, onCancel }: Pro
       await api.post(`/vendor-payments/from-vendor-bill/${bill.id}`, {
         amount: amountNumber,
         method,
+        cashBankAccountId: cashBankAccountId || undefined,
         paymentDate,
         note: note || undefined,
       });
@@ -128,6 +141,25 @@ export default function CreateVendorPaymentModal({ bill, onDone, onCancel }: Pro
                 <option key={m.value} value={m.value}>{m.label}</option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Bayar Dari Bank/Kas (Akuntansi)
+            </label>
+            <select
+              value={cashBankAccountId}
+              onChange={(e) => setCashBankAccountId(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="">(Otomatis sesuai metode pembayaran)</option>
+              {bankAccounts.map((b) => (
+                <option key={b.id} value={b.id}>{b.code} - {b.name}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-gray-500">
+              Memastikan pengeluaran uang sinkron dengan akun riil.
+            </p>
           </div>
 
           <div>

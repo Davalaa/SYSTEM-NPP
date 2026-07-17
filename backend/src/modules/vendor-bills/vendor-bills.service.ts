@@ -249,7 +249,10 @@ export class VendorBillsService {
         subtotal: item.total,      // DPP per item (harga before PPN)
         taxAmount: item.taxAmount, // PPN per item
       })),
-      createdById,
+      {
+        discount: Number(vendorBill.discount),
+        createdById,
+      }
     );
 
     return {
@@ -478,7 +481,10 @@ export class VendorBillsService {
         subtotal: Number(item.total),      // DPP per item
         taxAmount: Number(item.taxAmount), // PPN per item
       })),
-      createdById,
+      {
+        discount: Number(vendorBill.discount),
+        createdById,
+      }
     );
 
     return {

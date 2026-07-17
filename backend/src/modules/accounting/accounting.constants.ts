@@ -1,266 +1,280 @@
-// Kode akun default untuk auto-journal
-export const ACC = {
-  // ── ASET LANCAR ──────────────────────────────────────────────────
-  KAS: '1-1000',
-  BANK: '1-1100',
-  PIUTANG_USAHA: '1-2000',
-  PIUTANG_PEGAWAI: '1-2100',
-  PIUTANG_LAINNYA: '1-2200',
-  PERSEDIAAN: '1-3000',
-  PPN_MASUKAN: '1-4000',         // Pajak Dibayar Dimuka — aset, bukan beban
-  UANG_MUKA: '1-5000',
-  BIAYA_DIBAYAR_DIMUKA: '1-6000',
+import { AccountType, CashFlowCategory } from '@prisma/client';
 
-  // ── ASET TETAP ───────────────────────────────────────────────────
-  KENDARAAN: '1-7000',
-  PERALATAN_KANTOR: '1-7100',
-  PERABOT_KANTOR: '1-7200',
-  AKUMULASI_PENYUSUTAN: '1-7900', // Contra-asset (saldo kredit)
+export interface CoaEntry {
+  code: string;
+  name: string;
+  type: AccountType;
+  isHeader: boolean;
+  isPostable: boolean;
+  parentCode: string | null;
+  cashFlowCategory: CashFlowCategory;
+}
 
-  // ── LIABILITAS ───────────────────────────────────────────────────
-  HUTANG_USAHA: '2-1000',
-  HUTANG_GAJI: '2-2000',
-  HUTANG_PPN_KELUARAN: '2-3000', // Pajak Yang Masih Harus Dibayar — titipan PPN ke negara
-  BEBAN_MASIH_HARUS_DIBAYAR: '2-4000',
-  HUTANG_LAINNYA: '2-5000',
+export const DEFAULT_COA: CoaEntry[] = [
+  // ═══════════════════════════════════════════════════════════════════
+  // 10000000 — A S E T
+  // ═══════════════════════════════════════════════════════════════════
+  { code: '10000000', name: 'ASET', type: 'ASSET', isHeader: true, isPostable: false, parentCode: null, cashFlowCategory: 'OPERATING' },
 
-  // ── EKUITAS ──────────────────────────────────────────────────────
-  MODAL: '3-1000',
-  LABA_DITAHAN: '3-2000',
-  LABA_TAHUN_BERJALAN: '3-3000',
+  // ── 11 Investasi ──────────────────────────────────────────────────
+  { code: '11000000', name: 'Investasi', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '10000000', cashFlowCategory: 'INVESTING' },
+  { code: '11110000', name: 'Deposito', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '11000000', cashFlowCategory: 'INVESTING' },
+  { code: '11110100', name: 'Deposito ……………….', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '11110000', cashFlowCategory: 'INVESTING' },
+  { code: '11110200', name: 'Deposito ……………….', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '11110000', cashFlowCategory: 'INVESTING' },
+  { code: '11120000', name: 'Saham', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '11000000', cashFlowCategory: 'INVESTING' },
+  { code: '11120100', name: 'Saham ......', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '11120000', cashFlowCategory: 'INVESTING' },
+  { code: '11120200', name: 'Saham ......', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '11120000', cashFlowCategory: 'INVESTING' },
 
-  // ── PENDAPATAN ───────────────────────────────────────────────────
-  PENDAPATAN_PENJUALAN: '4-1000',
-  PENDAPATAN_LAINNYA: '4-2000',
+  // ── 12 Kas dan Bank (EXCLUDED dari cashflow karena target rekonsiliasi) ──
+  { code: '12000000', name: 'Kas dan Bank', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '10000000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12100000', name: 'Kas', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '12000000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12101000', name: 'Kas - IDR', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12100000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12102000', name: 'Kas - USD', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12100000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12109000', name: 'Kas Transit', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12100000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12200000', name: 'Bank', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '12000000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12201000', name: 'Bank BNI 46 - IDR (B01)', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12202000', name: 'Bank BJB - IDR (B02)', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12203000', name: 'Bank OCBC - IDR (B03)', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12204000', name: 'Bank OCBC - IDR (B04)', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12205000', name: 'Bank Banten - IDR (B05)', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12209000', name: 'Bank Transit', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
 
-  // ── BEBAN ────────────────────────────────────────────────────────
-  HPP: '5-1000',
-  BEBAN_GAJI: '5-2000',
-  BEBAN_MARKETING: '5-3000',
-  BEBAN_OPERASIONAL: '5-4000',
-  BEBAN_ADMINISTRASI: '5-5000',
-  BEBAN_PAJAK: '5-6000',         // Hanya untuk pajak yang benar-benar jadi beban (bukan PPN normal)
-  BEBAN_PENJUALAN: '5-7000',
-  BEBAN_PENYUSUTAN: '5-8000',
-  BEBAN_LAINNYA: '5-9000',
-};
+  // ── 13 Piutang ────────────────────────────────────────────────────
+  { code: '13000000', name: 'Piutang', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '10000000', cashFlowCategory: 'OPERATING' },
+  { code: '13010000', name: 'Piutang Pelanggan', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '13000000', cashFlowCategory: 'OPERATING' },
+  { code: '13020000', name: 'Piutang Pegawai', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '13000000', cashFlowCategory: 'OPERATING' },
+  { code: '13030000', name: 'Piutang Hasil Investasi', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '13000000', cashFlowCategory: 'OPERATING' },
+  { code: '13090000', name: 'Piutang Lainnya', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '13000000', cashFlowCategory: 'OPERATING' },
 
+  // ── 14 Pembayaran Dimuka ──────────────────────────────────────────
+  { code: '14000000', name: 'Pembayaran Dimuka', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '10000000', cashFlowCategory: 'OPERATING' },
+  { code: '14010000', name: 'Uang Muka Pembelian', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '14000000', cashFlowCategory: 'OPERATING' },
+  { code: '14010200', name: 'Uang Muka Umum', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '14000000', cashFlowCategory: 'OPERATING' },
 
-export const DEFAULT_COA = [
-  // ══════════════════════════════════════════════════════════════════
-  // ASET LANCAR
-  // ══════════════════════════════════════════════════════════════════
-  {
-    code: '1-1000',
-    name: 'Kas',
-    type: 'ASSET',
-    description: 'Uang tunai di tangan',
-  },
-  {
-    code: '1-1100',
-    name: 'Bank',
-    type: 'ASSET',
-    description: 'Rekening bank perusahaan',
-  },
-  {
-    code: '1-2000',
-    name: 'Piutang Usaha',
-    type: 'ASSET',
-    description: 'Tagihan kepada pelanggan dari penjualan',
-  },
-  {
-    code: '1-2100',
-    name: 'Piutang Pegawai',
-    type: 'ASSET',
-    description: 'Pinjaman atau uang muka kepada karyawan',
-  },
-  {
-    code: '1-2200',
-    name: 'Piutang Lain-lain',
-    type: 'ASSET',
-    description: 'Tagihan di luar piutang usaha dan piutang pegawai',
-  },
-  {
-    code: '1-3000',
-    name: 'Persediaan Barang',
-    type: 'ASSET',
-    description: 'Stok obat dan produk di gudang',
-  },
-  {
-    code: '1-4000',
-    name: 'Pajak Dibayar Dimuka (PPN Masukan)',
-    type: 'ASSET',
-    description: 'PPN yang dibayar ke vendor, dapat dikreditkan ke Hutang PPN Keluaran',
-  },
-  {
-    code: '1-5000',
-    name: 'Uang Muka',
-    type: 'ASSET',
-    description: 'Pembayaran di muka kepada vendor atau pihak ketiga',
-  },
-  {
-    code: '1-6000',
-    name: 'Biaya Dibayar Dimuka',
-    type: 'ASSET',
-    description: 'Beban yang sudah dibayar namun belum menjadi beban periode ini (prepaid)',
-  },
+  // ── 15 Persediaan ─────────────────────────────────────────────────
+  { code: '15000000', name: 'Persediaan Barang Dagang', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '10000000', cashFlowCategory: 'OPERATING' },
+  { code: '15010000', name: 'Persediaan Barang Dagang', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '15000000', cashFlowCategory: 'OPERATING' },
 
-  // ══════════════════════════════════════════════════════════════════
-  // ASET TETAP
-  // ══════════════════════════════════════════════════════════════════
-  {
-    code: '1-7000',
-    name: 'Kendaraan',
-    type: 'ASSET',
-    description: 'Kendaraan operasional perusahaan',
-  },
-  {
-    code: '1-7100',
-    name: 'Peralatan Kantor',
-    type: 'ASSET',
-    description: 'Peralatan dan perlengkapan kantor',
-  },
-  {
-    code: '1-7200',
-    name: 'Perabot Kantor',
-    type: 'ASSET',
-    description: 'Meja, kursi, lemari, dan furnitur kantor',
-  },
-  {
-    code: '1-7900',
-    name: 'Akumulasi Penyusutan',
-    type: 'ASSET',
-    description: 'Akumulasi penyusutan seluruh aset tetap (saldo normal kredit / contra-asset)',
-  },
+  // ── 16 Pajak Dibayar Dimuka ───────────────────────────────────────
+  { code: '16000000', name: 'Pajak Dibayar Dimuka', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '10000000', cashFlowCategory: 'OPERATING' },
+  { code: '16010000', name: 'Pajak Dimuka - PPh Pasal 22', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '16000000', cashFlowCategory: 'OPERATING' },
+  { code: '16020000', name: 'Pajak Dimuka - PPh Pasal 23', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '16000000', cashFlowCategory: 'OPERATING' },
+  { code: '16030000', name: 'Pajak Dimuka - PPh Pasal 25', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '16000000', cashFlowCategory: 'OPERATING' },
+  { code: '16040000', name: 'Pajak Dimuka - PPN Masukan', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '16000000', cashFlowCategory: 'OPERATING' },
 
-  // ══════════════════════════════════════════════════════════════════
-  // LIABILITAS LANCAR
-  // ══════════════════════════════════════════════════════════════════
-  {
-    code: '2-1000',
-    name: 'Hutang Usaha',
-    type: 'LIABILITY',
-    description: 'Tagihan dari vendor/supplier yang belum dibayar',
-  },
-  {
-    code: '2-2000',
-    name: 'Hutang Gaji',
-    type: 'LIABILITY',
-    description: 'Gaji karyawan yang sudah menjadi kewajiban namun belum dibayar',
-  },
-  {
-    code: '2-3000',
-    name: 'Pajak Yang Masih Harus Dibayar (Hutang PPN Keluaran)',
-    type: 'LIABILITY',
-    description: 'PPN yang dipungut dari customer, dititipkan untuk disetor ke negara',
-  },
-  {
-    code: '2-4000',
-    name: 'Beban Yang Masih Harus Dibayar',
-    type: 'LIABILITY',
-    description: 'Biaya yang sudah menjadi kewajiban namun belum dibayar (accrued expenses)',
-  },
-  {
-    code: '2-5000',
-    name: 'Hutang Lain-lain',
-    type: 'LIABILITY',
-    description: 'Kewajiban di luar hutang usaha dan pajak',
-  },
+  // ── 17 Biaya Dibayar Dimuka ───────────────────────────────────────
+  { code: '17000000', name: 'Biaya Dibayar Dimuka', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '10000000', cashFlowCategory: 'OPERATING' },
+  { code: '17010000', name: 'Sewa Dibayar Dimuka', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '17000000', cashFlowCategory: 'OPERATING' },
+  { code: '17020000', name: 'Asuransi Dibayar Dimuka', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '17000000', cashFlowCategory: 'OPERATING' },
+  { code: '17090000', name: 'Biaya Dimuka Lainnya', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '17000000', cashFlowCategory: 'OPERATING' },
 
-  // ══════════════════════════════════════════════════════════════════
-  // EKUITAS
-  // ══════════════════════════════════════════════════════════════════
-  {
-    code: '3-1000',
-    name: 'Modal',
-    type: 'EQUITY',
-    description: 'Modal disetor pemilik/pemegang saham perusahaan',
-  },
-  {
-    code: '3-2000',
-    name: 'Laba Ditahan',
-    type: 'EQUITY',
-    description: 'Akumulasi laba (rugi) dari tahun-tahun sebelumnya yang belum dibagikan',
-  },
-  {
-    code: '3-3000',
-    name: 'Laba (Rugi) Tahun Berjalan',
-    type: 'EQUITY',
-    description: 'Laba atau rugi periode akuntansi tahun ini',
-  },
+  // ── 18 Aktiva Tetap ───────────────────────────────────────────────
+  { code: '18000000', name: 'Aktiva Tetap', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '10000000', cashFlowCategory: 'INVESTING' },
+  { code: '18100000', name: 'Harga Perolehan', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '18000000', cashFlowCategory: 'INVESTING' },
+  { code: '18101000', name: 'Tanah', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '18100000', cashFlowCategory: 'INVESTING' },
+  { code: '18102000', name: 'Gedung', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '18100000', cashFlowCategory: 'INVESTING' },
+  { code: '18103000', name: 'Kendaraan', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '18100000', cashFlowCategory: 'INVESTING' },
+  { code: '18104000', name: 'Peralatan Kantor', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '18100000', cashFlowCategory: 'INVESTING' },
+  { code: '18105000', name: 'Perabot Kantor', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '18100000', cashFlowCategory: 'INVESTING' },
+  { code: '18200000', name: 'Akumulasi Penyusutan', type: 'ASSET', isHeader: true, isPostable: false, parentCode: '18000000', cashFlowCategory: 'INVESTING' },
+  { code: '18201000', name: 'Akm. Penys. - Gedung', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '18200000', cashFlowCategory: 'INVESTING' },
+  { code: '18202000', name: 'Akm. Penys. - Kendaraan', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '18200000', cashFlowCategory: 'INVESTING' },
+  { code: '18203000', name: 'Akm. Penys. - Peralatan Kantor', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '18200000', cashFlowCategory: 'INVESTING' },
+  { code: '18204000', name: 'Akm. Penys. - Perabot Kantor', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '18200000', cashFlowCategory: 'INVESTING' },
 
-  // ══════════════════════════════════════════════════════════════════
-  // PENDAPATAN
-  // ══════════════════════════════════════════════════════════════════
-  {
-    code: '4-1000',
-    name: 'Pendapatan Penjualan',
-    type: 'REVENUE',
-    description: 'Pendapatan dari penjualan produk (DPP, exclusive PPN)',
-  },
-  {
-    code: '4-2000',
-    name: 'Pendapatan Lain-lain',
-    type: 'REVENUE',
-    description: 'Pemasukan di luar penjualan (refund, bunga bank, selisih kurs, dll)',
-  },
+  // ═══════════════════════════════════════════════════════════════════
+  // 20000000 — K E W A J I B A N
+  // ═══════════════════════════════════════════════════════════════════
+  { code: '20000000', name: 'KEWAJIBAN', type: 'LIABILITY', isHeader: true, isPostable: false, parentCode: null, cashFlowCategory: 'OPERATING' },
 
-  // ══════════════════════════════════════════════════════════════════
-  // BEBAN
-  // ══════════════════════════════════════════════════════════════════
-  {
-    code: '5-1000',
-    name: 'Harga Pokok Penjualan (HPP)',
-    type: 'EXPENSE',
-    description: 'Biaya perolehan produk yang terjual',
-  },
-  {
-    code: '5-2000',
-    name: 'Beban Gaji',
-    type: 'EXPENSE',
-    description: 'Biaya gaji dan tunjangan karyawan',
-  },
-  {
-    code: '5-3000',
-    name: 'Beban Marketing / Fee Marketing',
-    type: 'EXPENSE',
-    description: 'Biaya promosi, iklan, dan fee agen pemasaran',
-  },
-  {
-    code: '5-4000',
-    name: 'Beban Operasional',
-    type: 'EXPENSE',
-    description: 'Biaya operasional umum (listrik, air, internet, sewa, dll)',
-  },
-  {
-    code: '5-5000',
-    name: 'Beban Administrasi & Umum',
-    type: 'EXPENSE',
-    description: 'Biaya administrasi dan pengelolaan umum perusahaan',
-  },
-  {
-    code: '5-6000',
-    name: 'Beban Pajak',
-    type: 'EXPENSE',
-    description: 'Pajak yang benar-benar menjadi beban: PPh Badan, denda pajak, PPN yang tidak dapat dikreditkan',
-  },
-  {
-    code: '5-7000',
-    name: 'Beban Penjualan',
-    type: 'EXPENSE',
-    description: 'Biaya yang terkait langsung dengan kegiatan penjualan (ongkos kirim, packaging, dll)',
-  },
-  {
-    code: '5-8000',
-    name: 'Beban Penyusutan',
-    type: 'EXPENSE',
-    description: 'Penyusutan aset tetap periode berjalan',
-  },
-  {
-    code: '5-9000',
-    name: 'Beban Lain-lain',
-    type: 'EXPENSE',
-    description: 'Beban di luar kategori utama',
-  },
+  // ── 21 Utang Usaha ────────────────────────────────────────────────
+  { code: '21000000', name: 'Utang Usaha', type: 'LIABILITY', isHeader: true, isPostable: false, parentCode: '20000000', cashFlowCategory: 'OPERATING' },
+  { code: '21010000', name: 'Utang Supplier', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '21000000', cashFlowCategory: 'OPERATING' },
+  { code: '21020000', name: 'Uang Muka Pelanggan', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '21000000', cashFlowCategory: 'OPERATING' },
+
+  // ── 22 Utang Pajak ────────────────────────────────────────────────
+  { code: '22000000', name: 'Utang Pajak', type: 'LIABILITY', isHeader: true, isPostable: false, parentCode: '20000000', cashFlowCategory: 'OPERATING' },
+  { code: '22010000', name: 'Utang Pajak PPh Pasal 21', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+  { code: '22020000', name: 'Utang Pajak PPh Pasal 23', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+  { code: '22030000', name: 'Utang Pajak PPh Pasal 4(2)', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+  { code: '22040000', name: 'Utang Pajak Pasal 25', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+  { code: '22050000', name: 'Utang Pajak Pasal 29', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+  { code: '22060000', name: 'Utang Pajak Pertambahan Nilai', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+  { code: '22061000', name: 'PPN Masukan', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+  { code: '22062000', name: 'PPN Keluaran', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+  { code: '22070000', name: 'Utang Pajak PBB', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+
+  // ── 24 Biaya Yang Masih Harus Dibayar ─────────────────────────────
+  { code: '24000000', name: 'Biaya Yang Masih Harus Dibayar', type: 'LIABILITY', isHeader: true, isPostable: false, parentCode: '20000000', cashFlowCategory: 'OPERATING' },
+  { code: '24010000', name: 'BYMD - Konsultan, Aktuaris, Notaris', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '24000000', cashFlowCategory: 'OPERATING' },
+  { code: '24020000', name: 'BYMD - Komisi Penjualan', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '24000000', cashFlowCategory: 'OPERATING' },
+  { code: '24090000', name: 'BYMD - Biaya Operasional Lainnya', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '24000000', cashFlowCategory: 'OPERATING' },
+
+  // ── 25 Utang Lain-lain ────────────────────────────────────────────
+  { code: '25000000', name: 'Utang Lain-lain', type: 'LIABILITY', isHeader: true, isPostable: false, parentCode: '20000000', cashFlowCategory: 'OPERATING' },
+  { code: '25010000', name: 'Utang Lain - Leasing', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '25000000', cashFlowCategory: 'OPERATING' },
+  { code: '25020000', name: 'Utang Lain - Pemegang Saham', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '25000000', cashFlowCategory: 'FINANCING' },
+  { code: '25090000', name: 'Utang Lain - Lainya', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '25000000', cashFlowCategory: 'OPERATING' },
+
+  // ═══════════════════════════════════════════════════════════════════
+  // 30000000 — E K U I T A S
+  // ═══════════════════════════════════════════════════════════════════
+  { code: '30000000', name: 'E K U I T A S', type: 'EQUITY', isHeader: true, isPostable: false, parentCode: null, cashFlowCategory: 'FINANCING' },
+
+  // ── 31 Modal ──────────────────────────────────────────────────────
+  { code: '31000000', name: 'Modal', type: 'EQUITY', isHeader: true, isPostable: false, parentCode: '30000000', cashFlowCategory: 'FINANCING' },
+  { code: '31100000', name: 'Modal Disetor', type: 'EQUITY', isHeader: true, isPostable: false, parentCode: '31000000', cashFlowCategory: 'FINANCING' },
+  { code: '31101000', name: 'Saham - Bapak Edy JR', type: 'EQUITY', isHeader: false, isPostable: true, parentCode: '31100000', cashFlowCategory: 'FINANCING' },
+  { code: '31102000', name: 'Saham - Ibu Zulmi Natria Helfi', type: 'EQUITY', isHeader: false, isPostable: true, parentCode: '31100000', cashFlowCategory: 'FINANCING' },
+  { code: '31103000', name: 'Saham - Ibu Winarti', type: 'EQUITY', isHeader: false, isPostable: true, parentCode: '31100000', cashFlowCategory: 'FINANCING' },
+
+  // ── 32 Saldo Laba ─────────────────────────────────────────────────
+  { code: '32000000', name: 'Saldo Laba', type: 'EQUITY', isHeader: true, isPostable: false, parentCode: '30000000', cashFlowCategory: 'FINANCING' },
+  { code: '32010000', name: 'Laba Belum Dibagi', type: 'EQUITY', isHeader: false, isPostable: true, parentCode: '32000000', cashFlowCategory: 'FINANCING' },
+  { code: '32020000', name: 'Deviden', type: 'EQUITY', isHeader: false, isPostable: true, parentCode: '32000000', cashFlowCategory: 'FINANCING' },
+
+  // ── 33 Laba Tahun Berjalan ────────────────────────────────────────
+  { code: '33000000', name: 'Laba Tahun Berjalan', type: 'EQUITY', isHeader: false, isPostable: true, parentCode: '30000000', cashFlowCategory: 'FINANCING' },
+
+  // ═══════════════════════════════════════════════════════════════════
+  // 40000000 — PENDAPATAN
+  // ═══════════════════════════════════════════════════════════════════
+  { code: '40000000', name: 'PENDAPATAN', type: 'REVENUE', isHeader: true, isPostable: false, parentCode: null, cashFlowCategory: 'OPERATING' },
+  { code: '41000000', name: 'Penjualan Alat Kesehatan', type: 'REVENUE', isHeader: true, isPostable: false, parentCode: '40000000', cashFlowCategory: 'OPERATING' },
+  { code: '41010000', name: 'Alat Kesehatan - Medis', type: 'REVENUE', isHeader: false, isPostable: true, parentCode: '41000000', cashFlowCategory: 'OPERATING' },
+  { code: '41020000', name: 'Alat Kesehatan - Non Medis', type: 'REVENUE', isHeader: false, isPostable: true, parentCode: '41000000', cashFlowCategory: 'OPERATING' },
+  { code: '42000000', name: 'Penjualan .....', type: 'REVENUE', isHeader: true, isPostable: false, parentCode: '40000000', cashFlowCategory: 'OPERATING' },
+  { code: '42010000', name: '.........', type: 'REVENUE', isHeader: false, isPostable: true, parentCode: '42000000', cashFlowCategory: 'OPERATING' },
+  { code: '42020000', name: '.........', type: 'REVENUE', isHeader: false, isPostable: true, parentCode: '42000000', cashFlowCategory: 'OPERATING' },
+
+  // ═══════════════════════════════════════════════════════════════════
+  // 50000000 — HARGA POKOK PENJUALAN
+  // ═══════════════════════════════════════════════════════════════════
+  { code: '50000000', name: 'Harga Pokok Penjualan', type: 'EXPENSE', isHeader: true, isPostable: false, parentCode: null, cashFlowCategory: 'OPERATING' },
+  { code: '51000000', name: 'Saldo Awal Barang Dagang', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
+  { code: '52000000', name: 'Pembelian Barang Dagang', type: 'EXPENSE', isHeader: true, isPostable: false, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
+  { code: '52010000', name: 'By. Pembelian', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '52000000', cashFlowCategory: 'OPERATING' },
+  { code: '52020000', name: 'By. Angkut Pembelian', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '52000000', cashFlowCategory: 'OPERATING' },
+  { code: '52030000', name: 'Retur Pembelian', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '52000000', cashFlowCategory: 'OPERATING' },
+  { code: '53000000', name: 'Pot. Pembelian', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
+  { code: '54000000', name: '....', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
+  { code: '55000000', name: '....', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
+  { code: '58000000', name: 'By. Lainnya', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
+  { code: '59000000', name: 'Harga Pokok Penjualan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
+
+  // ═══════════════════════════════════════════════════════════════════
+  // 6x000000 — BEBAN USAHA
+  // ═══════════════════════════════════════════════════════════════════
+  { code: '6000000', name: 'Beban Usaha', type: 'EXPENSE', isHeader: true, isPostable: false, parentCode: null, cashFlowCategory: 'OPERATING' },
+
+  // ── 61 Biaya Pemasaran ────────────────────────────────────────────
+  { code: '6100000', name: 'Biaya Pemasaran', type: 'EXPENSE', isHeader: true, isPostable: false, parentCode: '6000000', cashFlowCategory: 'OPERATING' },
+  { code: '61010000', name: 'By. Gaji dan Tunjangan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+  { code: '61020000', name: 'By. Entertain', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+  { code: '61030000', name: 'By. Sponsor, Iklan dan Promosi', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+  { code: '61040000', name: 'By. Angkut Penjualan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+  { code: '61050000', name: 'By. Perjalanan Dinas', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+  { code: '61060000', name: 'By. Pesangon', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+  { code: '61070000', name: 'By. Komisi Penjualan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+  { code: '61080000', name: '...', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+  { code: '61090000', name: '...', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+  { code: '61990000', name: 'By. Pemasaran Lainnya', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6100000', cashFlowCategory: 'OPERATING' },
+
+  // ── 62 Biaya Umum dan Administrasi ────────────────────────────────
+  { code: '6200000', name: 'Biaya Umum dan Administrasi', type: 'EXPENSE', isHeader: true, isPostable: false, parentCode: '6000000', cashFlowCategory: 'OPERATING' },
+
+  // ── 621 Biaya Umum ────────────────────────────────────────────────
+  { code: '6210000', name: 'Biaya Umum', type: 'EXPENSE', isHeader: true, isPostable: false, parentCode: '6200000', cashFlowCategory: 'OPERATING' },
+  { code: '62101000', name: 'By. Gaji dan Tunjangan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62102000', name: 'By. BPJS', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62103000', name: 'By.Telepon dan Internet', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62104000', name: 'By. Listrik dan Air', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62105000', name: 'By. BBM, Parkir dan Toll', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62106000', name: 'By. Pos', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62107000', name: 'By. Pemeliharaan dan Perbaikan Gedung', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62108000', name: 'By. Pemeliharaan dan Perbaikan Kendaraan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62109000', name: 'By. Pemeliharaan dan Perbaikan Peralatan Kantor', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62110000', name: 'By. Jasa Profesional', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62111000', name: 'By. Administrasi Bank', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62112000', name: 'By. Transportasi', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62113000', name: 'By. Pajak (PPh Pasal 21, Denda dan Bunga Pajak)', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62119000', name: 'By. Umum Lainnya', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+
+  // ── 622 Biaya Administrasi ────────────────────────────────────────
+  { code: '6220000', name: 'Biaya Administrasi', type: 'EXPENSE', isHeader: true, isPostable: false, parentCode: '6200000', cashFlowCategory: 'OPERATING' },
+  { code: '62201000', name: 'By. Alat Tulis Kantor', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6220000', cashFlowCategory: 'OPERATING' },
+  { code: '62202000', name: 'By. Barang Cetakan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6220000', cashFlowCategory: 'OPERATING' },
+  { code: '62203000', name: 'By. Foto Copy & Jilid', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6220000', cashFlowCategory: 'OPERATING' },
+  { code: '62204000', name: 'By. Materai', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6220000', cashFlowCategory: 'OPERATING' },
+  { code: '62205000', name: 'By. Keperluan Kantor', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6220000', cashFlowCategory: 'OPERATING' },
+  { code: '62206000', name: 'Biaya Penyusutan', type: 'EXPENSE', isHeader: true, isPostable: false, parentCode: '6220000', cashFlowCategory: 'OPERATING' },
+  { code: '62206100', name: 'By. Penyst. - Gedung', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '62206000', cashFlowCategory: 'OPERATING' },
+  { code: '62206200', name: 'By. Penyst. - Kendaraan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '62206000', cashFlowCategory: 'OPERATING' },
+  { code: '62206300', name: 'By. Penyst. - Peralatan Kantor', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '62206000', cashFlowCategory: 'OPERATING' },
+  { code: '62206400', name: 'By. Penyst. - Perabot Kantor', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '62206000', cashFlowCategory: 'OPERATING' },
+  { code: '62207000', name: 'Biaya Asuransi', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6220000', cashFlowCategory: 'OPERATING' },
+  { code: '62209000', name: 'By. Administrasi Lainnya', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6220000', cashFlowCategory: 'OPERATING' },
+
+  // ═══════════════════════════════════════════════════════════════════
+  // 70000000 — PENDAPATAN NON OPERASIONAL
+  // ═══════════════════════════════════════════════════════════════════
+  { code: '70000000', name: 'Pendapatan Non Operasional', type: 'REVENUE', isHeader: true, isPostable: false, parentCode: null, cashFlowCategory: 'OPERATING' },
+  { code: '70100000', name: 'Jasa Giro', type: 'REVENUE', isHeader: false, isPostable: true, parentCode: '70000000', cashFlowCategory: 'OPERATING' },
+  { code: '70200000', name: 'Laba Penjualan Aset', type: 'REVENUE', isHeader: false, isPostable: true, parentCode: '70000000', cashFlowCategory: 'INVESTING' },
+  { code: '70300000', name: 'Selisih Pembayaran', type: 'REVENUE', isHeader: false, isPostable: true, parentCode: '70000000', cashFlowCategory: 'OPERATING' },
+  { code: '70400000', name: '......', type: 'REVENUE', isHeader: false, isPostable: true, parentCode: '70000000', cashFlowCategory: 'OPERATING' },
+  { code: '70900000', name: 'Pendapatan Lainnya', type: 'REVENUE', isHeader: false, isPostable: true, parentCode: '70000000', cashFlowCategory: 'OPERATING' },
+
+  // ═══════════════════════════════════════════════════════════════════
+  // 80000000 — BEBAN NON OPERASIONAL
+  // ═══════════════════════════════════════════════════════════════════
+  { code: '80000000', name: 'Beban Non Operasional', type: 'EXPENSE', isHeader: true, isPostable: false, parentCode: null, cashFlowCategory: 'OPERATING' },
+  { code: '80100000', name: 'Pajak Jasa Giro', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
+  { code: '80200000', name: 'Rugi Penjualan Aset', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'INVESTING' },
+  { code: '80300000', name: 'Selisih Pembayaran', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
+  { code: '80400000', name: 'Biaya Bunga Pinjaman Bank', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'FINANCING' },
+  { code: '80900000', name: 'By. Lainnya', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
+  { code: '80999900', name: 'Pajak Penghasilan Badan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
 ];
 
+
+// ═══════════════════════════════════════════════════════════════════
+// ACC — Alias kode akun yang sering dipakai di Auto-Journal Engine
+// ═══════════════════════════════════════════════════════════════════
+export const ACC = {
+  // Aset
+  KAS_IDR: '12101000',
+  BANK_BNI: '12201000',
+  BANK_BJB: '12202000',
+  PIUTANG_PELANGGAN: '13010000',
+  PERSEDIAAN_BARANG: '15010000',
+  PPN_MASUKAN: '16040000',
+
+  // Kewajiban
+  UTANG_SUPPLIER: '21010000',
+  UANG_MUKA_PELANGGAN: '21020000',
+  PPN_KELUARAN: '22062000',
+
+  // Pendapatan
+  PENJUALAN_MEDIS: '41010000',
+  PENJUALAN_NON_MEDIS: '41020000',
+  PENJUALAN_ALKES: '41010000', // backward compat alias
+  PENDAPATAN_LAINNYA: '70900000',
+  SELISIH_BAYAR_PENDAPATAN: '70300000',
+
+  // HPP
+  HPP: '59000000',
+
+  // Beban Usaha
+  ANGKUT_PENJUALAN: '61040000',
+  BIAYA_GAJI_TUNJANGAN: '61010000',
+  BEBAN_GAJI_UMUM: '62101000',
+
+  // Beban Non-Operasional
+  SELISIH_BAYAR_BEBAN: '80300000',
+
+  // Alias lama — backward compat
+  UTANG_PPN_KELUARAN: '22062000',
+  POTONGAN_PEMBELIAN: '53000000',
+  BIAYA_ANGKUT_PEMBELIAN: '52020000',
+};

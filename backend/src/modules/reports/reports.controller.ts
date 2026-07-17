@@ -567,20 +567,20 @@ export class ReportsController {
         label: 'Beban Payroll',
         value: '- ' + formatRupiah(data.operatingExpenses.payroll),
       },
-      ...Object.entries(data.operatingExpenses.manualExpenseByCategory).map(
-        ([cat, amount]) => ({
-          label: `Beban ${cat}`,
-          value: '- ' + formatRupiah(amount),
+      ...Object.entries(data.operatingExpenses.manualExpenseByAccount).map(
+        ([code, amount]) => ({
+          label: `Beban ${code}`,
+          value: '- ' + formatRupiah(amount as number),
         }),
       ),
       {
         label: 'Total Beban Operasional',
         value: '- ' + formatRupiah(data.operatingExpenses.total),
       },
-      ...Object.entries(data.otherIncome.manualIncomeByCategory).map(
-        ([cat, amount]) => ({
-          label: `Pendapatan Lain-lain (${cat})`,
-          value: '+ ' + formatRupiah(amount),
+      ...Object.entries(data.otherIncome.manualIncomeByAccount).map(
+        ([code, amount]) => ({
+          label: `Pendapatan Lain-lain (${code})`,
+          value: '+ ' + formatRupiah(amount as number),
         }),
       ),
       { label: 'LABA BERSIH', value: formatRupiah(data.netProfit) },
@@ -623,13 +623,13 @@ export class ReportsController {
       { label: 'Laba Kotor', value: data.grossProfit },
       { label: 'Margin Kotor (%)', value: data.marginPercent.toFixed(1) },
       { label: 'Beban Payroll', value: data.operatingExpenses.payroll },
-      ...Object.entries(data.operatingExpenses.manualExpenseByCategory).map(
-        ([cat, amount]) => ({ label: `Beban ${cat}`, value: amount }),
+      ...Object.entries(data.operatingExpenses.manualExpenseByAccount).map(
+        ([code, amount]) => ({ label: `Beban ${code}`, value: amount }),
       ),
       { label: 'Total Beban Operasional', value: data.operatingExpenses.total },
-      ...Object.entries(data.otherIncome.manualIncomeByCategory).map(
-        ([cat, amount]) => ({
-          label: `Pendapatan Lain-lain (${cat})`,
+      ...Object.entries(data.otherIncome.manualIncomeByAccount).map(
+        ([code, amount]) => ({
+          label: `Pendapatan Lain-lain (${code})`,
           value: amount,
         }),
       ),
@@ -871,6 +871,47 @@ export class ReportsController {
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="laporan-perubahan-ekuitas.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('equity-statement/excel')
+  async downloadEquityStatementExcel(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reportsService.getEquityStatement({
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+
+    const columns: ExcelColumn[] = [
+      { header: 'Pemegang Saham', key: 'label' },
+      { header: 'Saldo Awal', key: 'saldoAwal' },
+      { header: 'Setoran', key: 'setoran' },
+      { header: 'Saldo Akhir', key: 'saldoAkhir' },
+    ];
+
+    const t = data.tabel;
+    const rows = [
+      ...data.perShareholder.map((s) => ({
+        label: s.name,
+        saldoAwal: s.saldoAwal,
+        setoran: s.setoran,
+        saldoAkhir: s.saldoAkhir,
+      })),
+      { label: t.saldoAwal.label, saldoAwal: t.saldoAwal.total, setoran: '', saldoAkhir: '' },
+      { label: t.labaTahunBerjalan.label, saldoAwal: '', setoran: '', saldoAkhir: t.labaTahunBerjalan.total },
+      { label: t.saldoAkhir.label, saldoAwal: '', setoran: '', saldoAkhir: t.saldoAkhir.total },
+    ];
+
+    const buffer = buildExcelBuffer('Perubahan Ekuitas', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="laporan-perubahan-ekuitas.xlsx"`,
       'Content-Length': buffer.length,
     });
     res.end(buffer);

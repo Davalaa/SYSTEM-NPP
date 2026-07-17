@@ -10,6 +10,9 @@ interface Props {
   onCancel: (invoice: Invoice) => void;
   onCreatePayment: (invoice: Invoice) => void;
   onRefresh?: () => void;
+  onViewJournal?: (invoice: Invoice) => void;
+  onCloseWithAdjustment?: (invoice: Invoice) => void;
+  canCloseWithAdjustment?: boolean;
 }
 
 const statusConfig: Record<
@@ -27,6 +30,10 @@ const statusConfig: Record<
   PAID: {
     label: "Lunas",
     className: "bg-green-100 text-green-700",
+  },
+  CLOSED_WITH_ADJUSTMENT: {
+    label: "Ditutup (Penyesuaian)",
+    className: "bg-purple-100 text-purple-700",
   },
   CANCELLED: {
     label: "Dibatalkan",
@@ -68,6 +75,9 @@ export default function InvoiceTable({
   onMarkPaid,
   onCancel,
   onCreatePayment,
+  onViewJournal,
+  onCloseWithAdjustment,
+  canCloseWithAdjustment,
 }: Props) {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -245,6 +255,18 @@ export default function InvoiceTable({
                           </button>
                         </>
                       )}
+
+                      {(inv.status === "UNPAID" || inv.status === "PARTIAL") &&
+                        canCloseWithAdjustment &&
+                        onCloseWithAdjustment && (
+                          <button
+                            onClick={() => onCloseWithAdjustment(inv)}
+                            className="rounded px-2 py-1 text-xs font-medium text-purple-600 hover:bg-purple-50"
+                            title="Tutup invoice dengan mencatat selisih kecil sebagai penyesuaian"
+                          >
+                            Tutup dgn Penyesuaian
+                          </button>
+                        )}
                     </div>
                   </td>
                 </tr>
@@ -279,6 +301,14 @@ export default function InvoiceTable({
                           <span className="ml-4 text-xs text-amber-600 bg-amber-100 px-2 py-0.5 rounded">
                             Tidak ada PPN (semua item bebas pajak)
                           </span>
+                        )}
+                        {onViewJournal && (
+                          <button
+                            onClick={() => onViewJournal(inv)}
+                            className="ml-auto rounded bg-gray-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-700"
+                          >
+                            Lihat Jurnal (View Journal)
+                          </button>
                         )}
                       </div>
                     </td>

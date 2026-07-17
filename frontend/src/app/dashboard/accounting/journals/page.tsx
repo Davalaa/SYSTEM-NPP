@@ -18,7 +18,8 @@ const REF_LABELS: Record<JournalRefType, string> = {
   VENDOR_PAYMENT: 'Pembayaran Vendor',
   PAYROLL:        'Gaji',
   MANUAL_EXPENSE: 'Pengeluaran',
-  MANUAL:         'Manual',
+  MANUAL_INCOME:  'Pemasukan',
+  MANUAL:         'Penyesuaian Manual',
 };
 
 const REF_COLORS: Record<JournalRefType, string> = {
@@ -28,10 +29,20 @@ const REF_COLORS: Record<JournalRefType, string> = {
   VENDOR_PAYMENT: 'bg-red-100 text-red-700',
   PAYROLL:        'bg-purple-100 text-purple-700',
   MANUAL_EXPENSE: 'bg-gray-100 text-gray-700',
-  MANUAL:         'bg-gray-100 text-gray-700',
+  MANUAL_INCOME:  'bg-teal-100 text-teal-700',
+  MANUAL:         'bg-purple-100 text-purple-700',
 };
 
-export default function AccountingPage() {
+// Tab "Jurnal Otomatis" = semua refType selain MANUAL (penyesuaian manual
+// dari alur Close with Adjustment dipisah ke tab sendiri).
+const AUTO_REF_TYPES = Object.keys(REF_LABELS).filter(
+  (k) => k !== 'MANUAL',
+) as JournalRefType[];
+
+type Tab = 'otomatis' | 'penyesuaian';
+
+export default function AccountingJournalsPage() {
+  const [tab, setTab] = useState<Tab>('otomatis');
   const [journals, setJournals] = useState<JournalEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>('');
@@ -40,14 +51,25 @@ export default function AccountingPage() {
   const fetchJournals = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/accounting/journals', {
-        params: filterType ? { refType: filterType } : {},
-      });
-      setJournals(res.data);
+      if (tab === 'penyesuaian') {
+        const res = await api.get('/accounting/journals', {
+          params: { refType: 'MANUAL' },
+        });
+        setJournals(res.data);
+      } else {
+        const res = await api.get('/accounting/journals', {
+          params: filterType ? { refType: filterType } : {},
+        });
+        setJournals(
+          filterType
+            ? res.data
+            : res.data.filter((j: JournalEntry) => j.refType !== 'MANUAL'),
+        );
+      }
     } finally {
       setLoading(false);
     }
-  }, [filterType]);
+  }, [tab, filterType]);
 
   useEffect(() => { fetchJournals(); }, [fetchJournals]);
 
@@ -56,25 +78,53 @@ export default function AccountingPage() {
   return (
     <div>
       <div className="border-b bg-white px-6 py-4">
-        <h1 className="text-xl font-semibold text-gray-900">Jurnal Akuntansi Otomatis</h1>
+        <h1 className="text-xl font-semibold text-gray-900">Buku Besar & Jurnal</h1>
         <p className="text-sm text-gray-500 mt-0.5">
-          Jurnal dibuat otomatis setiap kali transaksi terjadi — admin tidak perlu input manual
+          Jurnal dibuat otomatis setiap kali transaksi terjadi, atau manual lewat penyesuaian selisih
         </p>
+      </div>
+
+      <div className="border-b bg-white px-6">
+        <div className="flex gap-6">
+          {(
+            [
+              { key: 'otomatis' as Tab, label: 'Jurnal Otomatis' },
+              { key: 'penyesuaian' as Tab, label: 'Jurnal Penyesuaian' },
+            ]
+          ).map((t) => (
+            <button
+              key={t.key}
+              onClick={() => {
+                setTab(t.key);
+                setFilterType('');
+              }}
+              className={`border-b-2 px-1 py-3 text-sm font-medium transition-colors ${
+                tab === t.key
+                  ? 'border-blue-600 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="p-6 space-y-4">
         {/* Filter + Stats */}
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-          >
-            <option value="">Semua Transaksi</option>
-            {Object.entries(REF_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
-            ))}
-          </select>
+          {tab === 'otomatis' && (
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            >
+              <option value="">Semua Transaksi</option>
+              {AUTO_REF_TYPES.map((k) => (
+                <option key={k} value={k}>{REF_LABELS[k]}</option>
+              ))}
+            </select>
+          )}
 
           <div className="text-sm text-gray-500">
             <span className="font-medium text-gray-800">{journals.length}</span> jurnal
@@ -84,16 +134,26 @@ export default function AccountingPage() {
         </div>
 
         {/* Info box */}
-        <div className="rounded-lg bg-blue-50 border border-blue-200 px-4 py-3 text-sm text-blue-700">
-          💡 Jurnal dibuat otomatis saat: Invoice dibuat, Pembayaran diterima, Tagihan vendor masuk, Bayar vendor, Bayar gaji, dan Catat pengeluaran.
-        </div>
+        {tab === 'otomatis' ? (
+          <div className="rounded-lg bg-blue-50 border border-blue-200 px-4 py-3 text-sm text-blue-700">
+            💡 Jurnal dibuat otomatis saat: Invoice dibuat, Pembayaran diterima, Tagihan vendor masuk, Bayar vendor, Bayar gaji, Catat pemasukan/pengeluaran.
+          </div>
+        ) : (
+          <div className="rounded-lg bg-purple-50 border border-purple-200 px-4 py-3 text-sm text-purple-700">
+            💡 Jurnal penyesuaian dibuat saat invoice ditutup lewat &quot;Tutup dengan Penyesuaian&quot; — mencatat selisih kecil (kurang/lebih bayar) sebagai Selisih Pembayaran.
+          </div>
+        )}
 
         {/* Journal list */}
         {loading ? (
           <div className="py-16 text-center text-sm text-gray-400">Memuat jurnal...</div>
         ) : journals.length === 0 ? (
           <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center">
-            <p className="text-sm text-gray-400">Belum ada jurnal. Lakukan transaksi untuk membuat jurnal otomatis.</p>
+            <p className="text-sm text-gray-400">
+              {tab === 'penyesuaian'
+                ? 'Belum ada jurnal penyesuaian.'
+                : 'Belum ada jurnal. Lakukan transaksi untuk membuat jurnal otomatis.'}
+            </p>
           </div>
         ) : (
           <div className="space-y-2">

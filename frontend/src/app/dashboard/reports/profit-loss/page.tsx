@@ -154,18 +154,18 @@ export default function ProfitLossPage() {
                   </tr>
                   <tr>
                     <td className="py-2 text-gray-600">Beban Payroll</td>
-                    <td className="py-2 text-right text-red-600">- {formatRupiah(data.operatingExpenses.payroll)}</td>
+                    <td className="py-2 text-right text-red-600">- {formatRupiah(data.operatingExpenses?.payroll || 0)}</td>
                   </tr>
-                  {Object.entries(data.operatingExpenses.manualExpenseByCategory).map(([cat, amount]) => (
+                  {Object.entries(data.operatingExpenses?.manualExpenseByCategory || {}).map(([cat, amount]) => (
                     <tr key={cat}>
                       <td className="py-2 text-gray-600">Beban {categoryLabels[cat] ?? cat}</td>
-                      <td className="py-2 text-right text-red-600">- {formatRupiah(amount)}</td>
+                      <td className="py-2 text-right text-red-600">- {formatRupiah(amount as number)}</td>
                     </tr>
                   ))}
-                  {Object.entries(data.otherIncome.manualIncomeByCategory).map(([cat, amount]) => (
+                  {Object.entries(data.otherIncome?.manualIncomeByCategory || {}).map(([cat, amount]) => (
                     <tr key={cat}>
                       <td className="py-2 text-gray-600">{incomeCategoryLabels[cat] ?? cat}</td>
-                      <td className="py-2 text-right text-green-600">+ {formatRupiah(amount)}</td>
+                      <td className="py-2 text-right text-green-600">+ {formatRupiah(amount as number)}</td>
                     </tr>
                   ))}
                   <tr className="border-t-2 border-gray-300">

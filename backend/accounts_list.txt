@@ -1,0 +1,153 @@
+10000000|||ASET
+11000000|||Investasi
+11110000|||Deposito
+11110100|||Deposito ……………….
+11110200|||Deposito ……………….
+11120000|||Saham
+11120100|||Saham ......
+11120200|||Saham ......
+12000000|||Kas dan Bank
+12100000|||Kas
+12101000|||Kas - IDR
+12102000|||Kas - USD
+12109000|||Kas Transit
+12200000|||Bank
+12201000|||Bank BNI 46 - IDR (B01)
+12202000|||Bank BJB - IDR (B02)
+12203000|||Bank OCBC - IDR (B03)
+12204000|||Bank OCBC - IDR (B04)
+12205000|||Bank Banten - IDR (B05)
+12209000|||Bank Transit
+13000000|||Piutang
+13010000|||Piutang Pelanggan
+13020000|||Piutang Pegawai
+13030000|||Piutang Hasil Investasi
+13090000|||Piutang Lainnya
+14000000|||Pembayaran Dimuka
+14010000|||Uang Muka Pembelian
+14010200|||Uang Muka Umum
+15010000|||Persediaan Barang Dagang
+16000000|||Pajak Dibayar Dimuka
+16010000|||Pajak Dimuka - PPh Pasal 22
+16020000|||Pajak Dimuka - PPh Pasal 23
+16030000|||Pajak Dimuka - PPh Pasal 25
+16040000|||Pajak Dimuka - PPN Masukan
+17000000|||Biaya Dibayar Dimuka
+17010000|||Sewa Dibayar Dimuka
+17020000|||Asuransi Dibayar Dimuka
+17090000|||Biaya Dimuka Lainnya
+18000000|||Aktiva Tetap
+18100000|||Harga Perolehan
+18101000|||Tanah
+18102000|||Gedung
+18103000|||Kendaraan
+18104000|||Peralatan Kantor
+18105000|||Perabot Kantor
+18200000|||Akumulasi Penyusutan
+18201000|||Akm. Penys. - Gedung
+18202000|||Akm. Penys. - Kendaraan
+18203000|||Akm. Penys. - Peralatan Kantor
+18204000|||Akm. Penys. - Perabot Kantor
+20000000|||KEWAJIBAN
+21010000|||Utang Supplier
+21020000|||Uang Muka Pelanggan
+22000000|||Utang Pajak
+22010000|||Utang Pajak PPh Pasal 21
+22020000|||Utang Pajak PPh Pasal 23
+22030000|||Utang Pajak PPh Pasal 4(2)
+22040000|||Utang Pajak Pasal 25
+22050000|||Utang Pajak Pasal 29
+22060000|||Utang Pajak Pertambahan Nilai
+22061000|||PPN Masukan
+22062000|||PPN Keluaran
+22070000|||Utang Pajak PBB
+24000000|||Biaya Yang Masih Harus Dibayar
+24010000|||BYMD - Konsultan, Aktuaris, Notaris
+24020000|||BYMD - Komisi Penjualan
+24090000|||BYMD - Biaya Operasional Lainnya
+25000000|||Utang Lain-lain
+25010000|||Utang Lain - Leasing
+25020000|||Utang Lain - Pemegang Saham
+25090000|||Utang Lain - Lainya
+30000000|||E K U I T A S
+31000000|||Modal
+31100000|||Modal Disetor
+31101000|||Saham - Bapak Edy JR
+31102000|||Saham - Ibu Zulmi Natria Helfi
+31103000|||Saham - Ibu Winarti
+32000000|||Saldo Laba
+32010000|||Laba Belum Dibagi
+32020000|||Deviden
+33000000|||Laba Tahun Berjalan
+40000000|||PENDAPATAN
+41000000|||Penjualan Alat Kesehatan
+41010000|||Alat Kesehatan - Medis
+41020000|||Alat Kesehatan - Non Medis
+42000000|||Penjualan .....
+42010000|||.........
+42020000|||.........
+50000000|||Harga Pokok Penjualan
+51000000|||Saldo Awal Barang Dagang
+52000000|||Pembelian Barang Dagang
+52010000|||By. Pembelian
+52020000|||By. Angkut Pembelian
+52030000|||Retur Pembelian
+53000000|||Pot. Pembelian
+54000000|||....
+55000000|||....
+58000000|||By. Lainnya
+59000000|||Saldo Akhir Persediaan
+6000000|||Beban Usaha
+6100000|||Biaya Pemasaran
+61010000|||By. Gaji dan Tunjangan
+61020000|||By. Entertain
+61030000|||By. Sponsor, Iklan dan Promosi
+61040000|||By. Angkut Penjualan
+61050000|||By. Perjalanan Dinas
+61060000|||By. Pesangon
+61070000|||By. Komisi Penjualan
+61080000|||...
+61090000|||...
+61990000|||By. Pemasaran Lainnya
+6200000|||Biaya Umum dan Administrasi
+6210000|||Biaya Umum
+62101000|||By. Gaji dan Tunjangan
+62102000|||By. BPJS
+62103000|||By.Telepon dan Internet
+62104000|||By. Listrik dan Air
+62105000|||By. BBM, Parkir dan Toll
+62106000|||By. Pos
+62107000|||By. Pemeliharaan dan Perbaikan Gedung
+62108000|||By. Pemeliharaan dan Perbaikan Kendaraan
+62109000|||By. Pemeliharaan dan Perbaikan Peralatan Kantor
+62110000|||By. Jasa Profesional
+62111000|||By. Administrasi Bank
+62112000|||By. Transportasi
+62113000|||By. Pajak (PPh Pasal 21, Denda dan Bunga Pajak)
+62119000|||By. Umum Lainnya
+6220000|||Biaya Administrasi
+62201000|||By. Alat Tulis Kantor
+62202000|||By. Barang Cetakan
+62203000|||By. Foto Copy & Jilid
+62204000|||By. Materai
+62205000|||By. Keperluan Kantor
+62206000|||Biaya Penyusutan
+62206100|||By. Penyst. - Gedung
+62206200|||By. Penyst. - Kendaraan
+62206300|||By. Penyst. - Peralatan Kantor
+62206400|||By. Penyst. - Perabot Kantor
+62207000|||Biaya Asuransi
+62209000|||By. Administrasi Lainnya
+70000000|||Pendapatan Non Operasional
+70100000|||Jasa Giro
+70200000|||Laba Penjualan Aset
+70300000|||Selisih Pembayaran
+70400000|||......
+70900000|||Pendapatan Lainnya
+80000000|||Beban Non Operasional
+80100000|||Pajak Jasa Giro
+80200000|||Rugi Penjualan Aset
+80300000|||Selisih Pembayaran
+80400000|||Biaya Bunga Pinjaman Bank
+80900000|||By. Lainnya
+80999900|||Pajak Badan Kini

@@ -7,6 +7,8 @@ import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { Invoice } from '@/lib/types';
 import CreatePaymentModal from '../payments/_components/CreatePaymentModal';
+import JournalModal from '@/components/JournalModal';
+import { getUser, canAccessModule } from '@/lib/auth';
 
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -15,6 +17,17 @@ export default function InvoicesPage() {
   const [cancelTarget, setCancelTarget] = useState<Invoice | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<Invoice | null>(null);
+  const [journalRefId, setJournalRefId] = useState<string | null>(null);
+  const [closeAdjustmentTarget, setCloseAdjustmentTarget] =
+    useState<Invoice | null>(null);
+  const [adjustmentNote, setAdjustmentNote] = useState('');
+  const [adjustmentError, setAdjustmentError] = useState('');
+
+  const currentUser = getUser();
+  const canCloseWithAdjustment = canAccessModule(
+    currentUser,
+    'closeWithAdjustment',
+  );
 
   const fetchInvoices = useCallback(async () => {
     setLoading(true);
@@ -51,6 +64,32 @@ export default function InvoicesPage() {
       await api.post(`/invoices/${cancelTarget.id}/cancel`, {});
       setCancelTarget(null);
       fetchInvoices();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCloseWithAdjustment = async () => {
+    if (!closeAdjustmentTarget) return;
+    if (!adjustmentNote.trim()) {
+      setAdjustmentError('Catatan alasan penyesuaian wajib diisi');
+      return;
+    }
+
+    setActionLoading(true);
+    setAdjustmentError('');
+    try {
+      await api.patch(
+        `/invoices/${closeAdjustmentTarget.id}/close-with-adjustment`,
+        { adjustmentNote },
+      );
+      setCloseAdjustmentTarget(null);
+      setAdjustmentNote('');
+      fetchInvoices();
+    } catch (err: any) {
+      setAdjustmentError(
+        err.response?.data?.message ?? 'Gagal menutup invoice',
+      );
     } finally {
       setActionLoading(false);
     }
@@ -162,6 +201,10 @@ export default function InvoicesPage() {
             onMarkPaid={setMarkPaidTarget}
             onCancel={setCancelTarget}
             onCreatePayment={setPaymentTarget}
+            onRefresh={fetchInvoices}
+            onViewJournal={(inv) => setJournalRefId(inv.id)}
+            onCloseWithAdjustment={setCloseAdjustmentTarget}
+            canCloseWithAdjustment={canCloseWithAdjustment}
           />
         )}
       </div>
@@ -247,15 +290,82 @@ export default function InvoicesPage() {
         </div>
       )}
 
+      {/* Modal Tutup Invoice dengan Penyesuaian */}
+      {closeAdjustmentTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-gray-900">
+              Tutup Invoice dengan Penyesuaian
+            </h3>
+
+            <p className="mt-2 text-sm text-gray-600">
+              Invoice{' '}
+              <span className="font-medium">
+                {closeAdjustmentTarget.invoiceNo}
+              </span>{' '}
+              dari customer{' '}
+              <span className="font-medium">
+                {closeAdjustmentTarget.customer.name}
+              </span>{' '}
+              akan ditutup dengan mencatat sisa tagihan sebagai selisih
+              pembayaran (bukan piutang aktif lagi).
+            </p>
+
+            <label className="mt-4 block text-xs font-medium text-gray-600">
+              Catatan / Alasan Penyesuaian *
+            </label>
+            <textarea
+              value={adjustmentNote}
+              onChange={(e) => setAdjustmentNote(e.target.value)}
+              rows={3}
+              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none"
+              placeholder="Mis. selisih dipotong biaya admin transfer bank"
+            />
+
+            {adjustmentError && (
+              <p className="mt-2 text-xs text-red-600">{adjustmentError}</p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setCloseAdjustmentTarget(null);
+                  setAdjustmentNote('');
+                  setAdjustmentError('');
+                }}
+                className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+              >
+                Batal
+              </button>
+
+              <button
+                onClick={handleCloseWithAdjustment}
+                disabled={actionLoading}
+                className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50"
+              >
+                {actionLoading ? 'Memproses...' : 'Tutup Invoice'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Catat Payment */}
       {paymentTarget && (
         <CreatePaymentModal
           invoice={paymentTarget}
+          onCancel={() => setPaymentTarget(null)}
           onDone={() => {
             setPaymentTarget(null);
             fetchInvoices();
           }}
-          onCancel={() => setPaymentTarget(null)}
+        />
+      )}
+
+      {journalRefId && (
+        <JournalModal
+          refId={journalRefId}
+          onClose={() => setJournalRefId(null)}
         />
       )}
 

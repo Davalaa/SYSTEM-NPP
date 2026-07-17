@@ -1,0 +1,199 @@
+
+=========================================
+SHEET: NERACA
+=========================================
+Row 1: A: "PT. NUSA PHARMA PERSADA" [F: +'[1]Daftar Isi'!A3]
+Row 3: A: "N E R A C A"
+Row 5: A: "( dalam rupiah )"
+Row 9: A: "AKTIVA "
+Row 10: B: "AKTIVA LANCAR"
+Row 11: B: "-" | C: "Kas & Setara Kas" | F: 0
+Row 12: B: "-" | C: "Piutang Usaha" | F: 0
+Row 13: B: "-" | C: "Piutang Pegawai" | F: 0
+Row 14: B: "-" | C: "Piutang Lain-lain" | F: 0
+Row 15: B: "-" | C: "Uang Muka" | F: 0
+Row 16: B: "-" | C: "Persediaan" | F: 0
+Row 17: B: "-" | C: "Biaya Dibayar Dimuka" | F: 0
+Row 18: B: "-" | C: "Pajak Dibayar Dimuka" | F: 0
+Row 19: C: "TOTAL AKTIVA LANCAR" | F: 0 [F: SUM(F11:F18)]
+Row 21: B: "AKTIVA TETAP"
+Row 22: B: "-" | C: "Tanah" | F: 0 [F: +[1]TB!D49]
+Row 23: B: "-" | C: "Gedung" | F: 0 [F: +[1]TB!D50]
+Row 24: B: "-" | C: "Kendaraan" | F: 0
+Row 25: B: "-" | C: "Peralatan Kantor" | F: 0
+Row 26: B: "-" | C: "Perabot Kantor" | F: 0
+Row 27: B: "-" | C: "Akumulasi Penyusutan" | F: 0
+Row 28: C: "TOTAL AKTIVA TETAP ( NET)" | F: 0 [F: SUM(F23:F27)]
+Row 30: B: "TOTAL AKTIVA " | F: 0 [F: +F28+F19]
+Row 32: A: "KEWAJIBAN & EKUITAS"
+Row 33: B: "KEWAJIBAN LANCAR"
+Row 34: B: "-" | C: "Utang Usaha" | F: 0
+Row 35: B: "-" | C: "Pajak Yang Masih Harus Dibayar" | F: 0
+Row 36: B: "-" | C: "Beban Yang Masih Harus Dibayar" | F: 0
+Row 37: B: "-" | C: "Utang Lain" | F: 0
+Row 38: C: "TOTAL KEWAJIBAN LANCAR" | F: 0 [F: SUM(F34:F37)]
+Row 40: B: "KEWAJIBAN JK PANJANG" | F: 0
+Row 42: B: "EKUITAS"
+Row 43: B: "-" | C: "MODAL" | F: 0
+Row 44: B: "-" | C: "LABA (RUGI)" | F: 0
+Row 45: C: "-" | D: "Laba (Rugi) Ditahan" | F: 0
+Row 46: C: "-" | D: "Laba (Rugi) Tahun Berjalan" | F: 0
+Row 47: C: "TOTAL EKUITAS" | F: 0 [F: SUM(F43:F46)]
+Row 49: B: "TOTAL KEWAJIBAN & EKUITAS" | F: 0 [F: +F47+F38]
+Row 50: F: 0 [F: +F49-F30]
+Row 54: E: "Bekasi, "
+Row 59: F: 23 [F: +#REF!]
+Row 62: E: "Edi Joko Riyanta"
+Row 63: E: "Direktur"
+
+=========================================
+SHEET: EKUITAS
+=========================================
+Row 1: A: "PT. NUSA PHARMA PERSADA" [F: +'[1]Laba Rugi'!A1]
+Row 3: A: "LAPORAN PERUBAHAN EKUITAS"
+Row 5: A: "( dalam rupiah )"
+Row 8: F: "Modal Saham" | H: "Saldo Laba Ditahan" | J: "Jumlah Ekuitas"
+Row 10: A: "Saldo Per 1 Januari " [F: +"Saldo Per 1 Januari "] | F: 0 | H: 0 | J: 0 [F: +F10+H10]
+Row 12: A: "Setoran Modal" | F: 0 | H: 0 | J: 0 [F: +F12+H12]
+Row 13: A: "Laba Tahun berjalan " | F: 0 | H: 0 | J: 0 [F: +F13+H13]
+Row 15: A: "Saldo Per  00-Januari-1900" [F: +"Saldo Per  "&TEXT(A4,"dd-mmmm-yyyy")] | F: 0 [F: SUM(F10:F14)] | H: 0 [F: SUM(H10:H14)] | J: 0 [F: +J10+J12+J13]
+
+=========================================
+SHEET: LAP LABA RUGI
+=========================================
+Row 1: A: "PT. NUSA PHARMA PERSADA" [F: +[1]Neraca!A1]
+Row 3: A: "LAPORAN LABA RUGI"
+Row 5: A: "( dalam rupiah )"
+Row 11: A: "I" | B: "PENDAPATAN"
+Row 12: B: "-" | C: "Penjualan Bersih" | G: 0
+Row 14: A: "II" | B: "HARGA POKOK PENJUALAN" | G: 0
+Row 15: B: "LABA (RUGI) KOTOR" | G: 0 [F: +G12-G14]
+Row 17: A: "III" | B: "BEBAN USAHA"
+Row 18: B: "-" | C: "Beban Penjualan" | G: 0
+Row 19: B: "-" | C: "Beban Umum & Administrasi" | G: 0
+Row 20: B: "JUMLAH BEBAN USAHA" | G: 0 [F: SUM(G18:G19)]
+Row 22: B: "LABA (RUGI) USAHA" | G: 0 [F: +G15-G20]
+Row 24: A: "IV" | B: "PENDAPATAN (BEBAN) LAIN LAIN"
+Row 25: B: "-" | C: "Pendapatan Lain" | G: 0
+Row 26: B: "-" | C: "Beban Lain" | G: 0
+Row 27: B: "JUMLAH PENDAPATAN (BEBAN) LAIN" | G: 0 [F: +G25-G26]
+Row 29: B: "LABA (RUGI) SEBELUM PAJAK" | G: 0 [F: +G27+G22]
+Row 31: A: "V" | B: "PAJAK PENGHASILAN"
+Row 32: B: "-" | C: "Pajak Kini" | G: 0
+Row 33: B: "-" | C: "Pajak Tangguhan" | G: 0
+Row 34: B: "JUMLAH PAJAK PENGHASILAN" | G: 0 [F: SUM(G32:G33)]
+Row 36: B: "LABA (RUGI) SETELAH PAJAK" | G: 0 [F: +G29-G34]
+Row 44: G: "Bekasi,"
+Row 50: G: "Edi Joko Riyanta" [F: +[1]Neraca!E62]
+Row 51: G: "Direktur" [F: +[1]Neraca!E63]
+
+=========================================
+SHEET: LAP ARUS KAS
+=========================================
+Row 1: A: "PT. NUSA PHARMA PERSADA" [F: +[1]Ekuitas!A1]
+Row 3: A: "LAPORAN ARUS KAS"
+Row 5: A: "( dalam rupiah )"
+Row 9: A: "ARUS KAS DARI AKTIVITAS OPERASI"
+Row 10: A: "Laba (Rugi) Sebelum pajak penghasilan" | F: 0
+Row 11: A: "Ditambah (Dikurangi) unsur yang tidak mempengaruhi arus kas operasi."
+Row 12: B: "Penyusutan aset tetap" | F: 0
+Row 13: A: "Arus kas operasi sebelum perubahan modal kerja" | F: 0 [F: +F10+F12]
+Row 14: A: "Perubahan modal kerja :"
+Row 15: B: "Piutang Usaha" | F: 0
+Row 16: B: "Piutang Pegawai" | F: 0
+Row 17: B: "Piutang Lain-lain" | F: 0
+Row 18: B: "Uang Muka" | F: 0
+Row 19: B: "Persediaan" | F: 0
+Row 20: B: "Biaya Dibayar Dimuka" | F: 0
+Row 21: B: "Pajak Dibayar Dimuka" | F: 0
+Row 22: B: "Hutang Usaha" | F: 0
+Row 23: B: "Hutang Lain" | F: 0
+Row 24: B: "Pajak yang masih harus dibayar" | F: 0
+Row 25: B: "Beban yang masih harus dibayar" | F: 0
+Row 26: B: "Beban pajak" | F: 0
+Row 27: A: "Arus kas bersih yang diperoleh dari aktivitas operasi" | F: 0 [F: SUM(F15:F26)+F13]
+Row 29: A: "ARUS KAS UNTUK KEGIATAN INVESTASI"
+Row 30: B: "Pembelian aset tetap" | F: 0
+Row 31: B: "Penjualan aset tetap" | F: 0
+Row 32: A: "Arus kas bersih yang digunakan untuk aktivitas investasi" | F: 0 [F: +F31-F30]
+Row 34: A: "ARUS KAS UNTUK KEGIATAN PENDANAAN"
+Row 35: B: "Penambahan Modal" | F: 0
+Row 36: B: "Pinjaman Bank" | F: 0
+Row 37: B: "Pembayaran deviden" | F: 0
+Row 38: A: "Arus kas bersih yang digunakan untuk aktivitas pendanaan" | F: 0 [F: SUM(F35:F37)]
+Row 40: A: "KENAIKAN BERSIH KAS DAN SETARA KAS" | F: 0 [F: +F27+F32+F38]
+Row 41: A: "KAS DAN SETARA KAS AWAL PERIODE" | F: 0 [F: +H42]
+Row 42: A: "KAS DAN SETARA KAS AKHIR PERIODE" | F: 0 [F: +F40+F41]
+
+=========================================
+SHEET: AKUN YG MASUK LAP KEU
+=========================================
+Row 1: A: "PT. NUSA PHARMA PERSADA" [F: +'[1]LR Sbg Dsr Perhitungan Angsuran'!A1]
+Row 3: A: "Catatan Laporan Keuangan"
+Row 5: A: "( dalam rupiah )"
+Row 6: A: " "
+Row 8: A: "CATATAN" | B: "KETERANGAN"
+Row 10: A: "1." | B: "KAS & SETARA KAS"
+Row 11: C: "KAS"
+Row 12: D: "Kas - IDR" | F: 0
+Row 13: D: "Kas - USD" | F: 0 [F: +[1]TB!D20]
+Row 14: C: "BANK"
+Row 15: D: "Bank BNI 46 - IDR (B01)" | F: 0
+Row 16: D: "Bank BJB" | F: 0
+Row 17: D: "Bank ..." | F: 0
+Row 18: D: "Total Kas & Setara Kas" | F: 0 [F: SUM(F12:F17)]
+Row 20: A: "2." | B: "Piutang Usaha" | F: 0
+Row 22: A: "3." | B: "Persediaan Barang Dagang" | F: 0
+Row 24: A: "4." | B: "Pajak dibayar dimuka"
+Row 25: B: "- Pajak dimuka PPN" | F: 0 [F: +[1]TB!D42]
+Row 27: A: "5." | B: "Aktiva Tetap (Net)"
+Row 28: B: "Harga Perolehan"
+Row 29: B: "-" | C: "Tanah" | F: 0 [F: +[1]TB!D49]
+Row 30: B: "-" | C: "Gedung" | F: 0 [F: +[1]TB!D50]
+Row 31: B: "-" | C: "Kendaraan" | F: 0
+Row 32: B: "-" | C: "Peralatan Kantor" | F: 0
+Row 33: B: "-" | C: "Perabot Kantor" | F: 0
+Row 34: C: "Total Harga Perolehan" | F: 0 [F: SUM(F29:F33)]
+Row 36: B: "Akumulasi Penyusutan"
+Row 37: B: "-" | C: "Gedung" | F: 0 [F: +[1]TB!D55]
+Row 38: B: "-" | C: "Kendaraan" | F: 0
+Row 39: B: "-" | C: "Peralatan Kantor" | F: 0
+Row 40: B: "-" | C: "Perabot Kantor" | F: 0
+Row 41: C: "Total Penyusutan" | F: 0 [F: SUM(F37:F40)]
+Row 43: D: "Nilai Buku" | F: 0 [F: +F34-F41]
+Row 45: A: "6." | B: "Hutang Usaha" | F: 0
+Row 47: A: "7." | B: "Pajak Yang Masih Harus Dibayar"
+Row 48: B: "-" | C: "PPN " | F: 0
+Row 49: B: "-" | C: "PPh Pasal 21" | F: 0
+Row 50: B: "-" | C: "PPh Pasal 23" | F: 0 [F: -[1]TB!D64]
+Row 51: B: "-" | C: "PPh Pasal 4(2)" | F: 0 [F: -[1]TB!D65]
+Row 52: B: "-" | C: "PPh Pasal 25" | F: 0
+Row 53: B: "-" | C: "PPh Pasal 29" | F: 0
+Row 54: B: "-" | C: "PBB" | F: 0 [F: -[1]TB!D71]
+Row 55: C: "Total Hutang Pajak" | F: 0 [F: SUM(F48:F54)]
+Row 57: A: "8." | B: "Beban Masih Harus Dibayar"
+Row 58: B: "-" | C: "Biaya Konsultan" | F: 0
+Row 59: B: "-" | C: "Komisi Penjualan" | F: 0
+Row 60: B: "-" | C: "Biaya Operasional Lainnya" | F: 0
+Row 61: C: "Total Beban Masih Harus Dibayar" | F: 0 [F: SUM(F58:F60)]
+Row 63: A: "9." | B: "Hutang Lain"
+Row 64: B: "-" | C: "Uang Muka Penjualan" | F: 0 [F: +[1]TB!D61]
+Row 65: B: "-" | C: "Utang Leasing " | F: 0 [F: -[1]TB!D77]
+Row 66: B: "-" | C: "Utang pemegang saham" | F: 0 [F: -[1]TB!D78]
+Row 67: B: "-" | C: "Utang lainnya" | F: 0
+Row 68: C: "Total Hutang Lain" | F: 0 [F: SUM(F64:F67)]
+Row 70: A: "10." | B: "Ekuitas"
+Row 71: B: "-" | C: "Modal"
+Row 72: C: "-" | D: "Tn. Edy Joko Riyanta" | F: 0
+Row 73: C: "-" | D: "Ny. Zulmi Natria Helfi" | F: 0
+Row 74: C: "-" | D: "Ny. Winarti" | F: 0
+Row 75: C: "Total Modal" | F: 0 [F: SUM(F71:F74)]
+Row 77: B: "-" | C: "Laba ditahan tahun lalu" | F: 0
+Row 78: B: "-" | C: "Laba (Rugi) tahun berjalan" | F: 0
+Row 79: B: "Total Ekuitas" | F: 0 [F: +F75+F77+F78]
+Row 82: A: "11." | B: "Penjualan" | F: 0
+Row 84: A: "12." | B: "Harga Pokok Penjualan" | F: 0
+Row 86: A: "13." | B: "Beban Penjualan" | F: 0
+Row 88: A: "14." | B: "Beban Administrasi & Umum" | F: 0
+Row 90: A: "15." | B: "Pendapatan Lain" | F: 0
+Row 92: A: "16." | B: "Beban Lain" | F: 0
