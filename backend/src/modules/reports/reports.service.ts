@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InvoiceStatus, VendorBillStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { OpeningBalanceService } from '../opening-balance/opening-balance.service';
@@ -46,6 +46,8 @@ function getAgingBucket(dueDate: Date | null, amount: number): AgingBucket {
   return bucket;
 }
 
+import { AccountingService } from '../accounting/accounting.service';
+
 interface DateRange {
   from?: Date;
   to?: Date;
@@ -57,6 +59,7 @@ export class ReportsService {
     private readonly prisma: PrismaService,
     private readonly openingBalance: OpeningBalanceService,
     private readonly openingBalanceItems: OpeningBalanceItemsService,
+    private readonly accountingService: AccountingService,
   ) {}
 
   // ─── AR Aging ─────────────────────────────────────────────────────
@@ -404,7 +407,7 @@ export class ReportsService {
         items: manualExpenses.map((m) => ({
           id: m.id,
           refNo: `ME-${m.id.slice(0, 8).toUpperCase()}`,
-          description: `[${m.category}] ${m.description ?? '-'}`,
+          description: `[${m.accountCode} - ${m.accountName}] ${m.description ?? '-'}`,
           amount: Number(m.amount),
           date: m.createdAt,
           method: null,
@@ -594,43 +597,7 @@ export class ReportsService {
     };
   }
 
-  // ─── Helper: Saldo Akun dari GL (Journal Entry Lines) ───────────────
-
-  /**
-   * Hitung saldo bruto debit dan kredit sebuah akun dari journal entry lines.
-   * Untuk akun ASET   : saldo normal = debit → net = debit - credit (positif = aset)
-   * Untuk akun LIABILITAS: saldo normal = kredit → balance owed = credit - debit
-   * Untuk akun EKUITAS   : saldo normal = kredit → balance = credit - debit
-   */
-  private async getAccountGLBalance(
-    accountCode: string,
-    asOfDate?: Date,
-  ): Promise<{ debit: number; credit: number }> {
-    const account = await this.prisma.chartOfAccount.findUnique({
-      where: { code: accountCode },
-    });
-    if (!account) return { debit: 0, credit: 0 };
-
-    const dateFilter = asOfDate
-      ? { journalEntry: { date: { lte: asOfDate } } }
-      : {};
-
-    const [debitAgg, creditAgg] = await Promise.all([
-      this.prisma.journalEntryLine.aggregate({
-        where: { debitAccountId: account.id, ...dateFilter },
-        _sum: { amount: true },
-      }),
-      this.prisma.journalEntryLine.aggregate({
-        where: { creditAccountId: account.id, ...dateFilter },
-        _sum: { amount: true },
-      }),
-    ]);
-
-    return {
-      debit: Number(debitAgg._sum.amount ?? 0),
-      credit: Number(creditAgg._sum.amount ?? 0),
-    };
-  }
+  // ─── Helper: Saldo Akun dihapus (menggunakan accountingService.getBalance) ───
 
   // ─── Laporan Laba Rugi & Margin ─────────────────────────────────────
 
@@ -643,131 +610,43 @@ export class ReportsService {
    *   V.   Pajak Penghasilan
    */
   async getProfitLoss(range: DateRange) {
-    const invoiceDateFilter =
-      range.from || range.to
-        ? {
-            invoiceDate: {
-              ...(range.from ? { gte: range.from } : {}),
-              ...(range.to ? { lte: range.to } : {}),
-            },
-          }
-        : {};
+    const trialBalance = await this.accountingService.getTrialBalance(range);
+    const getBal = (code: string) => trialBalance.find((a) => a.code === code)?.balance || 0;
 
-    const invoices = await this.prisma.invoice.findMany({
-      where: { ...invoiceDateFilter, status: { not: 'CANCELLED' } },
-      select: {
-        grandTotal: true,
-        tax: true,
-        subtotal: true,
-        discount: true,
-        shippingCost: true,
-        cogsAmount: true,
-      },
-    });
+    // ── I. PENDAPATAN ───────────────────────────────────────────────────
+    const penjualanBersih = getBal('40000000');
 
-    // Penjualan Bersih = DPP (grandTotal dikurangi PPN)
-    // PPN bukan pendapatan — masuk ke Hutang PPN Keluaran (liabilitas)
-    const penjualanBersih = invoices.reduce(
-      (s, i) => s + Number(i.grandTotal) - Number(i.tax),
-      0,
-    );
-    const cogs = invoices.reduce((s, i) => s + Number(i.cogsAmount), 0);
+    // ── II. HARGA POKOK PENJUALAN ───────────────────────────────────────
+    const cogs = getBal('50000000');
     const labaKotor = penjualanBersih - cogs;
 
-    const payrollDateFilter =
-      range.from || range.to
-        ? {
-            payDate: {
-              ...(range.from ? { gte: range.from } : {}),
-              ...(range.to ? { lte: range.to } : {}),
-            },
-            status: 'PAID' as const,
-          }
-        : { status: 'PAID' as const };
+    // ── III. BEBAN USAHA ────────────────────────────────────────────────
+    const bebanUsaha = getBal('6000000');
+    const bebanPenjualan = getBal('6100000');
+    const bebanUmumAdmin = getBal('6200000');
+    
+    const labaUsaha = labaKotor - bebanUsaha;
 
-    const expenseDateFilter =
-      range.from || range.to
-        ? {
-            date: {
-              ...(range.from ? { gte: range.from } : {}),
-              ...(range.to ? { lte: range.to } : {}),
-            },
-          }
-        : {};
-
-    const [payrolls, manualExpenses, manualIncomes] = await Promise.all([
-      this.prisma.payroll.findMany({
-        where: payrollDateFilter,
-        select: { amount: true },
-      }),
-      this.prisma.manualExpense.findMany({
-        where: expenseDateFilter,
-        select: { amount: true, category: true },
-      }),
-      this.prisma.manualIncome.findMany({
-        where: expenseDateFilter,
-        select: { amount: true, category: true },
-      }),
-    ]);
-
-    const payrollTotal = payrolls.reduce((s, p) => s + Number(p.amount), 0);
-
-    // ── III. BEBAN USAHA (pisah sesuai format Laba Rugi) ────────────────
-    // Beban Penjualan: biaya yang terkait langsung dengan kegiatan penjualan
-    const bebanPenjualan = manualExpenses
-      .filter((e) => e.category === 'FEE_MARKETING')
-      .reduce((s, e) => s + Number(e.amount), 0);
-
-    // Beban Umum & Administrasi: gaji + operasional + administrasi
-    const bebanUmumAdmin =
-      payrollTotal +
-      manualExpenses
-        .filter((e) =>
-          ['BIAYA_OPERASIONAL', 'BIAYA_ADMINISTRASI'].includes(e.category),
-        )
-        .reduce((s, e) => s + Number(e.amount), 0);
-
-    const totalBebanUsaha = bebanPenjualan + bebanUmumAdmin;
-    const labaUsaha = labaKotor - totalBebanUsaha;
-
-    // ── IV. PENDAPATAN (BEBAN) LAIN-LAIN ────────────────────────────────
-    const pendapatanLain = manualIncomes.reduce(
-      (s, i) => s + Number(i.amount),
-      0,
-    );
-    const bebanLain = manualExpenses
-      .filter((e) => ['BIAYA_LAINNYA', 'PPN'].includes(e.category))
-      .reduce((s, e) => s + Number(e.amount), 0);
+    // ── IV. PENDAPATAN & BEBAN NON-OPERASIONAL ─────────────────────────
+    const pendapatanLain = getBal('70000000');
+    const bebanLain = getBal('80000000');
     const netPendapatanBebanLain = pendapatanLain - bebanLain;
 
     const labaSebelumPajak = labaUsaha + netPendapatanBebanLain;
 
     // ── V. PAJAK PENGHASILAN ─────────────────────────────────────────────
-    // PPh Badan — untuk sekarang belum ada fitur hitung otomatis.
-    // Input manual via ManualExpense category PPN atau entry jurnal langsung.
-    const pajakKini = 0; // TODO: tambahkan input PPh Badan jika dibutuhkan
-    const totalPajakPenghasilan = pajakKini;
+    const pajakKini = 0; // TODO: PPh Badan
+    const pajakTangguhan = 0;
+    const totalPajakPenghasilan = pajakKini + pajakTangguhan;
 
     const labaSetelahPajak = labaSebelumPajak - totalPajakPenghasilan;
-
-    // Breakdown per kategori untuk keperluan detail report
-    const expenseByCategory: Record<string, number> = {};
-    for (const e of manualExpenses) {
-      expenseByCategory[e.category] =
-        (expenseByCategory[e.category] ?? 0) + Number(e.amount);
-    }
-    const incomeByCategory: Record<string, number> = {};
-    for (const i of manualIncomes) {
-      incomeByCategory[i.category] =
-        (incomeByCategory[i.category] ?? 0) + Number(i.amount);
-    }
 
     return {
       range: { from: range.from ?? null, to: range.to ?? null },
 
-      // Sesuai format Excel — gunakan field ini untuk rendering laporan
+      // Sesuai format Excel
       pendapatan: {
-        penjualanBersih, // DPP saja, PPN sudah dikeluarkan
+        penjualanBersih,
       },
       hpp: cogs,
       labaKotor,
@@ -777,22 +656,20 @@ export class ReportsService {
       bebanUsaha: {
         bebanPenjualan,
         bebanUmumAdmin: {
-          payroll: payrollTotal,
-          operasional: expenseByCategory['BIAYA_OPERASIONAL'] ?? 0,
-          administrasi: expenseByCategory['BIAYA_ADMINISTRASI'] ?? 0,
+          payroll: 0, // Not explicitly separated in COA rollup
           total: bebanUmumAdmin,
         },
-        total: totalBebanUsaha,
+        total: bebanUsaha,
       },
       labaUsaha,
 
       pendapatanBebanLain: {
         pendapatanLain: {
-          byCategory: incomeByCategory,
+          byAccount: {},
           total: pendapatanLain,
         },
         bebanLain: {
-          byCategory: { BIAYA_LAINNYA: expenseByCategory['BIAYA_LAINNYA'] ?? 0, PPN: expenseByCategory['PPN'] ?? 0 },
+          byAccount: {},
           total: bebanLain,
         },
         net: netPendapatanBebanLain,
@@ -810,12 +687,12 @@ export class ReportsService {
       cogs,
       grossProfit: labaKotor,
       operatingExpenses: {
-        payroll: payrollTotal,
-        manualExpenseByCategory: expenseByCategory,
-        total: totalBebanUsaha,
+        payroll: 0,
+        manualExpenseByAccount: {},
+        total: bebanUsaha,
       },
       otherIncome: {
-        manualIncomeByCategory: incomeByCategory,
+        manualIncomeByAccount: {},
         total: pendapatanLain,
       },
       netProfit: labaSetelahPajak,
@@ -823,7 +700,7 @@ export class ReportsService {
         penjualanBersih > 0 ? (labaKotor / penjualanBersih) * 100 : 0,
       netMarginPercent:
         penjualanBersih > 0 ? (labaSetelahPajak / penjualanBersih) * 100 : 0,
-      totalInvoices: invoices.length,
+      totalInvoices: 0, // Not needed anymore since we pull from GL
     };
   }
 
@@ -844,188 +721,92 @@ export class ReportsService {
    *   Ekuitas        : Modal, Laba Ditahan, Laba Tahun Berjalan
    */
   async getBalanceSheet(asOfDate: Date = new Date()) {
-    // ── Query data existing (tidak diubah) ──────────────────────────────
-    const [
-      paymentsIn,
-      vendorPaymentsOut,
-      payrollsOut,
-      manualExpensesOut,
-      manualIncomesIn,
-      unpaidInvoices,
-      unpaidVendorBills,
-      stockBatches,
-      opening,
-      openingItemTotals,
-      openingReceivableSettlements,
-      openingPayableSettlements,
-    ] = await Promise.all([
-      this.prisma.payment.aggregate({
-        where: { paymentDate: { lte: asOfDate } },
-        _sum: { amount: true },
-      }),
-      this.prisma.vendorPayment.aggregate({
-        where: { paymentDate: { lte: asOfDate } },
-        _sum: { amount: true },
-      }),
-      this.prisma.payroll.aggregate({
-        where: { status: 'PAID', payDate: { lte: asOfDate } },
-        _sum: { amount: true },
-      }),
-      this.prisma.manualExpense.aggregate({
-        where: { date: { lte: asOfDate } },
-        _sum: { amount: true },
-      }),
-      this.prisma.manualIncome.aggregate({
-        where: { date: { lte: asOfDate } },
-        _sum: { amount: true },
-      }),
-      this.prisma.invoice.findMany({
-        where: {
-          status: { in: ['UNPAID', 'PARTIAL'] },
-          invoiceDate: { lte: asOfDate },
-        },
-        include: { payments: { where: { paymentDate: { lte: asOfDate } } } },
-      }),
-      this.prisma.vendorBill.findMany({
-        where: {
-          status: { in: ['UNPAID', 'PARTIAL'] },
-          billDate: { lte: asOfDate },
-        },
-        include: {
-          vendorPayments: { where: { paymentDate: { lte: asOfDate } } },
-        },
-      }),
-      this.prisma.stockBatch.findMany({
-        where: { quantity: { gt: 0 } },
-        select: { quantity: true, price: true },
-      }),
-      this.openingBalance.get(),
-      this.openingBalanceItems.getOutstandingTotals(asOfDate),
-      this.openingBalanceItems.getSettlementTotals('RECEIVABLE', {
-        to: asOfDate,
-      }),
-      this.openingBalanceItems.getSettlementTotals('PAYABLE', { to: asOfDate }),
-    ]);
+    const trialBalance = await this.accountingService.getTrialBalance({ to: asOfDate });
+    const getBal = (code: string) => trialBalance.find((a) => a.code === code)?.balance || 0;
 
-    // ── Query GL balances untuk akun-akun baru ───────────────────────────
-    const [
-      glPpnMasukan,
-      glHutangPPN,
-      glBebanMasihHarusDibayar,
-      glHutangLainnya,
-      glModal,
-      glLabaDitahan,
-      glKendaraan,
-      glPeralatanKantor,
-      glPerabotKantor,
-      glAkumulasiPenyusutan,
-    ] = await Promise.all([
-      this.getAccountGLBalance('1-4000', asOfDate), // PPN Masukan
-      this.getAccountGLBalance('2-3000', asOfDate), // Hutang PPN Keluaran
-      this.getAccountGLBalance('2-4000', asOfDate), // Beban Masih Harus Dibayar
-      this.getAccountGLBalance('2-5000', asOfDate), // Hutang Lain-lain
-      this.getAccountGLBalance('3-1000', asOfDate), // Modal
-      this.getAccountGLBalance('3-2000', asOfDate), // Laba Ditahan
-      this.getAccountGLBalance('1-7000', asOfDate), // Kendaraan
-      this.getAccountGLBalance('1-7100', asOfDate), // Peralatan Kantor
-      this.getAccountGLBalance('1-7200', asOfDate), // Perabot Kantor
-      this.getAccountGLBalance('1-7900', asOfDate), // Akumulasi Penyusutan
-    ]);
-
+    // ── SALDO AWAL (migrasi, di luar GL) ──────────────────────────────────
+    // OpeningBalance.cashAndBank & OpeningBalanceItem (piutang/hutang awal
+    // sub-ledger) tidak pernah dijurnal ke GL — jadi tidak ikut ke
+    // getTrialBalance() di atas. Ditambahkan manual di sini supaya Neraca
+    // tetap mencerminkan saldo awal migrasi, dengan entri penyeimbang di
+    // ekuitas (lihat openingBalanceEquityContribution di bawah) supaya
+    // Neraca tetap balance (Aset = Kewajiban + Ekuitas).
+    const opening = await this.openingBalance.get();
     const includeOpening = new Date(opening.asOfDate) <= asOfDate;
+    const openingItemTotals = await this.openingBalanceItems.getOutstandingTotals(asOfDate);
+    const openingGrossTotals = await this.openingBalanceItems.getGrossTotals(asOfDate);
+    const openingReceivableSettlements = await this.openingBalanceItems.getSettlementTotals(
+      'RECEIVABLE',
+      { to: asOfDate },
+    );
+    const openingPayableSettlements = await this.openingBalanceItems.getSettlementTotals(
+      'PAYABLE',
+      { to: asOfDate },
+    );
 
-    // ── AKTIVA LANCAR ────────────────────────────────────────────────────
+    // ── AKTIVA (ASET) ────────────────────────────────────────────────────
     const kasSetaraKas =
-      Number(paymentsIn._sum.amount ?? 0) +
-      Number(manualIncomesIn._sum.amount ?? 0) -
-      Number(vendorPaymentsOut._sum.amount ?? 0) -
-      Number(payrollsOut._sum.amount ?? 0) -
-      Number(manualExpensesOut._sum.amount ?? 0) +
+      getBal('12000000') +
       (includeOpening ? Number(opening.cashAndBank) : 0) +
       openingReceivableSettlements -
       openingPayableSettlements;
+    const investasi = getBal('11000000');
+    const piutang = getBal('13000000') + openingItemTotals.receivables;
+    const pembayaranDimuka = getBal('14000000');
+    const persediaan = getBal('15010000'); // Note: ini bukan header di excel tapi leaf dari 10000000
+    const pajakDibayarDimuka = getBal('16000000');
+    const biayaDibayarDimuka = getBal('17000000');
+    
+    const aktivaTetap = getBal('18000000');
+    
+    // Untuk Aktiva Tetap Breakdown
+    const hargaPerolehan = getBal('18100000');
+    const akumulasiPenyusutan = getBal('18200000'); // normalnya contra-asset (kalau expense/asset normal, ini akan negatif)
 
-    const piutangUsaha =
-      unpaidInvoices.reduce((sum, inv) => {
-        const paid = inv.payments.reduce((s, p) => s + Number(p.amount), 0);
-        return sum + Math.max(0, Number(inv.grandTotal) - paid);
-      }, 0) + openingItemTotals.receivables;
+    // Saldo awal (opening cash/AR/AP) menambah nilai riil di atas, jadi total
+    // grup Aset Lancar (dihitung dari sum lokal di bawah) sudah termasuknya —
+    // tapi getBal('10000000') murni dari GL, jadi perlu ditambah delta yang
+    // sama supaya konsisten dengan komponennya.
+    const openingCashContribution =
+      (includeOpening ? Number(opening.cashAndBank) : 0) +
+      openingReceivableSettlements -
+      openingPayableSettlements;
+    const totalAktiva =
+      getBal('10000000') + openingCashContribution + openingItemTotals.receivables;
 
-    // Piutang Pegawai & Piutang Lain-lain: dari GL — belum ada data awal
-    const piutangPegawai = 0; // TODO: tambahkan jika ada modul pinjaman pegawai
-    const piutangLainnya = 0; // TODO: dari GL 1-2200 jika ada transaksi
-    const uangMuka = 0;       // TODO: dari GL 1-5000 jika ada transaksi
+    // ── KEWAJIBAN ────────────────────────────────────────────────────────
+    const utangSupplier = getBal('21010000') + openingItemTotals.payables;
+    const uangMukaPelanggan = getBal('21020000');
+    const utangPajak = getBal('22000000');
+    const biayaYMHDibayar = getBal('24000000');
+    const utangLainLain = getBal('25000000');
 
-    const persediaan = stockBatches.reduce(
-      (sum, b) => sum + b.quantity * Number(b.price),
-      0,
-    );
-
-    const biayaDibayarDimuka = 0; // TODO: dari GL 1-6000 jika ada transaksi
-
-    // PPN Masukan: saldo debit akun 1-4000
-    // (meningkat saat beli dari vendor, berkurang saat offset ke Hutang PPN)
-    const pajakDibayarDimuka = glPpnMasukan.debit - glPpnMasukan.credit;
-
-    const totalAktivaLancar =
-      kasSetaraKas +
-      piutangUsaha +
-      piutangPegawai +
-      piutangLainnya +
-      uangMuka +
-      persediaan +
-      biayaDibayarDimuka +
-      pajakDibayarDimuka;
-
-    // ── AKTIVA TETAP ─────────────────────────────────────────────────────
-    // Saldo dari GL — akan terisi setelah ada jurnal pembelian aset tetap
-    const kendaraan = glKendaraan.debit - glKendaraan.credit;
-    const peralatanKantor = glPeralatanKantor.debit - glPeralatanKantor.credit;
-    const perabotKantor = glPerabotKantor.debit - glPerabotKantor.credit;
-    // Akumulasi Penyusutan: contra-asset, saldo normal kredit
-    const akumulasiPenyusutan =
-      glAkumulasiPenyusutan.credit - glAkumulasiPenyusutan.debit;
-
-    const totalAktivaTetapBruto =
-      kendaraan + peralatanKantor + perabotKantor;
-    const totalAktivaTetapNet = totalAktivaTetapBruto - akumulasiPenyusutan;
-
-    const totalAktiva = totalAktivaLancar + totalAktivaTetapNet;
-
-    // ── KEWAJIBAN LANCAR ─────────────────────────────────────────────────
-    const hutangUsaha =
-      unpaidVendorBills.reduce((sum, bill) => {
-        const paid = bill.vendorPayments.reduce(
-          (s, p) => s + Number(p.amount),
-          0,
-        );
-        return sum + Math.max(0, Number(bill.grandTotal) - paid);
-      }, 0) + openingItemTotals.payables;
-
-    // Hutang PPN Keluaran: saldo kredit akun 2-3000
-    const pajakYMHDibayar = glHutangPPN.credit - glHutangPPN.debit;
-
-    // Beban Yang Masih Harus Dibayar: saldo kredit akun 2-4000
-    const bebanYMHDibayar =
-      glBebanMasihHarusDibayar.credit - glBebanMasihHarusDibayar.debit;
-
-    // Hutang Lain-lain: saldo kredit akun 2-5000
-    const hutangLainnya = glHutangLainnya.credit - glHutangLainnya.debit;
-
-    const totalKewajiban =
-      hutangUsaha + pajakYMHDibayar + bebanYMHDibayar + hutangLainnya;
+    const totalKewajiban = getBal('20000000') + openingItemTotals.payables;
 
     // ── EKUITAS ──────────────────────────────────────────────────────────
-    // Modal: saldo kredit akun 3-1000 (diisi via journal entry atau opening)
-    const modal = glModal.credit - glModal.debit;
+    const modal = getBal('31000000');
+    const saldoLaba = getBal('32000000');
+    const labaTahunBerjalan = getBal('33000000');
 
-    // Laba Ditahan: saldo kredit akun 3-2000
-    const labaDitahan = glLabaDitahan.credit - glLabaDitahan.debit;
+    const totalEkuitas = getBal('30000000');
 
-    // Laba (Rugi) Tahun Berjalan = plug untuk menyeimbangkan Neraca
-    // Total Ekuitas = Total Aktiva - Total Kewajiban (persamaan dasar akuntansi)
-    const totalEkuitas = totalAktiva - totalKewajiban;
-    const labaTahunBerjalan = totalEkuitas - modal - labaDitahan;
+    // Saldo awal migrasi (cash + piutang/hutang awal) diakui sekali di
+    // ekuitas saat pertama kali dicatat — pakai nilai GROSS (bukan sisa
+    // setelah settlement), karena settlement sudah self-balancing di sisi
+    // aset/kewajiban saja (kas naik/turun vs AR/AP turun/naik, tidak
+    // menyentuh ekuitas lagi).
+    const openingBalanceEquityContribution =
+      (includeOpening ? Number(opening.cashAndBank) : 0) +
+      openingGrossTotals.receivables -
+      openingGrossTotals.payables;
+
+    // Selisih = Aktiva - (Kewajiban + Ekuitas)
+    // Di akuntansi murni, pendapatan dan beban masuk ke Laba Tahun Berjalan di ekuitas
+    // Karena kita tidak otomatis menjurnal penutupan, kita tambahkan laba/rugi bersih ke laba tahun berjalan secara dinamis di report:
+    const profitLoss = await this.getProfitLoss({ to: asOfDate });
+    const dinamisLabaBerjalan = labaTahunBerjalan + profitLoss.labaSetelahPajak;
+    const dinamisTotalEkuitas =
+      totalEkuitas + profitLoss.labaSetelahPajak + openingBalanceEquityContribution;
 
     return {
       asOfDate,
@@ -1034,63 +815,62 @@ export class ReportsService {
       aktiva: {
         aktivaLancar: {
           kasSetaraKas,
-          piutangUsaha,
-          piutangPegawai,
-          piutangLainnya,
-          uangMuka,
+          investasi,
+          piutang,
+          pembayaranDimuka,
           persediaan,
+          pajakDibayarDimuka,
           biayaDibayarDimuka,
-          pajakDibayarDimuka, // PPN Masukan
-          total: totalAktivaLancar,
+          total: kasSetaraKas + investasi + piutang + pembayaranDimuka + persediaan + pajakDibayarDimuka + biayaDibayarDimuka,
         },
         aktivaTetap: {
-          kendaraan,
-          peralatanKantor,
-          perabotKantor,
-          akumulasiPenyusutan: -akumulasiPenyusutan, // tampilkan sebagai angka negatif
-          total: totalAktivaTetapNet,
+          hargaPerolehan,
+          akumulasiPenyusutan,
+          total: aktivaTetap,
         },
         totalAktiva,
       },
 
       kewajibanDanEkuitas: {
         kewajibanLancar: {
-          hutangUsaha,
-          pajakYMHDibayar,   // Hutang PPN Keluaran
-          bebanYMHDibayar,
-          hutangLainnya,
+          utangSupplier,
+          uangMukaPelanggan,
+          utangPajak,
+          biayaYMHDibayar,
+          utangLainLain,
           total: totalKewajiban,
         },
         ekuitas: {
           modal,
-          labaDitahan,
-          labaTahunBerjalan,
-          total: totalEkuitas,
+          saldoLaba,
+          labaTahunBerjalan: dinamisLabaBerjalan,
+          saldoAwalMigrasi: openingBalanceEquityContribution,
+          total: dinamisTotalEkuitas,
         },
-        totalKewajibanDanEkuitas: totalKewajiban + totalEkuitas,
+        totalKewajibanDanEkuitas: totalKewajiban + dinamisTotalEkuitas,
       },
 
       // Selisih (harus = 0 jika neraca balance)
-      selisih:
-        Math.round((totalAktiva - (totalKewajiban + totalEkuitas)) * 100) /
-        100,
+      selisih: Math.round((totalAktiva - (totalKewajiban + dinamisTotalEkuitas)) * 100) / 100,
 
       // Field lama — backward compat dengan frontend
       assets: {
         cash: kasSetaraKas,
-        accountsReceivable: piutangUsaha,
+        accountsReceivable: piutang,
         inventoryValue: persediaan,
         total: totalAktiva,
       },
       liabilities: {
-        accountsPayable: hutangUsaha,
+        accountsPayable: utangSupplier,
         total: totalKewajiban,
       },
       equity: {
-        retainedEarnings: totalEkuitas,
-        total: totalEkuitas,
+        capital: modal,
+        retainedEarnings: saldoLaba,
+        netIncome: dinamisLabaBerjalan,
+        total: dinamisTotalEkuitas,
       },
-      totalLiabilitiesAndEquity: totalKewajiban + totalEkuitas,
+      totalLiabilitiesAndEquity: totalKewajiban + dinamisTotalEkuitas,
     };
   }
 
@@ -1213,42 +993,7 @@ export class ReportsService {
     };
   }
 
-  // ─── Helper: Saldo GL untuk Periode Tertentu ─────────────────────────
 
-  /**
-   * Sama dengan getAccountGLBalance, tapi filter berdasarkan RANGE tanggal
-   * (bukan kumulatif s/d tanggal). Digunakan untuk Laporan Arus Kas.
-   */
-  private async getAccountGLBalanceForPeriod(
-    accountCode: string,
-    from: Date,
-    to: Date,
-  ): Promise<{ debit: number; credit: number }> {
-    const account = await this.prisma.chartOfAccount.findUnique({
-      where: { code: accountCode },
-    });
-    if (!account) return { debit: 0, credit: 0 };
-
-    const dateFilter = {
-      journalEntry: { date: { gte: from, lte: to } },
-    };
-
-    const [debitAgg, creditAgg] = await Promise.all([
-      this.prisma.journalEntryLine.aggregate({
-        where: { debitAccountId: account.id, ...dateFilter },
-        _sum: { amount: true },
-      }),
-      this.prisma.journalEntryLine.aggregate({
-        where: { creditAccountId: account.id, ...dateFilter },
-        _sum: { amount: true },
-      }),
-    ]);
-
-    return {
-      debit: Number(debitAgg._sum.amount ?? 0),
-      credit: Number(creditAgg._sum.amount ?? 0),
-    };
-  }
 
   // ─── Laporan Arus Kas (Metode Tidak Langsung) ─────────────────────────
 
@@ -1286,19 +1031,20 @@ export class ReportsService {
     // ── I. AKTIVITAS OPERASI ──────────────────────────────────────────────
     const labaSebelumPajak = pl.labaSebelumPajak;
 
-    // Penyusutan: debit bersih ke akun 5-8000 selama periode
-    const glPenyusutan = await this.getAccountGLBalanceForPeriod(
-      '5-8000',
-      fromDate,
-      toDate,
-    );
-    const penyusutan = glPenyusutan.debit - glPenyusutan.credit;
+    // Penyusutan: saldo (net) akun 62206000 "Biaya Penyusutan" selama periode
+    // Akun Expense, saldo = debit - credit
+    const penyusutan = await this.accountingService.getBalance({
+      accountCode: '62206000',
+      startDate: fromDate,
+      endDate: toDate,
+      includeChildren: true,
+    });
 
     // Perubahan Modal Kerja
     // Aturan: kenaikan ASET = penggunaan kas (-), kenaikan LIABILITAS = sumber kas (+)
     const deltaAR =
-      bsEnd.aktiva.aktivaLancar.piutangUsaha -
-      bsBegin.aktiva.aktivaLancar.piutangUsaha;
+      bsEnd.aktiva.aktivaLancar.piutang -
+      bsBegin.aktiva.aktivaLancar.piutang;
     const deltaPersediaan =
       bsEnd.aktiva.aktivaLancar.persediaan -
       bsBegin.aktiva.aktivaLancar.persediaan;
@@ -1306,14 +1052,32 @@ export class ReportsService {
       bsEnd.aktiva.aktivaLancar.pajakDibayarDimuka -
       bsBegin.aktiva.aktivaLancar.pajakDibayarDimuka;
     const deltaHutangUsaha =
-      bsEnd.kewajibanDanEkuitas.kewajibanLancar.hutangUsaha -
-      bsBegin.kewajibanDanEkuitas.kewajibanLancar.hutangUsaha;
+      bsEnd.kewajibanDanEkuitas.kewajibanLancar.utangSupplier -
+      bsBegin.kewajibanDanEkuitas.kewajibanLancar.utangSupplier;
     const deltaHutangPPN =
-      bsEnd.kewajibanDanEkuitas.kewajibanLancar.pajakYMHDibayar -
-      bsBegin.kewajibanDanEkuitas.kewajibanLancar.pajakYMHDibayar;
+      bsEnd.kewajibanDanEkuitas.kewajibanLancar.utangPajak -
+      bsBegin.kewajibanDanEkuitas.kewajibanLancar.utangPajak;
     const deltaBebanMHD =
-      bsEnd.kewajibanDanEkuitas.kewajibanLancar.bebanYMHDibayar -
-      bsBegin.kewajibanDanEkuitas.kewajibanLancar.bebanYMHDibayar;
+      bsEnd.kewajibanDanEkuitas.kewajibanLancar.biayaYMHDibayar -
+      bsBegin.kewajibanDanEkuitas.kewajibanLancar.biayaYMHDibayar;
+
+    // Akun OPERATING lain yang belum diitemize satu-satu di atas (mis.
+    // Piutang Pegawai, Uang Muka Pelanggan/Pembelian, Biaya Dibayar Dimuka,
+    // Utang Lain-lain) — supaya tidak diam-diam hilang dari rekonsiliasi.
+    const lainnyaOperasi = await this.accountingService.getCashFlowCategoryDelta({
+      category: 'OPERATING',
+      fromDate,
+      toDate,
+      excludeCodes: [
+        '13010000', '13020000', '13030000', '13090000',
+        '15010000',
+        '16010000', '16020000', '16030000', '16040000',
+        '21010000',
+        '22010000', '22020000', '22030000', '22040000', '22050000',
+        '22060000', '22061000', '22062000', '22070000',
+        '24010000', '24020000', '24090000',
+      ],
+    });
 
     const kasNetOperasi =
       labaSebelumPajak +
@@ -1323,35 +1087,47 @@ export class ReportsService {
       deltaPPNMasukan +
       deltaHutangUsaha +
       deltaHutangPPN +
-      deltaBebanMHD;
+      deltaBebanMHD +
+      lainnyaOperasi;
 
     // ── II. AKTIVITAS INVESTASI ───────────────────────────────────────────
-    const [glKendaraanP, glPeralatanP, glPerabotP] = await Promise.all([
-      this.getAccountGLBalanceForPeriod('1-7000', fromDate, toDate),
-      this.getAccountGLBalanceForPeriod('1-7100', fromDate, toDate),
-      this.getAccountGLBalanceForPeriod('1-7200', fromDate, toDate),
-    ]);
+    const deltaAsetTetap = await this.accountingService.getBalance({
+      accountCode: '18100000',
+      startDate: fromDate,
+      endDate: toDate,
+      includeChildren: true,
+    });
 
-    // Pembelian = debit bersih ke akun aset tetap (kas keluar = negatif)
-    const pembelianAsetTetap = -(
-      glKendaraanP.debit +
-      glPeralatanP.debit +
-      glPerabotP.debit
-    );
+    // Pembelian = kenaikan aset tetap (kas keluar = negatif)
+    const pembelianAsetTetap = -deltaAsetTetap;
     const penjualanAsetTetap = 0; // TODO: tambahkan jika ada modul disposal aset
 
     const kasNetInvestasi = pembelianAsetTetap + penjualanAsetTetap;
 
     // ── III. AKTIVITAS PENDANAAN ──────────────────────────────────────────
-    const glModalPeriod = await this.getAccountGLBalanceForPeriod(
-      '3-1000',
-      fromDate,
-      toDate,
-    );
-    // Net credit ke Modal = modal yang disetor dalam periode
-    const penambahanModal = glModalPeriod.credit - glModalPeriod.debit;
-    const pinjaman = 0; // TODO: tambahkan jika ada modul pinjaman bank
-    const dividen = 0; // TODO: tambahkan jika ada modul dividen
+    // Penambahan Modal (Equity, saldo normal kredit)
+    const penambahanModal = await this.accountingService.getBalance({
+      accountCode: '31000000',
+      startDate: fromDate,
+      endDate: toDate,
+      includeChildren: true,
+    });
+    // Pinjaman (Utang Lain - Pemegang Saham): LIABILITY, saldo normal kredit
+    // -> naik saat dipinjam (kas masuk), turun saat dilunasi (kas keluar) —
+    // tanda getBalance() sudah pas, tidak perlu dibalik.
+    const pinjaman = await this.accountingService.getBalance({
+      accountCode: '25020000',
+      startDate: fromDate,
+      endDate: toDate,
+    });
+    // Dividen: EQUITY, dibayar = Dr Deviden/Cr Kas -> getBalance() (kredit -
+    // debit) jadi NEGATIF saat dividen dibayar. Dibalik supaya `dividen`
+    // merepresentasikan nominal dividen dibayar sebagai angka positif.
+    const dividen = -(await this.accountingService.getBalance({
+      accountCode: '32020000',
+      startDate: fromDate,
+      endDate: toDate,
+    }));
 
     const kasNetPendanaan = penambahanModal + pinjaman - dividen;
 
@@ -1363,6 +1139,25 @@ export class ReportsService {
     // yang belum terjurnal (misalnya cash dari payment yang belum melalui GL)
     const selisih =
       Math.round((kasAkhir - kasAwal - kenaikankasTotal) * 100) / 100;
+
+    // ── LIVENESS CHECK & AUDIT GUARD ───────────────────────────────────────
+    // Saldo akhir kas hasil rekonsiliasi arus kas WAJIB sama persis dengan
+    // saldo GL riil (toleransi pembulatan Rp 0.01). Kalau tidak, ada
+    // transaksi kas yang belum terjurnal atau ada akun yang salah/lupa
+    // dipetakan cashFlowCategory-nya.
+    const livenessValid = Math.abs(selisih) <= 0.01;
+    if (!livenessValid) {
+      new Logger(ReportsService.name).warn(
+        `Liveness check Arus Kas GAGAL untuk periode ${fromDate.toISOString()} - ${toDate.toISOString()}: selisih Rp ${selisih} (kasAkhir GL vs hasil rekonsiliasi tidak sama). Kemungkinan ada transaksi kas yang belum terjurnal atau akun dengan cashFlowCategory yang salah/belum dipetakan.`,
+      );
+    }
+    const livenessCheck = {
+      valid: livenessValid,
+      selisih,
+      message: livenessValid
+        ? 'Arus kas terekonsiliasi — saldo akhir kas hasil perhitungan sama dengan saldo GL.'
+        : `Selisih Rp ${selisih.toLocaleString('id-ID')} antara hasil rekonsiliasi arus kas dan saldo GL riil. Kemungkinan ada transaksi kas yang belum terjurnal atau akun dengan cashFlowCategory yang belum dipetakan.`,
+    };
 
     return {
       range: { from: fromDate, to: toDate },
@@ -1379,6 +1174,7 @@ export class ReportsService {
           hutangUsaha: deltaHutangUsaha,    // + = kenaikan hutang (kas masuk)
           pajakYMHDibayar: deltaHutangPPN, // + = kenaikan hutang PPN (kas masuk)
           bebanYMHDibayar: deltaBebanMHD,  // + = kenaikan beban MHD (kas masuk)
+          lainnyaOperasi,                  // akun OPERATING lain yang belum diitemize
         },
         kasNetOperasi,
       },
@@ -1401,6 +1197,7 @@ export class ReportsService {
       kasAkhir,
       kasAkhirSeharusnya: kasAwal + kenaikankasTotal,
       selisih, // harus = 0 jika semua kas sudah terjurnal
+      livenessCheck,
     };
   }
 
@@ -1423,16 +1220,31 @@ export class ReportsService {
     // Saldo awal ekuitas (per fromDate)
     const bsBegin = await this.getBalanceSheet(fromDate);
     const modalAwal = bsBegin.kewajibanDanEkuitas.ekuitas.modal;
-    const labaRetainedAwal = bsBegin.kewajibanDanEkuitas.ekuitas.labaDitahan;
+    const labaRetainedAwal = bsBegin.kewajibanDanEkuitas.ekuitas.saldoLaba;
     const totalEkuitasAwal = modalAwal + labaRetainedAwal;
 
-    // Setoran modal dalam periode = net credit ke akun 3-1000
-    const glModalPeriod = await this.getAccountGLBalanceForPeriod(
-      '3-1000',
-      fromDate,
-      toDate,
+    // Setoran modal per pemegang saham (akun leaf 311010xx-311030xx, sesuai
+    // Opsi 1 pada rancangan: sub-akun modal terdaftar per nama pemegang
+    // saham). setoranModal (agregat) dihitung dari jumlah ke-3 baris ini,
+    // bukan query terpisah ke header 31000000 — supaya konsisten satu sama
+    // lain persis (tidak ada celah pembulatan/akun lain di bawah 31000000
+    // yang tidak terhitung).
+    const shareholderAccounts = [
+      { code: '31101000', name: 'Bapak Edy JR' },
+      { code: '31102000', name: 'Ibu Zulmi Natria Helfi' },
+      { code: '31103000', name: 'Ibu Winarti' },
+    ];
+    const perShareholder = await Promise.all(
+      shareholderAccounts.map(async (s) => {
+        const [saldoAwal, setoran, saldoAkhir] = await Promise.all([
+          this.accountingService.getBalance({ accountCode: s.code, asOfDate: fromDate }),
+          this.accountingService.getBalance({ accountCode: s.code, startDate: fromDate, endDate: toDate }),
+          this.accountingService.getBalance({ accountCode: s.code, asOfDate: toDate }),
+        ]);
+        return { ...s, saldoAwal, setoran, saldoAkhir };
+      }),
     );
-    const setoranModal = glModalPeriod.credit - glModalPeriod.debit;
+    const setoranModal = perShareholder.reduce((sum, s) => sum + s.setoran, 0);
 
     // Laba (Rugi) Tahun Berjalan dalam periode
     const pl = await this.getProfitLoss({ from: fromDate, to: toDate });
@@ -1483,6 +1295,9 @@ export class ReportsService {
       modalAkhir,
       labaRetainedAkhir,
       totalEkuitasAkhir,
+
+      // Rincian setoran modal per pemegang saham
+      perShareholder,
     };
   }
 }

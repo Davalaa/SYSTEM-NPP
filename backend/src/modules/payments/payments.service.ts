@@ -121,6 +121,7 @@ export class PaymentsService {
           paymentNo,
           invoiceId: invoice.id,
           customerId: invoice.customerId,
+          cashBankAccountId: dto.cashBankAccountId || null,
           paymentDate: dto.paymentDate ? new Date(dto.paymentDate) : new Date(),
           amount,
           method: dto.method ?? PaymentMethod.BANK_TRANSFER,
@@ -153,10 +154,20 @@ export class PaymentsService {
         },
       });
 
-      // Auto journal: Bank (D) vs Piutang Usaha (K)
+      // Auto journal: Bank Spesifik (D) vs Piutang Usaha (K)
+      // Resolve cashBankAccountId → kode akun untuk jurnal
+      let cashBankCode: string | undefined;
+      if (dto.cashBankAccountId) {
+        const bankAcc = await tx.chartOfAccount.findUnique({
+          where: { id: dto.cashBankAccountId },
+        });
+        if (bankAcc) cashBankCode = bankAcc.code;
+      }
+
       await this.accounting.journalPaymentReceived(
         payment.id,
         Number(amount),
+        cashBankCode,
         createdById,
       );
 

@@ -8,6 +8,7 @@ import CreateVendorPaymentModal from '../vendor-payments/_components/CreateVendo
 import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
 import type { VendorBill } from '@/lib/types';
+import JournalModal from '@/components/JournalModal';
 
 export default function VendorBillsPage() {
   const [bills, setBills] = useState<VendorBill[]>([]);
@@ -17,6 +18,7 @@ export default function VendorBillsPage() {
   const [paymentTarget, setPaymentTarget] = useState<VendorBill | null>(null);
   const [showReceiveModal, setShowReceiveModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [journalRefId, setJournalRefId] = useState<string | null>(null);
 
   const fetchBills = useCallback(async () => {
     setLoading(true);
@@ -117,6 +119,7 @@ export default function VendorBillsPage() {
             onMarkPaid={setMarkPaidTarget}
             onCancel={setCancelTarget}
             onCreatePayment={setPaymentTarget}
+            onViewJournal={(bill) => setJournalRefId(bill.id)}
           />
         )}
       </div>
@@ -133,6 +136,13 @@ export default function VendorBillsPage() {
           bill={paymentTarget}
           onDone={() => { setPaymentTarget(null); fetchBills(); }}
           onCancel={() => setPaymentTarget(null)}
+        />
+      )}
+
+      {journalRefId && (
+        <JournalModal
+          refId={journalRefId}
+          onClose={() => setJournalRefId(null)}
         />
       )}
 

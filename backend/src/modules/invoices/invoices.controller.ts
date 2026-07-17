@@ -4,10 +4,11 @@ import { CreateInvoiceFromSalesOrderDto } from './dto/create-invoice-from-sales-
 import { InvoicesService } from './invoices.service';
 import type { AuthUser } from '../auth/decorators/current-user.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { Res } from '@nestjs/common';
+import { Res, Patch } from '@nestjs/common';
 import type { Response } from 'express';
 import { PdfService } from '../pdf/pdf.service';
 import { buildInvoicePdf } from '../pdf/templates/invoice-template';
+import { CloseWithAdjustmentDto } from './dto/close-with-adjustment.dto';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 import {
@@ -132,6 +133,16 @@ export class InvoicesController {
   @Post(':id/cancel')
   cancel(@Param('id') id: string) {
     return this.invoicesService.cancel(id);
+  }
+
+  @Patch(':id/close-with-adjustment')
+  @RequireModule('closeWithAdjustment')
+  closeWithAdjustment(
+    @Param('id') id: string,
+    @Body() dto: CloseWithAdjustmentDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.invoicesService.closeWithAdjustment(id, dto, user.id);
   }
 
   @Get(':id/pdf')

@@ -2,59 +2,99 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
-import type { ManualExpense, ManualExpenseCategory } from '@/lib/types';
+
+interface ManualExpense {
+  id: string;
+  date: string;
+  description: string;
+  accountCode: string;
+  accountName: string;
+  amount: number;
+  note?: string;
+  createdBy?: { id: string; name: string };
+  createdAt: string;
+}
+
+interface CoaAccount {
+  id: string;
+  code: string;
+  name: string;
+  type: string;
+  isHeader: boolean;
+}
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
-const CATEGORY_LABELS: Record<ManualExpenseCategory, string> = {
-  FEE_MARKETING:      'Fee Marketing',
-  BIAYA_OPERASIONAL:  'Biaya Operasional',
-  BIAYA_ADMINISTRASI: 'Fee Administrasi',
-  PPN:                'PPN',
-  BIAYA_LAINNYA:      'Biaya Lainnya',
-};
-
-const CATEGORY_COLORS: Record<ManualExpenseCategory, string> = {
-  FEE_MARKETING:      'bg-pink-100 text-pink-700',
-  BIAYA_OPERASIONAL:  'bg-orange-100 text-orange-700',
-  BIAYA_ADMINISTRASI: 'bg-blue-100 text-blue-700',
-  PPN:                'bg-purple-100 text-purple-700',
-  BIAYA_LAINNYA:      'bg-gray-100 text-gray-700',
-};
+// Akun beban yang lazim untuk pengeluaran manual (prefix 61xx, 62xx, 80xx)
+const EXPENSE_CODE_PREFIXES = ['61', '62', '80'];
 
 export default function ManualExpensesPage() {
-  const [expenses, setExpenses] = useState<ManualExpense[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
+  const [expenses, setExpenses]   = useState<ManualExpense[]>([]);
+  const [accounts, setAccounts]   = useState<CoaAccount[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [showForm, setShowForm]   = useState(false);
+  const [form, setForm]           = useState({
     date: new Date().toISOString().split('T')[0],
     description: '',
-    category: 'FEE_MARKETING' as ManualExpenseCategory,
+    accountCode: '62209000',
+    accountName: 'By. Administrasi Lainnya',
     amount: '',
     note: '',
   });
   const [formLoading, setFormLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError]         = useState('');
   const [deleteTarget, setDeleteTarget] = useState<ManualExpense | null>(null);
+  const [acSearch, setAcSearch]   = useState('');
 
-  const fetch = useCallback(async () => {
+  const fetchExpenses = useCallback(async () => {
     setLoading(true);
     try { const r = await api.get('/manual-expenses'); setExpenses(r.data); }
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  const fetchAccounts = useCallback(async () => {
+    try {
+      const r = await api.get('/accounting/coa');
+      setAccounts(r.data);
+    } catch {
+      // fallback: empty
+    }
+  }, []);
+
+  useEffect(() => { fetchExpenses(); fetchAccounts(); }, [fetchExpenses, fetchAccounts]);
+
+  // Filter COA for expense-type accounts AND must NOT be a header account
+  const expenseAccounts = accounts.filter(a =>
+    (!a.isHeader) && (EXPENSE_CODE_PREFIXES.some(p => a.code.startsWith(p)) || a.type === 'EXPENSE')
+  );
+  const filteredAccounts = acSearch
+    ? expenseAccounts.filter(a =>
+        a.code.includes(acSearch) || a.name.toLowerCase().includes(acSearch.toLowerCase())
+      )
+    : expenseAccounts;
+
+  const handleSelectAccount = (acc: CoaAccount) => {
+    setForm(p => ({ ...p, accountCode: acc.code, accountName: acc.name }));
+    setAcSearch('');
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setFormLoading(true);
     try {
-      await api.post('/manual-expenses', { ...form, amount: Number(form.amount) });
+      await api.post('/manual-expenses', {
+        date: form.date,
+        description: form.description,
+        accountCode: form.accountCode,
+        accountName: form.accountName,
+        amount: Number(form.amount),
+        note: form.note,
+      });
       setShowForm(false);
-      setForm({ date: new Date().toISOString().split('T')[0], description: '', category: 'FEE_MARKETING', amount: '', note: '' });
-      fetch();
+      setForm({ date: new Date().toISOString().split('T')[0], description: '', accountCode: '62209000', accountName: 'By. Administrasi Lainnya', amount: '', note: '' });
+      fetchExpenses();
     } catch (err: any) {
       setError(err.response?.data?.message || 'Gagal menyimpan pengeluaran');
     } finally { setFormLoading(false); }
@@ -64,30 +104,31 @@ export default function ManualExpensesPage() {
     if (!deleteTarget) return;
     await api.delete(`/manual-expenses/${deleteTarget.id}`);
     setDeleteTarget(null);
-    fetch();
+    fetchExpenses();
   };
 
-  const totalByCategory = Object.keys(CATEGORY_LABELS).reduce((acc, cat) => {
-    acc[cat] = expenses.filter(e => e.category === cat).reduce((s, e) => s + Number(e.amount), 0);
-    return acc;
-  }, {} as Record<string, number>);
+  const totalAmount = expenses.reduce((s, e) => s + Number(e.amount), 0);
 
   return (
     <div>
       <div className="border-b bg-white px-6 py-4">
         <h1 className="text-xl font-semibold text-gray-900">Pengeluaran Manual</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Fee marketing, biaya operasional, dan pengeluaran lainnya. Jurnal otomatis dibuat saat pencatatan.</p>
+        <p className="text-sm text-gray-500 mt-0.5">
+          Catat beban operasional, gaji, dan pengeluaran lainnya. Jurnal otomatis (Dr Akun Beban / Kr Bank) dibuat saat pencatatan.
+        </p>
       </div>
 
       <div className="p-6 space-y-5">
-        {/* Summary per kategori */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {Object.entries(CATEGORY_LABELS).map(([cat, label]) => (
-            <div key={cat} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-gray-500 truncate">{label}</p>
-              <p className="mt-1 text-lg font-bold text-gray-800">{fmt(totalByCategory[cat] ?? 0)}</p>
-            </div>
-          ))}
+        {/* Summary */}
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-xs text-gray-500">Total Pengeluaran</p>
+            <p className="mt-1 text-lg font-bold text-gray-800">{fmt(totalAmount)}</p>
+          </div>
+          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-xs text-gray-500">Jumlah Transaksi</p>
+            <p className="mt-1 text-lg font-bold text-gray-800">{expenses.length}</p>
+          </div>
         </div>
 
         <div className="flex justify-end">
@@ -112,7 +153,7 @@ export default function ManualExpensesPage() {
                 <tr>
                   <th className="px-4 py-3 text-left">Tanggal</th>
                   <th className="px-4 py-3 text-left">Deskripsi</th>
-                  <th className="px-4 py-3 text-left">Kategori</th>
+                  <th className="px-4 py-3 text-left">Akun Beban (COA)</th>
                   <th className="px-4 py-3 text-right">Nominal</th>
                   <th className="px-4 py-3 text-left">Catatan</th>
                   <th className="px-4 py-3 text-left">Dicatat Oleh</th>
@@ -127,9 +168,10 @@ export default function ManualExpensesPage() {
                     </td>
                     <td className="px-4 py-3 font-medium text-gray-900">{e.description}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${CATEGORY_COLORS[e.category]}`}>
-                        {CATEGORY_LABELS[e.category]}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">{e.accountCode}</span>
+                        <span className="text-gray-600 text-xs">{e.accountName}</span>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-gray-900">{fmt(Number(e.amount))}</td>
                     <td className="px-4 py-3 text-gray-500 max-w-[160px] truncate">{e.note || '-'}</td>
@@ -153,7 +195,7 @@ export default function ManualExpensesPage() {
       {/* Form Modal */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
+          <div className="w-full max-w-lg rounded-xl bg-white shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="border-b px-6 py-4">
               <h2 className="text-lg font-semibold text-gray-900">Catat Pengeluaran</h2>
             </div>
@@ -164,21 +206,48 @@ export default function ManualExpensesPage() {
                   onChange={(e) => setForm(p => ({ ...p, date: e.target.value }))}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
               </div>
+
+              {/* Account Picker */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Kategori *</label>
-                <select value={form.category}
-                  onChange={(e) => setForm(p => ({ ...p, category: e.target.value as ManualExpenseCategory }))}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                  {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
-                    <option key={k} value={k}>{v}</option>
-                  ))}
-                </select>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Akun Beban (COA) *</label>
+                <div className="border border-gray-300 rounded-lg overflow-hidden">
+                  {/* Selected account display */}
+                  <div className="flex items-center gap-2 px-3 py-2 bg-indigo-50 border-b border-gray-200">
+                    <span className="font-mono text-xs text-indigo-600 font-bold">{form.accountCode}</span>
+                    <span className="text-sm text-gray-700">{form.accountName}</span>
+                  </div>
+                  {/* Search in list */}
+                  <input
+                    type="text"
+                    placeholder="Cari kode atau nama akun beban..."
+                    value={acSearch}
+                    onChange={e => setAcSearch(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border-b border-gray-200 focus:outline-none"
+                  />
+                  <div className="max-h-40 overflow-y-auto">
+                    {filteredAccounts.slice(0, 30).map(acc => (
+                      <button
+                        key={acc.code}
+                        type="button"
+                        onClick={() => handleSelectAccount(acc)}
+                        className={`w-full text-left px-3 py-2 text-sm hover:bg-blue-50 flex items-center gap-3 ${form.accountCode === acc.code ? 'bg-blue-100' : ''}`}
+                      >
+                        <span className="font-mono text-xs text-indigo-600 w-24 shrink-0">{acc.code}</span>
+                        <span className="text-gray-700 truncate">{acc.name}</span>
+                      </button>
+                    ))}
+                    {filteredAccounts.length === 0 && (
+                      <p className="px-3 py-3 text-xs text-gray-400 text-center">Akun tidak ditemukan</p>
+                    )}
+                  </div>
+                </div>
               </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Deskripsi *</label>
                 <input type="text" required value={form.description}
                   onChange={(e) => setForm(p => ({ ...p, description: e.target.value }))}
-                  placeholder="Contoh: Fee marketing Januari 2025"
+                  placeholder="Contoh: Biaya listrik kantor Januari 2025"
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
               </div>
               <div>
@@ -193,6 +262,11 @@ export default function ManualExpensesPage() {
                   onChange={(e) => setForm(p => ({ ...p, note: e.target.value }))}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
               </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-xs text-blue-700">
+                💡 Jurnal otomatis: <strong>Dr {form.accountCode} ({form.accountName})</strong> / <strong>Kr Bank BNI (12201000)</strong>
+              </div>
+
               {error && <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-600">{error}</p>}
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setShowForm(false)} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Batal</button>

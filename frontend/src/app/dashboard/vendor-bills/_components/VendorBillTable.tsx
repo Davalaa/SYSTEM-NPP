@@ -9,6 +9,7 @@ interface Props {
   onMarkPaid: (bill: VendorBill) => void;
   onCancel: (bill: VendorBill) => void;
   onCreatePayment: (bill: VendorBill) => void;
+  onViewJournal?: (bill: VendorBill) => void;
 }
 
 const statusConfig: Record<VendorBillStatus, { label: string; className: string }> = {
@@ -26,7 +27,7 @@ function formatRupiah(value: number) {
   });
 }
 
-export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreatePayment }: Props) {
+export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreatePayment, onViewJournal }: Props) {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const handleDownload = async (bill: VendorBill) => {
@@ -135,6 +136,16 @@ export default function VendorBillTable({ bills, onMarkPaid, onCancel, onCreateP
                     >
                       {downloadingId === bill.id ? 'Mengunduh...' : '📄 Invoice PDF'}
                     </button>
+
+                    {onViewJournal && (
+                      <button
+                        onClick={() => onViewJournal(bill)}
+                        className="rounded px-2 py-1 text-xs font-medium text-gray-700 bg-gray-200 hover:bg-gray-300"
+                        title="Lihat Jurnal Akuntansi"
+                      >
+                        Lihat Jurnal
+                      </button>
+                    )}
 
                     {(bill.status === 'UNPAID' || bill.status === 'PARTIAL') && (
                       <button

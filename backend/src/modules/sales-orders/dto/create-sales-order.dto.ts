@@ -3,6 +3,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsDateString,
+  IsEnum,
   IsNumber,
   IsOptional,
   IsString,
@@ -54,6 +55,10 @@ export class CreateSalesOrderDto {
   @IsOptional()
   @IsString()
   salesId?: string;
+
+  @IsOptional()
+  @IsEnum(['REGULER', 'INAPROC'])
+  channel?: 'REGULER' | 'INAPROC';
 
   @IsOptional()
   @IsString()

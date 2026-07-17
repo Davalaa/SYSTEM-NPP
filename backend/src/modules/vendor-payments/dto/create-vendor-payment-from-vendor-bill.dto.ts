@@ -38,6 +38,14 @@ export class CreateVendorPaymentFromVendorBillDto {
   method?: VendorPaymentMethod;
 
   @ApiPropertyOptional({
+    example: 'uuid-akun-kas-bank',
+    description: 'ID akun Kas/Bank spesifik (dari COA) untuk jurnal otomatis. Jika tidak diisi, default ke Bank BNI.',
+  })
+  @IsOptional()
+  @IsString()
+  cashBankAccountId?: string;
+
+  @ApiPropertyOptional({
     example: 'Pembayaran tagihan vendor melalui transfer bank',
     description: 'Catatan pembayaran vendor',
   })

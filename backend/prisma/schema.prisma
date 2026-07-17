@@ -56,7 +56,20 @@ enum InvoiceStatus {
   UNPAID
   PARTIAL
   PAID
+  CLOSED_WITH_ADJUSTMENT
   CANCELLED
+}
+
+enum SalesOrderChannel {
+  REGULER
+  INAPROC
+}
+
+enum CashFlowCategory {
+  OPERATING
+  INVESTING
+  FINANCING
+  EXCLUDED
 }
 
 enum PaymentMethod {
@@ -400,6 +413,7 @@ model SalesOrder {
   customerId   String
   salesId      String?
   warehouseId  String?
+  channel      SalesOrderChannel @default(REGULER)
   status       SalesOrderStatus @default(DRAFT)
   orderDate    DateTime         @default(now())
   subtotal     Decimal          @default(0) @db.Decimal(18, 2)
@@ -580,13 +594,12 @@ model Invoice {
   paidAt        DateTime?
   note          String?       @db.Text
   // ── Faktur Pajak (NSFP) ──────────────────────────────────────────────
-  // Nomor Seri Faktur Pajak dari e-Faktur DJP. Format: 16 digit, mis.
-  // "04002600012038545". Diisi SETELAH invoice diposting dan faktur pajak
-  // resmi diterbitkan di e-Faktur — bukan saat membuat invoice.
-  // nsfpDate: tanggal penomoran/penerbitan faktur pajak (bisa beda dari
-  // invoiceDate jika ada delay administrasi).
   nsfp          String?       @unique
   nsfpDate      DateTime?
+  // ── Close with Adjustment ────────────────────────────────────────────
+  adjustmentNote  String?     @db.Text
+  closedByUserId  String?
+  closedAt        DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -625,21 +638,23 @@ model InvoiceItem {
 }
 
 model Payment {
-  id          String        @id @default(uuid())
-  paymentNo   String        @unique
-  invoiceId   String
-  customerId  String
-  paymentDate DateTime      @default(now())
-  amount      Decimal       @db.Decimal(18, 2)
-  method      PaymentMethod @default(BANK_TRANSFER)
-  note        String?       @db.Text
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id                String        @id @default(uuid())
+  paymentNo         String        @unique
+  invoiceId         String
+  customerId        String
+  cashBankAccountId String?
+  paymentDate       DateTime      @default(now())
+  amount            Decimal       @db.Decimal(18, 2)
+  method            PaymentMethod @default(BANK_TRANSFER)
+  note              String?       @db.Text
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
-  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
-  customer    Customer @relation(fields: [customerId], references: [id])
-  createdById String?
-  createdBy   User?    @relation("PaymentCreatedBy", fields: [createdById], references: [id])
+  invoice         Invoice         @relation(fields: [invoiceId], references: [id])
+  customer        Customer        @relation(fields: [customerId], references: [id])
+  cashBankAccount ChartOfAccount? @relation("PaymentCashBankAccount", fields: [cashBankAccountId], references: [id])
+  createdById     String?
+  createdBy       User?           @relation("PaymentCreatedBy", fields: [createdById], references: [id])
 
   @@map("payments")
 }
@@ -701,21 +716,23 @@ model VendorBillItem {
 }
 
 model VendorPayment {
-  id              String              @id @default(uuid())
-  vendorPaymentNo String              @unique
-  vendorBillId    String
-  vendorId        String
-  paymentDate     DateTime            @default(now())
-  amount          Decimal             @db.Decimal(18, 2)
-  method          VendorPaymentMethod @default(BANK_TRANSFER)
-  note            String?             @db.Text
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  id                String              @id @default(uuid())
+  vendorPaymentNo   String              @unique
+  vendorBillId      String
+  vendorId          String
+  cashBankAccountId String?
+  paymentDate       DateTime            @default(now())
+  amount            Decimal             @db.Decimal(18, 2)
+  method            VendorPaymentMethod @default(BANK_TRANSFER)
+  note              String?             @db.Text
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
 
-  vendorBill  VendorBill @relation(fields: [vendorBillId], references: [id])
-  vendor      Vendor     @relation(fields: [vendorId], references: [id])
-  createdById String?
-  createdBy   User?      @relation("VendorPaymentCreatedBy", fields: [createdById], references: [id])
+  vendorBill      VendorBill      @relation(fields: [vendorBillId], references: [id])
+  vendor          Vendor          @relation(fields: [vendorId], references: [id])
+  cashBankAccount ChartOfAccount? @relation("VendorPaymentCashBankAccount", fields: [cashBankAccountId], references: [id])
+  createdById     String?
+  createdBy       User?           @relation("VendorPaymentCreatedBy", fields: [createdById], references: [id])
 
   @@map("vendor_payments")
 }
@@ -780,34 +797,34 @@ enum PayrollStatus {
   PAID
 }
 
-enum ManualExpenseCategory {
-  FEE_MARKETING
-  BIAYA_OPERASIONAL
-  BIAYA_ADMINISTRASI
-  PPN
-  BIAYA_LAINNYA
-}
-
-enum ManualIncomeCategory {
-  PPN
-  BUNGA_BANK
-  REFUND_VENDOR
-  PENDAPATAN_LAINNYA
-}
+// ManualExpenseCategory & ManualIncomeCategory DIHAPUS.
+// Pengeluaran/pemasukan manual kini menggunakan accountCode (kode akun 8 digit
+// dari Buku Besar) agar bisa dipetakan langsung ke jurnal GL.
 
 model ChartOfAccount {
-  id          String      @id @default(uuid())
-  code        String      @unique
-  name        String
-  type        AccountType
-  isActive    Boolean     @default(true)
-  description String?     @db.Text
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id                String            @id @default(uuid())
+  code              String            @unique
+  name              String
+  type              AccountType
+  cashFlowCategory  CashFlowCategory  @default(OPERATING)
+  isHeader          Boolean           @default(false)
+  isPostable        Boolean           @default(true)
+  parentId          String?
+  parent            ChartOfAccount?   @relation("CoaHierarchy", fields: [parentId], references: [id])
+  children          ChartOfAccount[]  @relation("CoaHierarchy")
+  isActive          Boolean           @default(true)
+  description       String?           @db.Text
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
-  debitLines  JournalEntryLine[] @relation("DebitAccount")
-  creditLines JournalEntryLine[] @relation("CreditAccount")
+  debitLines      JournalEntryLine[] @relation("DebitAccount")
+  creditLines     JournalEntryLine[] @relation("CreditAccount")
+  payments        Payment[]          @relation("PaymentCashBankAccount")
+  vendorPayments  VendorPayment[]    @relation("VendorPaymentCashBankAccount")
 
+  @@index([parentId])
+  @@index([type, isPostable])
+  @@index([cashFlowCategory])
   @@map("chart_of_accounts")
 }
 
@@ -964,15 +981,17 @@ model OpeningBalanceSettlement {
 }
 
 model ManualExpense {
-  id          String                @id @default(uuid())
+  id          String   @id @default(uuid())
   date        DateTime
   description String
-  category    ManualExpenseCategory
-  amount      Decimal               @db.Decimal(18, 2)
-  note        String?               @db.Text
+  // Akun Beban dari Buku Besar (kode 8 digit, mis. "62209000")
+  accountCode String
+  accountName String
+  amount      Decimal  @db.Decimal(18, 2)
+  note        String?  @db.Text
   createdById String?
-  createdAt   DateTime              @default(now())
-  updatedAt   DateTime              @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   createdBy User? @relation("ManualExpenseCreatedBy", fields: [createdById], references: [id])
 
@@ -980,15 +999,17 @@ model ManualExpense {
 }
 
 model ManualIncome {
-  id          String               @id @default(uuid())
+  id          String   @id @default(uuid())
   date        DateTime
   description String
-  category    ManualIncomeCategory
-  amount      Decimal              @db.Decimal(18, 2)
-  note        String?              @db.Text
+  // Akun Pendapatan dari Buku Besar (kode 8 digit, mis. "70100000")
+  accountCode String
+  accountName String
+  amount      Decimal  @db.Decimal(18, 2)
+  note        String?  @db.Text
   createdById String?
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   createdBy User? @relation("ManualIncomeCreatedBy", fields: [createdById], references: [id])
 

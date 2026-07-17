@@ -241,4 +241,47 @@ describe('Invoice creation & payment status flow (integration)', () => {
 
     await expect(invoicesService.cancel(invoice.id)).rejects.toThrow();
   });
+
+  it('closeWithAdjustment: kurang bayar -> status CLOSED_WITH_ADJUSTMENT + jurnal selisih ke Beban', async () => {
+    const invoice = await createConfirmedInvoice(1, 10000); // grandTotal 10.000
+    await paymentsService.createFromInvoice(
+      invoice.id,
+      { amount: 9995 } as any, // kurang 5 (mis. potongan admin bank)
+      userId,
+    );
+
+    const result = await invoicesService.closeWithAdjustment(
+      invoice.id,
+      { adjustmentNote: 'Test: selisih dipotong biaya admin transfer' } as any,
+      userId,
+    );
+
+    expect(result.invoice.status).toBe('CLOSED_WITH_ADJUSTMENT');
+    expect(result.invoice.adjustmentNote).toBe(
+      'Test: selisih dipotong biaya admin transfer',
+    );
+    expect(result.invoice.closedByUserId).toBe(userId);
+
+    const journal = await testPrisma.journalEntry.findFirst({
+      where: { refId: invoice.id, refType: 'MANUAL' },
+      include: { lines: { include: { debitAccount: true, creditAccount: true } } },
+    });
+    expect(journal).not.toBeNull();
+    expect(Number(journal!.lines[0].amount)).toBe(5);
+    expect(journal!.lines[0].debitAccount.code).toBe('80300000'); // Selisih Pembayaran (Beban)
+    expect(journal!.lines[0].creditAccount.code).toBe('13010000'); // Piutang Pelanggan
+  });
+
+  it('closeWithAdjustment ditolak kalau invoice sudah lunas penuh (tidak ada selisih)', async () => {
+    const invoice = await createConfirmedInvoice(2, 10000);
+    await paymentsService.createFromInvoice(invoice.id, {} as any, userId); // lunas penuh
+
+    await expect(
+      invoicesService.closeWithAdjustment(
+        invoice.id,
+        { adjustmentNote: 'Test' } as any,
+        userId,
+      ),
+    ).rejects.toThrow();
+  });
 });

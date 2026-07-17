@@ -2,57 +2,99 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
-import type { ManualIncome, ManualIncomeCategory } from '@/lib/types';
+
+interface ManualIncome {
+  id: string;
+  date: string;
+  description: string;
+  accountCode: string;
+  accountName: string;
+  amount: number;
+  note?: string;
+  createdBy?: { id: string; name: string };
+  createdAt: string;
+}
+
+interface CoaAccount {
+  id: string;
+  code: string;
+  name: string;
+  type: string;
+  isHeader: boolean;
+}
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
-const CATEGORY_LABELS: Record<ManualIncomeCategory, string> = {
-  PPN:                 'PPN (Refund/Kelebihan Bayar)',
-  BUNGA_BANK:          'Pendapatan Bunga Bank',
-  REFUND_VENDOR:       'Refund dari Vendor',
-  PENDAPATAN_LAINNYA:  'Pendapatan Lainnya',
-};
-
-const CATEGORY_COLORS: Record<ManualIncomeCategory, string> = {
-  PPN:                'bg-purple-100 text-purple-700',
-  BUNGA_BANK:         'bg-emerald-100 text-emerald-700',
-  REFUND_VENDOR:      'bg-blue-100 text-blue-700',
-  PENDAPATAN_LAINNYA: 'bg-gray-100 text-gray-700',
-};
+// Akun pendapatan yang lazim untuk pemasukan manual (prefix 70xx, 71xx dll, bisa juga 4xxx jika ada pendapatan di luar invoice)
+const INCOME_CODE_PREFIXES = ['7', '4'];
 
 export default function ManualIncomePage() {
-  const [incomes, setIncomes] = useState<ManualIncome[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
+  const [incomes, setIncomes]     = useState<ManualIncome[]>([]);
+  const [accounts, setAccounts]   = useState<CoaAccount[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [showForm, setShowForm]   = useState(false);
+  const [form, setForm]           = useState({
     date: new Date().toISOString().split('T')[0],
     description: '',
-    category: 'PENDAPATAN_LAINNYA' as ManualIncomeCategory,
+    accountCode: '70100000',
+    accountName: 'Jasa Giro',
     amount: '',
     note: '',
   });
   const [formLoading, setFormLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError]         = useState('');
   const [deleteTarget, setDeleteTarget] = useState<ManualIncome | null>(null);
+  const [acSearch, setAcSearch]   = useState('');
 
-  const fetch = useCallback(async () => {
+  const fetchIncomes = useCallback(async () => {
     setLoading(true);
     try { const r = await api.get('/manual-income'); setIncomes(r.data); }
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  const fetchAccounts = useCallback(async () => {
+    try {
+      const r = await api.get('/accounting/coa');
+      setAccounts(r.data);
+    } catch {
+      // fallback: empty
+    }
+  }, []);
+
+  useEffect(() => { fetchIncomes(); fetchAccounts(); }, [fetchIncomes, fetchAccounts]);
+
+  // Filter COA for income-type accounts AND must NOT be a header account
+  const incomeAccounts = accounts.filter(a =>
+    (!a.isHeader) && (INCOME_CODE_PREFIXES.some(p => a.code.startsWith(p)) || a.type === 'REVENUE')
+  );
+  const filteredAccounts = acSearch
+    ? incomeAccounts.filter(a =>
+        a.code.includes(acSearch) || a.name.toLowerCase().includes(acSearch.toLowerCase())
+      )
+    : incomeAccounts;
+
+  const handleSelectAccount = (acc: CoaAccount) => {
+    setForm(p => ({ ...p, accountCode: acc.code, accountName: acc.name }));
+    setAcSearch('');
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setFormLoading(true);
     try {
-      await api.post('/manual-income', { ...form, amount: Number(form.amount) });
+      await api.post('/manual-income', {
+        date: form.date,
+        description: form.description,
+        accountCode: form.accountCode,
+        accountName: form.accountName,
+        amount: Number(form.amount),
+        note: form.note,
+      });
       setShowForm(false);
-      setForm({ date: new Date().toISOString().split('T')[0], description: '', category: 'PENDAPATAN_LAINNYA', amount: '', note: '' });
-      fetch();
+      setForm({ date: new Date().toISOString().split('T')[0], description: '', accountCode: '70100000', accountName: 'Jasa Giro', amount: '', note: '' });
+      fetchIncomes();
     } catch (err: any) {
       setError(err.response?.data?.message || 'Gagal menyimpan pemasukan');
     } finally { setFormLoading(false); }
@@ -62,30 +104,31 @@ export default function ManualIncomePage() {
     if (!deleteTarget) return;
     await api.delete(`/manual-income/${deleteTarget.id}`);
     setDeleteTarget(null);
-    fetch();
+    fetchIncomes();
   };
 
-  const totalByCategory = Object.keys(CATEGORY_LABELS).reduce((acc, cat) => {
-    acc[cat] = incomes.filter(i => i.category === cat).reduce((s, i) => s + Number(i.amount), 0);
-    return acc;
-  }, {} as Record<string, number>);
+  const totalAmount = incomes.reduce((s, i) => s + Number(i.amount), 0);
 
   return (
     <div>
       <div className="border-b bg-white px-6 py-4">
         <h1 className="text-xl font-semibold text-gray-900">Pemasukan Lain-lain</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Refund PPN, bunga bank, dan pemasukan di luar penjualan. Jurnal otomatis dibuat saat pencatatan.</p>
+        <p className="text-sm text-gray-500 mt-0.5">
+          Refund PPN, bunga bank, dan pemasukan di luar penjualan. Jurnal otomatis (Dr Bank / Kr Akun Pendapatan) dibuat saat pencatatan.
+        </p>
       </div>
 
       <div className="p-6 space-y-5">
-        {/* Summary per kategori */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {Object.entries(CATEGORY_LABELS).map(([cat, label]) => (
-            <div key={cat} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs text-gray-500 truncate">{label}</p>
-              <p className="mt-1 text-lg font-bold text-gray-800">{fmt(totalByCategory[cat] ?? 0)}</p>
-            </div>
-          ))}
+        {/* Summary */}
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-xs text-gray-500">Total Pemasukan Lainnya</p>
+            <p className="mt-1 text-lg font-bold text-gray-800">{fmt(totalAmount)}</p>
+          </div>
+          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-xs text-gray-500">Jumlah Transaksi</p>
+            <p className="mt-1 text-lg font-bold text-gray-800">{incomes.length}</p>
+          </div>
         </div>
 
         <div className="flex justify-end">
@@ -110,7 +153,7 @@ export default function ManualIncomePage() {
                 <tr>
                   <th className="px-4 py-3 text-left">Tanggal</th>
                   <th className="px-4 py-3 text-left">Deskripsi</th>
-                  <th className="px-4 py-3 text-left">Kategori</th>
+                  <th className="px-4 py-3 text-left">Akun Pendapatan (COA)</th>
                   <th className="px-4 py-3 text-right">Nominal</th>
                   <th className="px-4 py-3 text-left">Catatan</th>
                   <th className="px-4 py-3 text-left">Dicatat Oleh</th>
@@ -125,9 +168,10 @@ export default function ManualIncomePage() {
                     </td>
                     <td className="px-4 py-3 font-medium text-gray-900">{i.description}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${CATEGORY_COLORS[i.category]}`}>
-                        {CATEGORY_LABELS[i.category]}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">{i.accountCode}</span>
+                        <span className="text-gray-600 text-xs">{i.accountName}</span>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-gray-900">{fmt(Number(i.amount))}</td>
                     <td className="px-4 py-3 text-gray-500 max-w-[160px] truncate">{i.note || '-'}</td>
@@ -151,7 +195,7 @@ export default function ManualIncomePage() {
       {/* Form Modal */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
+          <div className="w-full max-w-lg rounded-xl bg-white shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="border-b px-6 py-4">
               <h2 className="text-lg font-semibold text-gray-900">Catat Pemasukan</h2>
             </div>
@@ -162,21 +206,48 @@ export default function ManualIncomePage() {
                   onChange={(e) => setForm(p => ({ ...p, date: e.target.value }))}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
               </div>
+
+              {/* Account Picker */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Kategori *</label>
-                <select value={form.category}
-                  onChange={(e) => setForm(p => ({ ...p, category: e.target.value as ManualIncomeCategory }))}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                  {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
-                    <option key={k} value={k}>{v}</option>
-                  ))}
-                </select>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Akun Pendapatan (COA) *</label>
+                <div className="border border-gray-300 rounded-lg overflow-hidden">
+                  {/* Selected account display */}
+                  <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border-b border-gray-200">
+                    <span className="font-mono text-xs text-emerald-600 font-bold">{form.accountCode}</span>
+                    <span className="text-sm text-gray-700">{form.accountName}</span>
+                  </div>
+                  {/* Search in list */}
+                  <input
+                    type="text"
+                    placeholder="Cari kode atau nama akun pendapatan..."
+                    value={acSearch}
+                    onChange={e => setAcSearch(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border-b border-gray-200 focus:outline-none"
+                  />
+                  <div className="max-h-40 overflow-y-auto">
+                    {filteredAccounts.slice(0, 30).map(acc => (
+                      <button
+                        key={acc.code}
+                        type="button"
+                        onClick={() => handleSelectAccount(acc)}
+                        className={`w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 flex items-center gap-3 ${form.accountCode === acc.code ? 'bg-emerald-100' : ''}`}
+                      >
+                        <span className="font-mono text-xs text-emerald-600 w-24 shrink-0">{acc.code}</span>
+                        <span className="text-gray-700 truncate">{acc.name}</span>
+                      </button>
+                    ))}
+                    {filteredAccounts.length === 0 && (
+                      <p className="px-3 py-3 text-xs text-gray-400 text-center">Akun tidak ditemukan</p>
+                    )}
+                  </div>
+                </div>
               </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Deskripsi *</label>
                 <input type="text" required value={form.description}
                   onChange={(e) => setForm(p => ({ ...p, description: e.target.value }))}
-                  placeholder="Contoh: Refund kelebihan bayar PPN Q1 2026"
+                  placeholder="Contoh: Bunga Giro BNI Jan 2026"
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
               </div>
               <div>
@@ -191,6 +262,11 @@ export default function ManualIncomePage() {
                   onChange={(e) => setForm(p => ({ ...p, note: e.target.value }))}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
               </div>
+
+              <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-xs text-emerald-700">
+                💡 Jurnal otomatis: <strong>Dr Bank BNI (12201000)</strong> / <strong>Kr {form.accountCode} ({form.accountName})</strong>
+              </div>
+
               {error && <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-600">{error}</p>}
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setShowForm(false)} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Batal</button>

@@ -5,9 +5,10 @@ import { PdfModule } from '../pdf/pdf.module';
 import { CompanySettingsModule } from '../company-settings/company-settings.module';
 import { OpeningBalanceModule } from '../opening-balance/opening-balance.module';
 import { OpeningBalanceItemsModule } from '../opening-balance-items/opening-balance-items.module';
+import { AccountingModule } from '../accounting/accounting.module';
 
 @Module({
-  imports: [PdfModule, CompanySettingsModule, OpeningBalanceModule, OpeningBalanceItemsModule],
+  imports: [PdfModule, CompanySettingsModule, OpeningBalanceModule, OpeningBalanceItemsModule, AccountingModule],
   controllers: [ReportsController],
   providers: [ReportsService],
 })

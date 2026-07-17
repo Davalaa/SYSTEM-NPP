@@ -23,6 +23,7 @@ const MODULES: { key: string; label: string }[] = [
   { key: 'quotations', label: 'Quotation (SPH)' },
   { key: 'sales-orders', label: 'Sales Order' },
   { key: 'invoices', label: 'Invoice' },
+  { key: 'closeWithAdjustment', label: 'Tutup Invoice dengan Penyesuaian' },
   { key: 'payments', label: 'Payments' },
   { key: 'oot-orders', label: 'Surat OOT/Prekursor' },
   { key: 'purchase-orders', label: 'Purchase Order' },

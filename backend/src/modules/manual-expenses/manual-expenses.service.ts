@@ -22,19 +22,20 @@ export class ManualExpensesService {
       data: {
         date: new Date(dto.date),
         description: dto.description,
-        category: dto.category,
+        accountCode: dto.accountCode,  // kode akun 8-digit dari COA
+        accountName: dto.accountName,  // nama akun dari COA
         amount: dto.amount,
         note: dto.note,
         createdById,
       },
     });
 
-    // Auto journal langsung saat pengeluaran dicatat
+    // Auto journal: Dr {accountCode} / Cr Bank BNI (12201000)
     await this.accounting.journalManualExpense(
       expense.id,
       Number(expense.amount),
       expense.description,
-      expense.category,
+      expense.accountCode,  // pass kode akun langsung, tidak lagi enum category
       createdById,
     );
 

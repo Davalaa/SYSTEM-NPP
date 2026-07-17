@@ -13,7 +13,7 @@ const fmt = (n: number) =>
 
 const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
 
-export default function CashflowPage() {
+export default function CashBankPage() {
   const [projection, setProjection] = useState<CashflowProjection | null>(null);
   const [monthly, setMonthly] = useState<MonthlyCashflow[]>([]);
   const [summary, setSummary] = useState<{ totalIn: number; totalOut: number; currentBalance: number } | null>(null);
@@ -66,7 +66,7 @@ export default function CashflowPage() {
     <div>
       {/* Header */}
       <div className="border-b bg-white px-6 py-4">
-        <h1 className="text-xl font-semibold text-gray-900">Cashflow Intelligence</h1>
+        <h1 className="text-xl font-semibold text-gray-900">Kas & Bank</h1>
         <p className="text-sm text-gray-500 mt-0.5">Analisis arus kas dan prediksi 30 hari ke depan</p>
       </div>
 

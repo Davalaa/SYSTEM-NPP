@@ -22,18 +22,20 @@ export class ManualIncomeService {
       data: {
         date: new Date(dto.date),
         description: dto.description,
-        category: dto.category,
+        accountCode: dto.accountCode,  // kode akun 8-digit dari COA
+        accountName: dto.accountName,  // nama akun dari COA
         amount: dto.amount,
         note: dto.note,
         createdById,
       },
     });
 
-    // Auto journal langsung saat pemasukan dicatat
+    // Auto journal: Dr Bank BNI (12201000) / Cr {accountCode}
     await this.accounting.journalManualIncome(
       income.id,
       Number(income.amount),
       income.description,
+      income.accountCode,  // pass kode akun langsung, tidak lagi enum category
       createdById,
     );
 

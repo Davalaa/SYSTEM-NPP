@@ -258,9 +258,12 @@ export interface SalesOrder {
   salesId: string | null;
   sales: Pick<User, 'id' | 'name'> | null;
   warehouseId?: string | null;
+  channel?: 'REGULER' | 'INAPROC';
   status: SalesOrderStatus;
+  orderDate: string;
   note: string | null;
   subtotal: number;
+
   discount: number;
   tax: number;
   grandTotal: number;
@@ -271,7 +274,12 @@ export interface SalesOrder {
   confirmedAt: string | null;
 }
 
-export type InvoiceStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'CANCELLED';
+export type InvoiceStatus =
+  | 'UNPAID'
+  | 'PARTIAL'
+  | 'PAID'
+  | 'CLOSED_WITH_ADJUSTMENT'
+  | 'CANCELLED';
 
 export interface InvoiceItem {
   id: string;
@@ -536,7 +544,7 @@ export interface PriceCompareItem {
 // ─── ACCOUNTING ──────────────────────────────────────────────────
 
 export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
-export type JournalRefType = 'INVOICE' | 'PAYMENT' | 'VENDOR_BILL' | 'VENDOR_PAYMENT' | 'PAYROLL' | 'MANUAL_EXPENSE' | 'MANUAL';
+export type JournalRefType = 'INVOICE' | 'PAYMENT' | 'VENDOR_BILL' | 'VENDOR_PAYMENT' | 'PAYROLL' | 'MANUAL_EXPENSE' | 'MANUAL_INCOME' | 'MANUAL';
 
 export interface ChartOfAccount {
   id: string;
@@ -567,7 +575,6 @@ export interface JournalEntry {
 }
 
 export type PayrollStatus = 'DRAFT' | 'PAID';
-export type ManualExpenseCategory = 'FEE_MARKETING' | 'BIAYA_OPERASIONAL' | 'BIAYA_ADMINISTRASI' | 'PPN' | 'BIAYA_LAINNYA';
 
 export interface Payroll {
   id: string;
@@ -586,20 +593,20 @@ export interface ManualExpense {
   id: string;
   date: string;
   description: string;
-  category: ManualExpenseCategory;
+  accountCode: string;
+  accountName: string;
   amount: number;
   note: string | null;
   createdBy: Pick<User, 'id' | 'name'> | null;
   createdAt: string;
 }
 
-export type ManualIncomeCategory = 'PPN' | 'BUNGA_BANK' | 'REFUND_VENDOR' | 'PENDAPATAN_LAINNYA';
-
 export interface ManualIncome {
   id: string;
   date: string;
   description: string;
-  category: ManualIncomeCategory;
+  accountCode: string;
+  accountName: string;
   amount: number;
   note: string | null;
   createdBy: Pick<User, 'id' | 'name'> | null;

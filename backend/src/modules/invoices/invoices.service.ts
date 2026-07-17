@@ -8,6 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { stockIn, stockOut } from '../inventory/stock.helper';
 import { CreateInvoiceFromSalesOrderDto } from './dto/create-invoice-from-sales-order.dto';
+import { CloseWithAdjustmentDto } from './dto/close-with-adjustment.dto';
 import { generateDocNo } from '../../common/doc-number.helper';
 
 @Injectable()
@@ -234,14 +235,19 @@ export class InvoicesService {
 
 
     // Auto journal: Piutang Usaha (D) vs Pendapatan Penjualan+Hutang PPN Keluaran (K)
-    // Invoice items sudah punya subtotal (DPP) dan taxAmount terpisah dari schema.
+    // Channel-aware: REGULER→ongkir ke 61040000, INAPROC→ongkir ke 70900000
     await this.accounting.journalInvoiceCreated(
       invoice.id,
       invoice.items.map((item) => ({
         subtotal: Number(item.total) - Number(item.taxAmount), // DPP = total - PPN
         taxAmount: Number(item.taxAmount),
       })),
-      createdById,
+      {
+        channel: salesOrder.channel,
+        shippingCost: Number(invoice.shippingCost),
+        discount: Number(invoice.discount),
+        createdById,
+      },
     );
 
 
@@ -390,6 +396,74 @@ export class InvoicesService {
 
     return {
       message: 'NSFP berhasil diperbarui',
+      invoice: updated,
+    };
+  }
+
+  /**
+   * Tutup invoice dengan penyesuaian (Close with Adjustment).
+   * Digunakan untuk menangani selisih kurang/lebih bayar (misal karena biaya admin bank).
+   */
+  async closeWithAdjustment(
+    id: string,
+    dto: CloseWithAdjustmentDto,
+    createdById: string,
+  ) {
+    const invoice = await this.prisma.invoice.findUnique({
+      where: { id },
+      include: { payments: true },
+    });
+
+    if (!invoice) {
+      throw new NotFoundException('Invoice tidak ditemukan');
+    }
+
+    if (
+      invoice.status !== InvoiceStatus.PARTIAL &&
+      invoice.status !== InvoiceStatus.UNPAID
+    ) {
+      throw new BadRequestException(
+        'Hanya invoice dengan status UNPAID atau PARTIAL yang dapat ditutup dengan penyesuaian',
+      );
+    }
+
+    const paidSoFar = invoice.payments.reduce(
+      (sum, p) => sum + Number(p.amount),
+      0,
+    );
+    const outstanding = Number(invoice.grandTotal) - paidSoFar;
+
+    if (outstanding === 0) {
+      throw new BadRequestException('Invoice ini sudah lunas (tidak ada selisih)');
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // 1. Update status invoice
+      const updatedInvoice = await tx.invoice.update({
+        where: { id },
+        data: {
+          status: InvoiceStatus.CLOSED_WITH_ADJUSTMENT,
+          adjustmentNote: dto.adjustmentNote,
+          closedByUserId: createdById,
+          closedAt: new Date(),
+        },
+        include: {
+          customer: true,
+        },
+      });
+
+      // 2. Buat jurnal penyesuaian selisih bayar
+      await this.accounting.journalCloseWithAdjustment(
+        id,
+        outstanding,
+        createdById,
+      );
+
+      return updatedInvoice;
+    });
+
+    return {
+      message: 'Invoice berhasil ditutup dengan penyesuaian',
       invoice: updated,
     };
   }

@@ -10,8 +10,8 @@ import { testPrisma } from '../../../test/integration/db';
 describe('OpeningBalance + pengaruhnya ke Neraca & Cashflow (integration)', () => {
   const openingBalanceService = new OpeningBalanceService(testPrisma as any);
   const openingBalanceItemsService = new OpeningBalanceItemsService(testPrisma as any);
-  const reportsService = new ReportsService(testPrisma as any, openingBalanceService, openingBalanceItemsService);
   const accountingService = new AccountingService(testPrisma as any, openingBalanceService, openingBalanceItemsService);
+  const reportsService = new ReportsService(testPrisma as any, openingBalanceService, openingBalanceItemsService, accountingService);
 
   afterEach(async () => {
     // reset ke default supaya tidak bocor ke test lain

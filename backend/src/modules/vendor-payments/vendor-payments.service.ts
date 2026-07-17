@@ -131,6 +131,7 @@ export class VendorPaymentsService {
           vendorPaymentNo,
           vendorBillId: vendorBill.id,
           vendorId: vendorBill.vendorId,
+          cashBankAccountId: dto.cashBankAccountId || null,
           paymentDate: dto.paymentDate ? new Date(dto.paymentDate) : new Date(),
           amount,
           method: dto.method ?? VendorPaymentMethod.BANK_TRANSFER,
@@ -163,10 +164,19 @@ export class VendorPaymentsService {
         },
       });
 
-      // Auto journal: Hutang Usaha (D) vs Bank (K)
+      // Auto journal: Hutang Usaha (D) vs Bank Spesifik (K)
+      let cashBankCode: string | undefined;
+      if (dto.cashBankAccountId) {
+        const bankAcc = await tx.chartOfAccount.findUnique({
+          where: { id: dto.cashBankAccountId },
+        });
+        if (bankAcc) cashBankCode = bankAcc.code;
+      }
+
       await this.accounting.journalVendorPaymentMade(
         vendorPayment.id,
         Number(amount),
+        cashBankCode,
         createdById,
       );
 

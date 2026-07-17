@@ -43,6 +43,9 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
       ? new Date(order.orderDate).toISOString().split('T')[0]
       : new Date().toISOString().split('T')[0],
   );
+  const [channel, setChannel] = useState<'REGULER' | 'INAPROC'>(
+    (order?.channel as 'REGULER' | 'INAPROC') ?? 'REGULER',
+  );
   const [note, setNote] = useState(order?.note ?? '');
   const [tax, setTax] = useState(order ? Number(order.tax ?? 0) : 0);
   const [discount, setDiscount] = useState(order ? Number(order.discount ?? 0) : 0);
@@ -119,6 +122,7 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
     const payload = {
       customerId,
       warehouseId: warehouseId || undefined,
+      channel,
       orderDate: orderDate || undefined,
       note: note || undefined,
       tax: Number(tax) || 0,
@@ -170,7 +174,7 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
           </div>
         )}
 
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-5">
+        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-6">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Customer / Rumah Sakit *
@@ -201,7 +205,20 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              Tanggal Order
+              Channel *
+            </label>
+            <select
+              className="w-full rounded-md border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
+              value={channel}
+              onChange={(e) => setChannel(e.target.value as 'REGULER' | 'INAPROC')}
+            >
+              <option value="REGULER">REGULER</option>
+              <option value="INAPROC">INAPROC</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Tgl Order
             </label>
             <input
               type="date"
