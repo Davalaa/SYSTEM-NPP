@@ -91,6 +91,18 @@ export class AccountingService implements OnModuleInit {
     });
   }
 
+  /** Daftar akun Saham (Modal Disetor per pemegang saham) untuk Saldo Awal Saham */
+  async getShareAccounts() {
+    return this.prisma.chartOfAccount.findMany({
+      where: {
+        isActive: true,
+        isPostable: true,
+        code: { startsWith: '311' },
+      },
+      orderBy: { code: 'asc' },
+    });
+  }
+
   private async resolveAccount(code: string) {
     const acc = await this.prisma.chartOfAccount.findUnique({
       where: { code },
@@ -439,6 +451,52 @@ export class AccountingService implements OnModuleInit {
           creditCode: ACC.LABA_BELUM_DIBAGI,
           amount,
           description: `Saldo awal - ${bankAccount.name}`,
+        },
+      ],
+      createdById,
+    });
+  }
+
+  /**
+   * Saldo awal modal saham per pemegang saham — dijurnal sungguhan ke GL,
+   * pola sama seperti journalOpeningBalanceCash tapi arah kebalik karena
+   * Saham adalah akun ekuitas (bertambah di sisi kredit):
+   *
+   * Dr Laba Belum Dibagi (32010000) / Cr {akun Saham} — modal disetor yang
+   * sudah ada sebelum sistem ini dipakai diperlakukan sebagai pengurang
+   * saldo laba akumulasi generik, sama seperti pola opening balance lainnya.
+   *
+   * Idempotent: jurnal lama untuk akun saham ini (refType OPENING_BALANCE,
+   * refId = ChartOfAccount.id saham tsb) dihapus dulu sebelum bikin yang baru.
+   */
+  async journalOpeningBalanceShare(
+    shareAccountCode: string,
+    amount: number,
+    asOfDate: Date,
+    createdById?: string,
+  ) {
+    const shareAccount = await this.resolveAccount(shareAccountCode);
+
+    const existing = await this.prisma.journalEntry.findFirst({
+      where: { refType: 'OPENING_BALANCE', refId: shareAccount.id },
+    });
+    if (existing) {
+      await this.prisma.journalEntry.delete({ where: { id: existing.id } });
+    }
+
+    if (amount <= 0) return null;
+
+    return this.createJournal({
+      date: asOfDate,
+      description: `Saldo Awal - ${shareAccount.name}`,
+      refType: 'OPENING_BALANCE',
+      refId: shareAccount.id,
+      lines: [
+        {
+          debitCode: ACC.LABA_BELUM_DIBAGI,
+          creditCode: shareAccountCode,
+          amount,
+          description: `Saldo awal - ${shareAccount.name}`,
         },
       ],
       createdById,
@@ -874,8 +932,9 @@ export class AccountingService implements OnModuleInit {
     to?: Date;
     refType?: JournalRefType;
     refId?: string;
+    search?: string;
   }) {
-    return this.prisma.journalEntry.findMany({
+    const journals = await this.prisma.journalEntry.findMany({
       where: {
         ...(params?.from || params?.to
           ? { date: { gte: params.from, lte: params.to } }
@@ -891,6 +950,222 @@ export class AccountingService implements OnModuleInit {
         createdBy: { select: { id: true, name: true } },
       },
     });
+
+    const refMap = await this.buildRefInfoMap(journals);
+    const enriched = journals.map((j) => ({
+      ...j,
+      ref: j.refId ? refMap.get(`${j.refType}:${j.refId}`) : undefined,
+    }));
+
+    // Pencarian nama vendor/customer/counterparty — dilakukan di sini
+    // (bukan di query Prisma) karena namanya baru terbentuk setelah
+    // resolusi refId di atas, bukan kolom asli di JournalEntry.
+    if (params?.search) {
+      const q = params.search.toLowerCase();
+      return enriched.filter(
+        (j) =>
+          j.ref?.counterparty?.toLowerCase().includes(q) ||
+          j.ref?.documentNo?.toLowerCase().includes(q),
+      );
+    }
+
+    return enriched;
+  }
+
+  /**
+   * Resolusi refId → info manusiawi (nama vendor/customer + nomor dokumen
+   * asli) per JournalRefType. refId di JournalEntry cuma UUID internal
+   * (Invoice.id, VendorBill.id, dst) — bukan relasi Prisma polimorfik
+   * (kolomnya `String?` biasa, tidak ada `@relation`), jadi harus di-resolve
+   * manual per refType lewat batch query supaya tidak N+1.
+   *
+   * refType MANUAL_EXPENSE/MANUAL_INCOME/PAYROLL/OPENING_BALANCE/FIXED_ASSET
+   * sengaja tidak di-resolve di sini — description-nya sudah manusiawi sejak
+   * dibuat (nama pegawai/aset/akun langsung, bukan UUID), lihat komentar di
+   * masing-masing journalXxx().
+   */
+  private async buildRefInfoMap(
+    journals: Array<{ refType: JournalRefType; refId: string | null }>,
+  ): Promise<Map<string, { counterparty?: string; documentNo?: string }>> {
+    const idsByType = new Map<JournalRefType, Set<string>>();
+    for (const j of journals) {
+      if (!j.refId) continue;
+      if (!idsByType.has(j.refType)) idsByType.set(j.refType, new Set());
+      idsByType.get(j.refType)!.add(j.refId);
+    }
+
+    const map = new Map<string, { counterparty?: string; documentNo?: string }>();
+
+    // INVOICE + MANUAL (refType MANUAL dipakai ulang untuk jurnal penyesuaian invoice)
+    const invoiceIds = [
+      ...(idsByType.get('INVOICE') ?? []),
+      ...(idsByType.get('MANUAL') ?? []),
+    ];
+    if (invoiceIds.length > 0) {
+      const invoices = await this.prisma.invoice.findMany({
+        where: { id: { in: invoiceIds } },
+        select: { id: true, invoiceNo: true, customer: { select: { name: true } } },
+      });
+      for (const inv of invoices) {
+        const info = { documentNo: inv.invoiceNo, counterparty: inv.customer?.name };
+        map.set(`INVOICE:${inv.id}`, info);
+        map.set(`MANUAL:${inv.id}`, info);
+      }
+    }
+
+    // PAYMENT
+    const paymentIds = [...(idsByType.get('PAYMENT') ?? [])];
+    if (paymentIds.length > 0) {
+      const payments = await this.prisma.payment.findMany({
+        where: { id: { in: paymentIds } },
+        select: { id: true, paymentNo: true, customer: { select: { name: true } } },
+      });
+      for (const p of payments) {
+        map.set(`PAYMENT:${p.id}`, { documentNo: p.paymentNo, counterparty: p.customer?.name });
+      }
+    }
+
+    // VENDOR_BILL
+    const billIds = [...(idsByType.get('VENDOR_BILL') ?? [])];
+    if (billIds.length > 0) {
+      const bills = await this.prisma.vendorBill.findMany({
+        where: { id: { in: billIds } },
+        select: { id: true, vendorBillNo: true, vendor: { select: { name: true } } },
+      });
+      for (const b of bills) {
+        map.set(`VENDOR_BILL:${b.id}`, { documentNo: b.vendorBillNo, counterparty: b.vendor?.name });
+      }
+    }
+
+    // VENDOR_PAYMENT
+    const vpIds = [...(idsByType.get('VENDOR_PAYMENT') ?? [])];
+    if (vpIds.length > 0) {
+      const vps = await this.prisma.vendorPayment.findMany({
+        where: { id: { in: vpIds } },
+        select: { id: true, vendorPaymentNo: true, vendor: { select: { name: true } } },
+      });
+      for (const vp of vps) {
+        map.set(`VENDOR_PAYMENT:${vp.id}`, {
+          documentNo: vp.vendorPaymentNo,
+          counterparty: vp.vendor?.name,
+        });
+      }
+    }
+
+    // MANUAL_EXPENSE / MANUAL_INCOME — deskripsinya bebas diketik user
+    // ("pemindahan dana dari bank bni"), jadi tidak ketahuan akun COA
+    // tujuannya (mis. Bank Transit, Deviden) tanpa expand. accountName
+    // sudah tersimpan langsung di baris ManualExpense/ManualIncome sendiri
+    // (tidak perlu join tabel lain) — dipakai di sini sebagai "counterparty"
+    // supaya konsisten tampil di judul baris jurnal, sama seperti nama
+    // vendor/customer untuk refType lain.
+    const expenseIds = [...(idsByType.get('MANUAL_EXPENSE') ?? [])];
+    if (expenseIds.length > 0) {
+      const expenses = await this.prisma.manualExpense.findMany({
+        where: { id: { in: expenseIds } },
+        select: { id: true, accountName: true },
+      });
+      for (const e of expenses) {
+        map.set(`MANUAL_EXPENSE:${e.id}`, { counterparty: e.accountName });
+      }
+    }
+
+    const incomeIds = [...(idsByType.get('MANUAL_INCOME') ?? [])];
+    if (incomeIds.length > 0) {
+      const incomes = await this.prisma.manualIncome.findMany({
+        where: { id: { in: incomeIds } },
+        select: { id: true, accountName: true },
+      });
+      for (const i of incomes) {
+        map.set(`MANUAL_INCOME:${i.id}`, { counterparty: i.accountName });
+      }
+    }
+
+    return map;
+  }
+
+  /**
+   * Buku Besar per akun — semua mutasi 1 akun COA urut tanggal, dengan
+   * saldo berjalan (running balance) dan info vendor/customer per baris
+   * kalau ada (lewat buildRefInfoMap, sama seperti findAllJournals).
+   */
+  async getLedgerByAccount(params: { accountCode: string; from?: Date; to?: Date }) {
+    const account = await this.resolveAccount(params.accountCode);
+    const isDebitNormal = account.type === 'ASSET' || account.type === 'EXPENSE';
+
+    let openingBalance = 0;
+    if (params.from) {
+      const [debitAgg, creditAgg] = await Promise.all([
+        this.prisma.journalEntryLine.aggregate({
+          where: { debitAccountId: account.id, journalEntry: { date: { lt: params.from } } },
+          _sum: { amount: true },
+        }),
+        this.prisma.journalEntryLine.aggregate({
+          where: { creditAccountId: account.id, journalEntry: { date: { lt: params.from } } },
+          _sum: { amount: true },
+        }),
+      ]);
+      const d = Number(debitAgg._sum.amount ?? 0);
+      const c = Number(creditAgg._sum.amount ?? 0);
+      openingBalance = isDebitNormal ? d - c : c - d;
+    }
+
+    const lines = await this.prisma.journalEntryLine.findMany({
+      where: {
+        OR: [{ debitAccountId: account.id }, { creditAccountId: account.id }],
+        journalEntry: {
+          ...(params.from || params.to
+            ? { date: { ...(params.from ? { gte: params.from } : {}), ...(params.to ? { lte: params.to } : {}) } }
+            : {}),
+        },
+      },
+      include: {
+        journalEntry: true,
+        debitAccount: { select: { code: true, name: true } },
+        creditAccount: { select: { code: true, name: true } },
+      },
+      orderBy: [{ journalEntry: { date: 'asc' } }],
+    });
+
+    const refMap = await this.buildRefInfoMap(lines.map((l) => l.journalEntry));
+
+    let running = openingBalance;
+    const rows = lines.map((l) => {
+      const isDebitSide = l.debitAccountId === account.id;
+      const amount = Number(l.amount);
+      const delta = isDebitNormal
+        ? isDebitSide
+          ? amount
+          : -amount
+        : isDebitSide
+          ? -amount
+          : amount;
+      running += delta;
+      const ref = l.journalEntry.refId
+        ? refMap.get(`${l.journalEntry.refType}:${l.journalEntry.refId}`)
+        : undefined;
+
+      return {
+        journalEntryId: l.journalEntryId,
+        date: l.journalEntry.date,
+        refType: l.journalEntry.refType,
+        description: l.journalEntry.description,
+        lineDescription: l.description,
+        side: isDebitSide ? ('DEBIT' as const) : ('CREDIT' as const),
+        counterpartAccount: isDebitSide ? l.creditAccount : l.debitAccount,
+        counterparty: ref?.counterparty,
+        documentNo: ref?.documentNo,
+        amount,
+        runningBalance: running,
+      };
+    });
+
+    return {
+      account: { code: account.code, name: account.name, type: account.type },
+      openingBalance,
+      rows,
+      closingBalance: running,
+    };
   }
 
   async findJournalByRef(refType: JournalRefType, refId: string) {

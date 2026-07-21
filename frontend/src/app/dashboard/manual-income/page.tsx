@@ -33,6 +33,12 @@ const fmt = (n: number) =>
 // Akun pendapatan yang lazim untuk pemasukan manual (prefix 70xx, 71xx dll, bisa juga 4xxx jika ada pendapatan di luar invoice)
 const INCOME_CODE_PREFIXES = ['7', '4'];
 
+// Akun non-pendapatan yang boleh dipilih di Pemasukan karena tetap
+// merupakan arus kas masuk riil, bukan pendapatan P&L: Bank Transit
+// (langkah 2 dari pemindahan dana antar bank — lihat Pengeluaran Manual
+// untuk langkah 1). Whitelist per kode spesifik.
+const EXTRA_ALLOWED_CODES = ['12209000'];
+
 export default function ManualIncomePage() {
   const [incomes, setIncomes]     = useState<ManualIncome[]>([]);
   const [accounts, setAccounts]   = useState<CoaAccount[]>([]);
@@ -71,7 +77,11 @@ export default function ManualIncomePage() {
 
   // Filter COA for income-type accounts AND must NOT be a header account
   const incomeAccounts = accounts.filter(a =>
-    (!a.isHeader) && (INCOME_CODE_PREFIXES.some(p => a.code.startsWith(p)) || a.type === 'REVENUE')
+    (!a.isHeader) && (
+      INCOME_CODE_PREFIXES.some(p => a.code.startsWith(p)) ||
+      a.type === 'REVENUE' ||
+      EXTRA_ALLOWED_CODES.includes(a.code)
+    )
   );
   const filteredAccounts = acSearch
     ? incomeAccounts.filter(a =>

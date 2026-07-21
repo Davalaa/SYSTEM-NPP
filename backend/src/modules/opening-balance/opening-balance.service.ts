@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { UpdateOpeningBalanceDto } from './dto/update-opening-balance.dto';
 import { SetCashAccountsDto } from './dto/set-cash-accounts.dto';
+import { SetShareAccountsDto } from './dto/set-share-accounts.dto';
 
 const DEFAULT_OPENING_BALANCE = {
   cashAndBank: 0,
@@ -68,5 +69,38 @@ export class OpeningBalanceService {
       );
     }
     return this.getCashAccounts();
+  }
+
+  // ─── Saldo Awal Saham per pemegang saham ──────────────────────────
+
+  /** Daftar akun Saham aktif + saldo awal yang sudah diset (0 kalau belum) */
+  async getShareAccounts() {
+    const shareAccounts = await this.accounting.getShareAccounts();
+    return Promise.all(
+      shareAccounts.map(async (acc) => {
+        const journal = await this.accounting.findJournalByRef('OPENING_BALANCE', acc.id);
+        const line = journal?.lines.find((l) => l.creditAccountId === acc.id);
+        return {
+          code: acc.code,
+          name: acc.name,
+          amount: line ? Number(line.amount) : 0,
+          asOfDate: journal?.date ?? null,
+        };
+      }),
+    );
+  }
+
+  /** Set/replace saldo awal per akun saham sekaligus (idempotent per akun) */
+  async setShareAccounts(dto: SetShareAccountsDto, createdById?: string) {
+    const asOfDate = new Date(dto.asOfDate);
+    for (const entry of dto.accounts) {
+      await this.accounting.journalOpeningBalanceShare(
+        entry.code,
+        entry.amount,
+        asOfDate,
+        createdById,
+      );
+    }
+    return this.getShareAccounts();
   }
 }

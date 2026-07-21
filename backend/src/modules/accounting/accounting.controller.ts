@@ -33,6 +33,17 @@ function formatRupiah(value: number): string {
   );
 }
 
+// `to` di-set ke akhir hari (23:59:59.999) supaya transaksi di tanggal `to`
+// itu sendiri ikut terhitung — `new Date("YYYY-MM-DD")` polos jatuh ke awal
+// hari (UTC midnight), sama seperti bug yang sudah diperbaiki di
+// reports.controller.ts.
+function parseToDate(dateStr?: string): Date | undefined {
+  if (!dateStr) return undefined;
+  const d = new Date(dateStr);
+  d.setUTCHours(23, 59, 59, 999);
+  return d;
+}
+
 @Controller('accounting')
 @RequireModule('accounting')
 export class AccountingController {
@@ -54,7 +65,7 @@ export class AccountingController {
   ) {
     return this.service.getTrialBalance({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
   }
 
@@ -64,12 +75,27 @@ export class AccountingController {
     @Query('to') to?: string,
     @Query('refType') refType?: string,
     @Query('refId') refId?: string,
+    @Query('search') search?: string,
   ) {
     return this.service.findAllJournals({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
       refType: refType ? (refType as JournalRefType) : undefined,
       refId,
+      search,
+    });
+  }
+
+  @Get('ledger')
+  getLedger(
+    @Query('accountCode') accountCode: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.service.getLedgerByAccount({
+      accountCode,
+      from: from ? new Date(from) : undefined,
+      to: parseToDate(to),
     });
   }
 

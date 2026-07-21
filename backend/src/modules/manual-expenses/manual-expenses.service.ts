@@ -61,7 +61,15 @@ export class ManualExpensesService {
   async remove(id: string) {
     const e = await this.prisma.manualExpense.findUnique({ where: { id } });
     if (!e) throw new NotFoundException('Data pengeluaran tidak ditemukan');
+
+    const journals = await this.prisma.journalEntry.findMany({
+      where: { refType: 'MANUAL_EXPENSE', refId: id },
+    });
+    for (const j of journals) {
+      await this.prisma.journalEntry.delete({ where: { id: j.id } });
+    }
+
     await this.prisma.manualExpense.delete({ where: { id } });
-    return { message: 'Pengeluaran dihapus' };
+    return { message: 'Pengeluaran dihapus beserta jurnalnya' };
   }
 }

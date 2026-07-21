@@ -33,6 +33,14 @@ const fmt = (n: number) =>
 // Akun beban yang lazim untuk pengeluaran manual (prefix 61xx, 62xx, 80xx)
 const EXPENSE_CODE_PREFIXES = ['61', '62', '80'];
 
+// Akun non-beban yang boleh dipilih di Pengeluaran karena tetap merupakan
+// arus kas keluar riil, bukan beban P&L: Deviden (mengurangi ekuitas), PPN
+// Keluaran (pelunasan setoran pajak ke kas negara), dan Bank Transit
+// (langkah 1 dari pemindahan dana antar bank — lihat Pemasukan Manual untuk
+// langkah 2). Whitelist per kode spesifik, bukan buka seluruh prefix, supaya
+// akun sistem lain (mis. Laba Belum Dibagi) tidak ikut bisa dipilih manual.
+const EXTRA_ALLOWED_CODES = ['32020000', '22062000', '12209000'];
+
 export default function ManualExpensesPage() {
   const [expenses, setExpenses]   = useState<ManualExpense[]>([]);
   const [accounts, setAccounts]   = useState<CoaAccount[]>([]);
@@ -71,7 +79,11 @@ export default function ManualExpensesPage() {
 
   // Filter COA for expense-type accounts AND must NOT be a header account
   const expenseAccounts = accounts.filter(a =>
-    (!a.isHeader) && (EXPENSE_CODE_PREFIXES.some(p => a.code.startsWith(p)) || a.type === 'EXPENSE')
+    (!a.isHeader) && (
+      EXPENSE_CODE_PREFIXES.some(p => a.code.startsWith(p)) ||
+      a.type === 'EXPENSE' ||
+      EXTRA_ALLOWED_CODES.includes(a.code)
+    )
   );
   const filteredAccounts = acSearch
     ? expenseAccounts.filter(a =>

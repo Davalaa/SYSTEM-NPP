@@ -549,7 +549,7 @@ export interface PriceCompareItem {
 // ─── ACCOUNTING ──────────────────────────────────────────────────
 
 export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
-export type JournalRefType = 'INVOICE' | 'PAYMENT' | 'VENDOR_BILL' | 'VENDOR_PAYMENT' | 'PAYROLL' | 'MANUAL_EXPENSE' | 'MANUAL_INCOME' | 'MANUAL';
+export type JournalRefType = 'INVOICE' | 'PAYMENT' | 'VENDOR_BILL' | 'VENDOR_PAYMENT' | 'PAYROLL' | 'MANUAL_EXPENSE' | 'MANUAL_INCOME' | 'MANUAL' | 'OPENING_BALANCE' | 'FIXED_ASSET';
 
 export interface ChartOfAccount {
   id: string;
@@ -558,6 +558,11 @@ export interface ChartOfAccount {
   type: AccountType;
   isActive: boolean;
   description: string | null;
+}
+
+export interface JournalRefInfo {
+  counterparty?: string;
+  documentNo?: string;
 }
 
 export interface JournalEntryLine {
@@ -574,9 +579,31 @@ export interface JournalEntry {
   description: string;
   refType: JournalRefType;
   refId: string | null;
+  ref?: JournalRefInfo;
   createdBy: Pick<User, 'id' | 'name'> | null;
   lines: JournalEntryLine[];
   createdAt: string;
+}
+
+export interface LedgerRow {
+  journalEntryId: string;
+  date: string;
+  refType: JournalRefType;
+  description: string;
+  lineDescription: string | null;
+  side: 'DEBIT' | 'CREDIT';
+  counterpartAccount: { code: string; name: string };
+  counterparty?: string;
+  documentNo?: string;
+  amount: number;
+  runningBalance: number;
+}
+
+export interface LedgerResult {
+  account: { code: string; name: string; type: AccountType };
+  openingBalance: number;
+  rows: LedgerRow[];
+  closingBalance: number;
 }
 
 export type PayrollStatus = 'DRAFT' | 'PAID';

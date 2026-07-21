@@ -61,7 +61,15 @@ export class ManualIncomeService {
   async remove(id: string) {
     const i = await this.prisma.manualIncome.findUnique({ where: { id } });
     if (!i) throw new NotFoundException('Data pemasukan tidak ditemukan');
+
+    const journals = await this.prisma.journalEntry.findMany({
+      where: { refType: 'MANUAL_INCOME', refId: id },
+    });
+    for (const j of journals) {
+      await this.prisma.journalEntry.delete({ where: { id: j.id } });
+    }
+
     await this.prisma.manualIncome.delete({ where: { id } });
-    return { message: 'Pemasukan dihapus' };
+    return { message: 'Pemasukan dihapus beserta jurnalnya' };
   }
 }

@@ -54,6 +54,7 @@ const menuItems = [
       { label: 'Buku Besar & Jurnal',href: '/dashboard/accounting/journals',  icon: '📒', module: 'accounting' },
       { label: 'Kas & Bank',        href: '/dashboard/accounting/cash-bank', icon: '🏦', module: 'accounting' },
       { label: 'Saldo Awal',        href: '/dashboard/opening-balance',      icon: '🏁', module: 'opening-balance' },
+      { label: 'Saldo Awal Saham',  href: '/dashboard/opening-balance-share', icon: '📈', module: 'opening-balance' },
       { label: 'Payroll / Gaji',    href: '/dashboard/payroll',              icon: '💼', module: 'payroll' },
       { label: 'Pengeluaran',       href: '/dashboard/manual-expenses',      icon: '🧾', module: 'manual-expenses' },
       { label: 'Pemasukan',         href: '/dashboard/manual-income',        icon: '💰', module: 'manual-income' },
