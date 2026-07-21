@@ -159,12 +159,21 @@ export default function SOTable({
                         >
                           {downloadingId === o.id ? 'Mengunduh...' : '📄 Surat Jalan'}
                         </button>
-                        <button
-                          onClick={() => onCreateInvoice(o)}
-                          className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
-                        >
-                          Buat Invoice
-                        </button>
+                        {o.invoices && o.invoices.length > 0 ? (
+                          <span
+                            className="rounded px-2 py-1 text-xs font-medium text-gray-400"
+                            title={`Sudah dibuat: ${o.invoices[0].invoiceNo}`}
+                          >
+                            ✓ Invoice Dibuat
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => onCreateInvoice(o)}
+                            className="rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                          >
+                            Buat Invoice
+                          </button>
+                        )}
                       </>
                     )}
                   </div>

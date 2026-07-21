@@ -27,6 +27,11 @@ export class CreateManualExpenseDto {
   @IsNotEmpty()
   accountName: string;
 
+  /** ChartOfAccount.id akun kas/bank yang benar-benar keluar (opsional, fallback Bank BNI) */
+  @IsOptional()
+  @IsString()
+  cashBankAccountId?: string;
+
   @IsNumber()
   @Min(1)
   amount: number;

@@ -112,41 +112,44 @@ export class PurchaseOrdersService {
     // Format: {seq}/PB/{MMYY} — contoh: 0370/PB/0726
     // Kode 'PB' = Pembelian, urut reset setiap bulan.
     const orderDate = dto.orderDate ? new Date(dto.orderDate) : new Date();
-    const purchaseOrderNo = await generateDocNo({
-      prisma: this.prisma,
-      docCode: 'PB',
-      fieldName: 'purchaseOrderNo',
-      model: 'purchaseOrder',
-      date: orderDate,
-    });
 
-    const purchaseOrder = await this.prisma.purchaseOrder.create({
-      data: {
-        purchaseOrderNo,
-        vendorId: dto.vendorId,
-        buyerId: createdById,
-        createdById,
-        status: PurchaseOrderStatus.DRAFT,
-        orderDate: dto.orderDate ? new Date(dto.orderDate) : new Date(),
-        subtotal,
-        discount,
-        tax: 0,
-        grandTotal,
-        note: dto.note,
-        items: {
-          create: calculatedItems,
-        },
-      },
-      include: {
-        vendor: true,
-        buyer: true,
-        createdBy: true,
-        items: {
-          include: {
-            product: true,
+    const purchaseOrder = await this.prisma.$transaction(async (tx) => {
+      const purchaseOrderNo = await generateDocNo({
+        prisma: tx,
+        docCode: 'PB',
+        fieldName: 'purchaseOrderNo',
+        tableName: 'purchase_orders',
+        date: orderDate,
+      });
+
+      return tx.purchaseOrder.create({
+        data: {
+          purchaseOrderNo,
+          vendorId: dto.vendorId,
+          buyerId: createdById,
+          createdById,
+          status: PurchaseOrderStatus.DRAFT,
+          orderDate: dto.orderDate ? new Date(dto.orderDate) : new Date(),
+          subtotal,
+          discount,
+          tax: 0,
+          grandTotal,
+          note: dto.note,
+          items: {
+            create: calculatedItems,
           },
         },
-      },
+        include: {
+          vendor: true,
+          buyer: true,
+          createdBy: true,
+          items: {
+            include: {
+              product: true,
+            },
+          },
+        },
+      });
     });
 
     return {
@@ -193,7 +196,7 @@ export class PurchaseOrdersService {
     const purchaseOrder = await this.prisma.purchaseOrder.findUnique({
       where: { id },
       include: {
-        items: { include: { product: true } },
+        items: { include: { product: { include: { unitConversions: true } } } },
         vendorBills: {
           orderBy: { createdAt: 'desc' },
         },
@@ -228,7 +231,20 @@ export class PurchaseOrdersService {
         purchaseOrderItemId: item.id,
         productId: item.productId,
         productName: item.product.name,
+        // unit: satuan asli yang dipilih waktu bikin PO (mis. "Box") — dipakai
+        // sebagai default pilihan satuan di form penerimaan.
         unit: item.unit || item.product.unit,
+        // baseUnit + unitConversions: satuan dasar produk (mis. "Strip") dan
+        // daftar konversinya — dipakai frontend buat convert orderedQty/
+        // receivedQty/remainingQty (SELALU dalam baseUnit di bawah ini) ke
+        // satuan mana pun yang dipilih user, supaya angka & label yang
+        // ditampilkan selalu konsisten.
+        baseUnit: item.product.unit,
+        unitConversions: item.product.unitConversions.map((c) => ({
+          unitName: c.unitName,
+          conversionFactor: Number(c.conversionFactor),
+          isBase: c.isBase,
+        })),
         orderedQty,
         receivedQty,
         remainingQty: Math.max(0, orderedQty - receivedQty),

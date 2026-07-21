@@ -14,12 +14,13 @@ import { generateDocNo } from '../../common/doc-number.helper';
 export class SalesOrdersService {
   constructor(private readonly prisma: PrismaService) { }
 
-  private async generateSalesOrderNo(prismaClient: any = this.prisma) {
+  private async generateSalesOrderNo(prismaClient: any, date?: Date) {
     return generateDocNo({
       prisma: prismaClient,
       docCode: 'SO',
       fieldName: 'salesOrderNo',
-      model: 'salesOrder',
+      tableName: 'sales_orders',
+      date,
     });
   }
 
@@ -112,37 +113,42 @@ export class SalesOrdersService {
     const globalTaxAmount = afterDiscount * (Number(taxRate) / 100);
     const grandTotal = afterDiscount + Number(totalItemTax) + globalTaxAmount;
 
-    return this.prisma.salesOrder.create({
-      data: {
-        salesOrderNo: await this.generateSalesOrderNo(),
-        quotationId: dto.quotationId,
-        customerId: dto.customerId,
-        salesId: dto.salesId,
-        warehouseId: dto.warehouseId,
-        channel: dto.channel || 'REGULER',
-        createdById,
-        status: SalesOrderStatus.DRAFT,
-        orderDate: dto.orderDate ? new Date(dto.orderDate) : new Date(),
-        subtotal,
-        discount,
-        tax: taxRate,
-        grandTotal,
-        note: dto.note,
-        items: {
-          create: calculatedItems,
-        },
-      },
-      include: {
-        quotation: true,
-        customer: true,
-        sales: true,
-        createdBy: true,
-        items: {
-          include: {
-            product: true,
+    return this.prisma.$transaction(async (tx) => {
+      return tx.salesOrder.create({
+        data: {
+          salesOrderNo: await this.generateSalesOrderNo(
+            tx,
+            dto.orderDate ? new Date(dto.orderDate) : undefined,
+          ),
+          quotationId: dto.quotationId,
+          customerId: dto.customerId,
+          salesId: dto.salesId,
+          warehouseId: dto.warehouseId,
+          channel: dto.channel || 'REGULER',
+          createdById,
+          status: SalesOrderStatus.DRAFT,
+          orderDate: dto.orderDate ? new Date(dto.orderDate) : new Date(),
+          subtotal,
+          discount,
+          tax: taxRate,
+          grandTotal,
+          note: dto.note,
+          items: {
+            create: calculatedItems,
           },
         },
-      },
+        include: {
+          quotation: true,
+          customer: true,
+          sales: true,
+          createdBy: true,
+          items: {
+            include: {
+              product: true,
+            },
+          },
+        },
+      });
     });
   }
 
@@ -256,6 +262,9 @@ export class SalesOrdersService {
           include: {
             product: true,
           },
+        },
+        invoices: {
+          select: { id: true, invoiceNo: true },
         },
       },
       orderBy: {

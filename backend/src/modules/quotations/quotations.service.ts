@@ -19,12 +19,12 @@ export class QuotationsService {
 
   // Format: {seq}/SPH/{MMYY} — contoh: 0023/SPH/0726
   // SPH = Surat Penawaran Harga
-  private async generateQuotationNo(date?: Date) {
+  private async generateQuotationNo(prismaClient: any, date?: Date) {
     return generateDocNo({
-      prisma: this.prisma,
+      prisma: prismaClient,
       docCode: 'SPH',
       fieldName: 'quotationNo',
-      model: 'quotation',
+      tableName: 'quotations',
       date: date ?? new Date(),
     });
   }
@@ -93,47 +93,50 @@ export class QuotationsService {
       dto.tax || 0,
     );
 
-    return this.prisma.quotation.create({
-      data: {
-        quotationNo: await this.generateQuotationNo(
-          dto.quotationDate ? new Date(dto.quotationDate) : new Date(),
-        ),
-        customerId: dto.customerId,
-        recipientName: dto.recipientName,
-        subject: dto.subject,
-        quotationDate: dto.quotationDate
-          ? new Date(dto.quotationDate)
-          : undefined,
-        validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
-        discount: dto.discount || 0,
-        tax: dto.tax || 0,
-        subtotal,
-        grandTotal,
-        note: dto.note,
-        status: QuotationStatus.DRAFT,
-        createdById,
-        items: {
-          create: calculatedItems.map((item) => ({
-            productId: item.productId,
-            unit: item.unit ?? '',
-            quantity: item.quantity,
-            price: item.price,
-            discount: item.discount,
-            taxRate: item.taxRate ?? 0,
-            taxAmount: item.taxAmount ?? 0,
-            total: item.total,
-          })),
-        },
-      },
-      include: {
-        customer: true,
-        createdBy: true,
-        items: {
-          include: {
-            product: true,
+    return this.prisma.$transaction(async (tx) => {
+      return tx.quotation.create({
+        data: {
+          quotationNo: await this.generateQuotationNo(
+            tx,
+            dto.quotationDate ? new Date(dto.quotationDate) : new Date(),
+          ),
+          customerId: dto.customerId,
+          recipientName: dto.recipientName,
+          subject: dto.subject,
+          quotationDate: dto.quotationDate
+            ? new Date(dto.quotationDate)
+            : undefined,
+          validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
+          discount: dto.discount || 0,
+          tax: dto.tax || 0,
+          subtotal,
+          grandTotal,
+          note: dto.note,
+          status: QuotationStatus.DRAFT,
+          createdById,
+          items: {
+            create: calculatedItems.map((item) => ({
+              productId: item.productId,
+              unit: item.unit ?? '',
+              quantity: item.quantity,
+              price: item.price,
+              discount: item.discount,
+              taxRate: item.taxRate ?? 0,
+              taxAmount: item.taxAmount ?? 0,
+              total: item.total,
+            })),
           },
         },
-      },
+        include: {
+          customer: true,
+          createdBy: true,
+          items: {
+            include: {
+              product: true,
+            },
+          },
+        },
+      });
     });
   }
 

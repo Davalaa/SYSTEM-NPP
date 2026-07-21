@@ -177,15 +177,16 @@ export class VendorBillsService {
     // Format: {seq}/VB/{MMYY} — contoh: 0012/VB/0726
     // Kode 'VB' = Vendor Bill (tagihan dari vendor), urut reset setiap bulan.
     const billDateObj = dto.billDate ? new Date(dto.billDate) : new Date();
-    const vendorBillNo = await generateDocNo({
-      prisma: this.prisma,
-      docCode: 'VB',
-      fieldName: 'vendorBillNo',
-      model: 'vendorBill',
-      date: billDateObj,
-    });
 
     const vendorBill = await this.prisma.$transaction(async (tx) => {
+      const vendorBillNo = await generateDocNo({
+        prisma: tx,
+        docCode: 'VB',
+        fieldName: 'vendorBillNo',
+        tableName: 'vendor_bills',
+        date: billDateObj,
+      });
+
       const bill = await tx.vendorBill.create({
         data: {
           vendorBillNo,
@@ -390,15 +391,16 @@ export class VendorBillsService {
     // Format: {seq}/VB/{MMYY} — contoh: 0012/VB/0726
     // Kode 'VB' = Vendor Bill dari PO, urut reset setiap bulan.
     const billDateFromPo = dto.billDate ? new Date(dto.billDate) : new Date();
-    const vendorBillNo = await generateDocNo({
-      prisma: this.prisma,
-      docCode: 'VB',
-      fieldName: 'vendorBillNo',
-      model: 'vendorBill',
-      date: billDateFromPo,
-    });
 
     const vendorBill = await this.prisma.$transaction(async (tx) => {
+      const vendorBillNo = await generateDocNo({
+        prisma: tx,
+        docCode: 'VB',
+        fieldName: 'vendorBillNo',
+        tableName: 'vendor_bills',
+        date: billDateFromPo,
+      });
+
       const bill = await tx.vendorBill.create({
         data: {
           vendorBillNo,

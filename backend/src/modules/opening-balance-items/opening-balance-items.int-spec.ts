@@ -13,12 +13,14 @@ import {
 // pengaruhnya ke Neraca, Cashflow, AR/AP Aging, dan Lap. Pemasukan/Pengeluaran.
 // Pakai pendekatan DELTA supaya tidak bergantung pada data lain di DB test.
 describe('OpeningBalanceItem sub-ledger (integration)', () => {
-  const openingBalanceService = new OpeningBalanceService(testPrisma as any);
   const openingBalanceItemsService = new OpeningBalanceItemsService(testPrisma as any);
   const accountingService = new AccountingService(
     testPrisma as any,
-    openingBalanceService,
     openingBalanceItemsService,
+  );
+  const openingBalanceService = new OpeningBalanceService(
+    testPrisma as any,
+    accountingService,
   );
   const reportsService = new ReportsService(
     testPrisma as any,

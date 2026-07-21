@@ -28,6 +28,20 @@ function formatDate(date: Date | string | null): string {
   });
 }
 
+// `to`/asOfDate datang dari <input type="date"> sebagai "YYYY-MM-DD" —
+// new Date(str) parse itu jadi tengah malam AWAL hari itu (00:00:00 UTC),
+// jadi transaksi di hari yang sama (jam berapa pun) ke-exclude dari filter
+// `lte`. Set ke akhir hari (23:59:59.999) supaya tanggal yang dipilih user
+// benar-benar tercakup penuh. Dipakai HANYA untuk batas akhir (`to`/
+// asOfDate) — batas awal (`from`) sudah benar apa adanya karena `gte` dari
+// tengah malam awal hari memang yang diinginkan.
+function parseToDate(dateStr?: string): Date | undefined {
+  if (!dateStr) return undefined;
+  const d = new Date(dateStr);
+  d.setUTCHours(23, 59, 59, 999);
+  return d;
+}
+
 function formatDateTime(date: Date | string | null): string {
   if (!date) return '-';
   return new Date(date).toLocaleString('id-ID', {
@@ -75,7 +89,7 @@ export class ReportsController {
   getExpenses(@Query('from') from?: string, @Query('to') to?: string) {
     return this.reportsService.getExpenseReport({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
   }
 
@@ -83,7 +97,7 @@ export class ReportsController {
   getIncome(@Query('from') from?: string, @Query('to') to?: string) {
     return this.reportsService.getIncomeReport({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
   }
 
@@ -92,7 +106,7 @@ export class ReportsController {
   private async buildIncomeRows(from?: string, to?: string) {
     const report = await this.reportsService.getIncomeReport({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
 
     const rows = report.byCustomer.flatMap((c: any) =>
@@ -188,7 +202,7 @@ export class ReportsController {
   private async buildExpenseRows(from?: string, to?: string) {
     const report = await this.reportsService.getExpenseReport({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
 
     const rows = report.categories.flatMap((cat: any) =>
@@ -443,7 +457,7 @@ export class ReportsController {
     const { totalInvoices, summary, range } =
       await this.reportsService.getSalesDetailReport({
         from: from ? new Date(from) : undefined,
-        to: to ? new Date(to) : undefined,
+        to: parseToDate(to),
       });
 
     return { totalInvoices, summary, range };
@@ -457,7 +471,7 @@ export class ReportsController {
   ) {
     const { invoices } = await this.reportsService.getSalesDetailReport({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
     const company = await this.companySettings.get();
 
@@ -484,7 +498,7 @@ export class ReportsController {
   ) {
     const { invoices } = await this.reportsService.getSalesDetailReport({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
 
     const rows = invoices.flatMap((inv) =>
@@ -535,7 +549,7 @@ export class ReportsController {
   getProfitLoss(@Query('from') from?: string, @Query('to') to?: string) {
     return this.reportsService.getProfitLoss({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
   }
 
@@ -547,7 +561,7 @@ export class ReportsController {
   ) {
     const data = await this.reportsService.getProfitLoss({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
     const company = await this.companySettings.get();
 
@@ -610,7 +624,7 @@ export class ReportsController {
   ) {
     const data = await this.reportsService.getProfitLoss({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
 
     const columns: ExcelColumn[] = [
@@ -646,61 +660,83 @@ export class ReportsController {
     res.end(buffer);
   }
 
-  // ─── Neraca (Sederhana) ─────────────────────────────────────────────
+  // ─── Neraca Resmi (format lengkap sesuai Excel) ───────────────────────
 
-  @Get('balance-sheet')
-  getBalanceSheet(@Query('asOfDate') asOfDate?: string) {
-    return this.reportsService.getBalanceSheet(
-      asOfDate ? new Date(asOfDate) : undefined,
-    );
+  private buildFormalBalanceSheetRows(data: Awaited<ReturnType<ReportsService['getBalanceSheet']>>) {
+    const al = data.aktiva.aktivaLancar;
+    const at = data.aktiva.aktivaTetap;
+    const kl = data.kewajibanDanEkuitas.kewajibanLancar;
+    const eq = data.kewajibanDanEkuitas.ekuitas;
+
+    return [
+      { label: 'AKTIVA', value: null, bold: true },
+      { label: 'Aktiva Lancar', value: null, bold: true },
+      { label: 'Kas & Setara Kas', value: al.kasSetaraKas, indent: true },
+      { label: 'Investasi', value: al.investasi, indent: true },
+      { label: 'Piutang Usaha', value: al.piutangUsaha, indent: true },
+      { label: 'Piutang Pegawai', value: al.piutangPegawai, indent: true },
+      { label: 'Piutang Lain-lain', value: al.piutangLainLain, indent: true },
+      { label: 'Uang Muka', value: al.uangMuka, indent: true },
+      { label: 'Persediaan', value: al.persediaan, indent: true },
+      { label: 'Biaya Dibayar Dimuka', value: al.biayaDibayarDimuka, indent: true },
+      { label: 'Pajak Dibayar Dimuka', value: al.pajakDibayarDimuka, indent: true },
+      { label: 'TOTAL AKTIVA LANCAR', value: al.total, bold: true },
+      { label: 'Aktiva Tetap', value: null, bold: true },
+      { label: 'Tanah', value: at.tanah, indent: true },
+      { label: 'Gedung', value: at.gedung, indent: true },
+      { label: 'Kendaraan', value: at.kendaraan, indent: true },
+      { label: 'Peralatan Kantor', value: at.peralatanKantor, indent: true },
+      { label: 'Perabot Kantor', value: at.perabotKantor, indent: true },
+      { label: 'Akumulasi Penyusutan', value: at.akumulasiPenyusutan, indent: true },
+      { label: 'TOTAL AKTIVA TETAP (NET)', value: at.total, bold: true },
+      { label: 'TOTAL AKTIVA', value: data.aktiva.totalAktiva, bold: true },
+      { label: 'KEWAJIBAN & EKUITAS', value: null, bold: true },
+      { label: 'Kewajiban Lancar', value: null, bold: true },
+      { label: 'Utang Usaha', value: kl.utangSupplier, indent: true },
+      { label: 'Pajak Yang Masih Harus Dibayar', value: kl.utangPajak, indent: true },
+      { label: 'Beban Yang Masih Harus Dibayar', value: kl.biayaYMHDibayar, indent: true },
+      { label: 'Utang Lain', value: kl.utangLainLain, indent: true },
+      { label: 'TOTAL KEWAJIBAN LANCAR', value: kl.total, bold: true },
+      { label: 'Kewajiban Jk Panjang', value: 0, bold: true },
+      { label: 'Ekuitas', value: null, bold: true },
+      { label: 'Modal', value: eq.modal, indent: true },
+      { label: 'Laba (Rugi) Ditahan', value: eq.saldoLaba, indent: true },
+      { label: 'Laba (Rugi) Tahun Berjalan', value: eq.labaTahunBerjalan, indent: true },
+      { label: 'Saldo Awal Migrasi (Piutang/Hutang Awal)', value: eq.saldoAwalMigrasi, indent: true },
+      { label: 'TOTAL EKUITAS', value: eq.total, bold: true },
+      {
+        label: 'TOTAL KEWAJIBAN & EKUITAS',
+        value: data.kewajibanDanEkuitas.totalKewajibanDanEkuitas,
+        bold: true,
+      },
+    ];
   }
 
-  @Get('balance-sheet/pdf')
-  async downloadBalanceSheetPdf(
+  @Get('balance-sheet-formal')
+  getBalanceSheetFormal(@Query('asOfDate') asOfDate?: string) {
+    return this.reportsService.getBalanceSheet(parseToDate(asOfDate));
+  }
+
+  @Get('balance-sheet-formal/pdf')
+  async downloadBalanceSheetFormalPdf(
     @Query('asOfDate') asOfDate: string | undefined,
     @Res() res: Response,
   ) {
-    const data = await this.reportsService.getBalanceSheet(
-      asOfDate ? new Date(asOfDate) : undefined,
-    );
+    const data = await this.reportsService.getBalanceSheet(parseToDate(asOfDate));
     const company = await this.companySettings.get();
 
     const columns: ReportColumn[] = [
       { header: 'Keterangan', key: 'label' },
       { header: 'Jumlah', key: 'value', align: 'right', width: 150 },
     ];
-    const rows = [
-      { label: 'ASET', value: '' },
-      { label: 'Kas & Bank', value: formatRupiah(data.assets.cash) },
-      {
-        label: 'Piutang Usaha',
-        value: formatRupiah(data.assets.accountsReceivable),
-      },
-      { label: 'Persediaan', value: formatRupiah(data.assets.inventoryValue) },
-      { label: 'TOTAL ASET', value: formatRupiah(data.assets.total) },
-      { label: 'LIABILITAS', value: '' },
-      {
-        label: 'Hutang Usaha',
-        value: formatRupiah(data.liabilities.accountsPayable),
-      },
-      {
-        label: 'TOTAL LIABILITAS',
-        value: formatRupiah(data.liabilities.total),
-      },
-      { label: 'EKUITAS', value: '' },
-      {
-        label: 'Laba Ditahan (akumulasi)',
-        value: formatRupiah(data.equity.retainedEarnings),
-      },
-      { label: 'TOTAL EKUITAS', value: formatRupiah(data.equity.total) },
-      {
-        label: 'TOTAL LIABILITAS + EKUITAS',
-        value: formatRupiah(data.totalLiabilitiesAndEquity),
-      },
-    ];
+    const rows = this.buildFormalBalanceSheetRows(data).map((r) => ({
+      label: r.indent ? `    ${r.label}` : r.label,
+      value: r.value === null ? '' : formatRupiah(r.value),
+      bold: r.bold,
+    }));
 
     const docDefinition = buildReportPdf(company, {
-      docTitle: 'NERACA (SEDERHANA)',
+      docTitle: 'NERACA',
       docSubtitle: `Per Tanggal: ${formatDate(data.asOfDate)}`,
       columns,
       rows,
@@ -709,44 +745,33 @@ export class ReportsController {
     const buffer = await this.pdfService.generate(docDefinition);
     res.set({
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="neraca.pdf"`,
+      'Content-Disposition': `attachment; filename="neraca-resmi.pdf"`,
       'Content-Length': buffer.length,
     });
     res.end(buffer);
   }
 
-  @Get('balance-sheet/excel')
-  async downloadBalanceSheetExcel(
+  @Get('balance-sheet-formal/excel')
+  async downloadBalanceSheetFormalExcel(
     @Query('asOfDate') asOfDate: string | undefined,
     @Res() res: Response,
   ) {
-    const data = await this.reportsService.getBalanceSheet(
-      asOfDate ? new Date(asOfDate) : undefined,
-    );
+    const data = await this.reportsService.getBalanceSheet(parseToDate(asOfDate));
 
     const columns: ExcelColumn[] = [
       { header: 'Keterangan', key: 'label' },
       { header: 'Jumlah', key: 'value' },
     ];
-    const rows = [
-      { label: 'Kas & Bank', value: data.assets.cash },
-      { label: 'Piutang Usaha', value: data.assets.accountsReceivable },
-      { label: 'Persediaan', value: data.assets.inventoryValue },
-      { label: 'Total Aset', value: data.assets.total },
-      { label: 'Hutang Usaha', value: data.liabilities.accountsPayable },
-      { label: 'Total Liabilitas', value: data.liabilities.total },
-      {
-        label: 'Laba Ditahan (akumulasi)',
-        value: data.equity.retainedEarnings,
-      },
-      { label: 'Total Ekuitas', value: data.equity.total },
-    ];
+    const rows = this.buildFormalBalanceSheetRows(data).map((r) => ({
+      label: r.indent ? `    ${r.label}` : r.label,
+      value: r.value === null ? '' : r.value,
+    }));
 
     const buffer = buildExcelBuffer('Neraca', columns, rows);
     res.set({
       'Content-Type':
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="neraca.xlsx"`,
+      'Content-Disposition': `attachment; filename="neraca-resmi.xlsx"`,
       'Content-Length': buffer.length,
     });
     res.end(buffer);
@@ -758,7 +783,7 @@ export class ReportsController {
   getCashFlow(@Query('from') from?: string, @Query('to') to?: string) {
     return this.reportsService.getCashFlowStatement({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
   }
 
@@ -770,7 +795,7 @@ export class ReportsController {
   ) {
     const data = await this.reportsService.getCashFlowStatement({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
     const company = await this.companySettings.get();
 
@@ -829,7 +854,7 @@ export class ReportsController {
   getEquityStatement(@Query('from') from?: string, @Query('to') to?: string) {
     return this.reportsService.getEquityStatement({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
   }
 
@@ -841,7 +866,7 @@ export class ReportsController {
   ) {
     const data = await this.reportsService.getEquityStatement({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
     const company = await this.companySettings.get();
 
@@ -884,7 +909,7 @@ export class ReportsController {
   ) {
     const data = await this.reportsService.getEquityStatement({
       from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      to: parseToDate(to),
     });
 
     const columns: ExcelColumn[] = [

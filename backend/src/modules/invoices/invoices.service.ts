@@ -135,21 +135,27 @@ export class InvoicesService {
     // Format: {seq}/JL/{MMYY} — contoh: 0169/JL/0726
     // Kode 'JL' = Jual (invoice penjualan), urut reset setiap bulan.
     const invoiceDate = dto.invoiceDate ? new Date(dto.invoiceDate) : new Date();
-    const invoiceNo = await generateDocNo({
-      prisma: this.prisma,
-      docCode: 'JL',
-      fieldName: 'invoiceNo',
-      model: 'invoice',
-      date: invoiceDate,
-    });
     const shippingCost = dto.shippingCost ?? 0;
     const grandTotal = Number(salesOrder.grandTotal) + shippingCost;
 
     // Stok berkurang saat invoice terbit (barang dikirim), per batch
     // sesuai item sales order. HPP riil ditangkap dari batch yang benar-benar
     // dipotong, dipakai untuk laporan margin.
+    //
+    // generateDocNo dipanggil di DALAM transaksi (menggunakan tx, bukan
+    // this.prisma) supaya count() dan create() berjalan atomik — mencegah
+    // race condition yang menghasilkan nomor duplikat saat dua request
+    // datang bersamaan (Prisma P2002 unique constraint).
     const { invoice, cogsAmount } = await this.prisma.$transaction(
       async (tx) => {
+        // Generate nomor invoice di dalam transaksi untuk menghindari race condition
+        const invoiceNo = await generateDocNo({
+          prisma: tx,
+          docCode: 'JL',
+          fieldName: 'invoiceNo',
+          tableName: 'invoices',
+          date: invoiceDate,
+        });
         const itemCosts: number[] = [];
 
         for (const item of salesOrder.items) {
@@ -231,21 +237,32 @@ export class InvoicesService {
 
         return { invoice: created, cogsAmount: totalCogs };
       },
+      // Serializable memastikan COUNT dan CREATE berjalan atomik —
+      // dua request bersamaan tidak akan menghasilkan invoiceNo yang sama.
+      { isolationLevel: 'Serializable' },
     );
 
 
     // Auto journal: Piutang Usaha (D) vs Pendapatan Penjualan+Hutang PPN Keluaran (K)
     // Channel-aware: REGULER→ongkir ke 61040000, INAPROC→ongkir ke 70900000
+    //
+    // item.total sudah DPP murni (qty*harga*(1-disc%), lihat buildItems() di
+    // SalesOrdersService) — BUKAN tax-inclusive, jadi tidak boleh dikurangi
+    // taxAmount lagi di sini (dulu ada bug "total - taxAmount" yang bikin
+    // Piutang/Pendapatan Penjualan understate persis sebesar PPN-nya).
+    const afterDiscountGlobal = Number(invoice.subtotal) - Number(invoice.discount);
+    const globalTax = afterDiscountGlobal * (Number(invoice.tax) / 100);
     await this.accounting.journalInvoiceCreated(
       invoice.id,
       invoice.items.map((item) => ({
-        subtotal: Number(item.total) - Number(item.taxAmount), // DPP = total - PPN
+        subtotal: Number(item.total),
         taxAmount: Number(item.taxAmount),
       })),
       {
         channel: salesOrder.channel,
         shippingCost: Number(invoice.shippingCost),
         discount: Number(invoice.discount),
+        globalTax,
         createdById,
       },
     );

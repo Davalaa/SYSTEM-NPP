@@ -137,6 +137,7 @@ model User {
   payrolls               Payroll[]         @relation("PayrollCreatedBy")
   manualExpenses         ManualExpense[]   @relation("ManualExpenseCreatedBy")
   manualIncomes          ManualIncome[]    @relation("ManualIncomeCreatedBy")
+  fixedAssets            FixedAsset[]      @relation("FixedAssetCreatedBy")
   createdOotOrders       OotOrder[]        @relation("OotOrderCreatedBy")
   salesOrderItemsCreated SalesOrderItem[] @relation("SalesOrderItemCreatedBy")
   createdIncomingOotLetters IncomingOotLetter[] @relation("IncomingOotLetterCreatedBy")
@@ -790,6 +791,8 @@ enum JournalRefType {
   MANUAL_EXPENSE
   MANUAL_INCOME
   MANUAL
+  OPENING_BALANCE
+  FIXED_ASSET
 }
 
 enum PayrollStatus {
@@ -821,6 +824,10 @@ model ChartOfAccount {
   creditLines     JournalEntryLine[] @relation("CreditAccount")
   payments        Payment[]          @relation("PaymentCashBankAccount")
   vendorPayments  VendorPayment[]    @relation("VendorPaymentCashBankAccount")
+  manualExpenses  ManualExpense[]    @relation("ManualExpenseCashBankAccount")
+  manualIncomes   ManualIncome[]     @relation("ManualIncomeCashBankAccount")
+  payrolls        Payroll[]          @relation("PayrollCashBankAccount")
+  fixedAssets     FixedAsset[]       @relation("FixedAssetCashBankAccount")
 
   @@index([parentId])
   @@index([type, isPostable])
@@ -859,19 +866,21 @@ model JournalEntryLine {
 }
 
 model Payroll {
-  id           String        @id @default(uuid())
-  employeeName String
-  position     String?
-  amount       Decimal       @db.Decimal(18, 2)
-  payDate      DateTime
-  note         String?       @db.Text
-  status       PayrollStatus @default(DRAFT)
-  period       String
-  createdById  String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id                String        @id @default(uuid())
+  employeeName      String
+  position          String?
+  amount            Decimal       @db.Decimal(18, 2)
+  payDate           DateTime
+  note              String?       @db.Text
+  status            PayrollStatus @default(DRAFT)
+  period            String
+  cashBankAccountId String?
+  createdById       String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
-  createdBy    User?    @relation("PayrollCreatedBy", fields: [createdById], references: [id])
+  createdBy       User?           @relation("PayrollCreatedBy", fields: [createdById], references: [id])
+  cashBankAccount ChartOfAccount? @relation("PayrollCashBankAccount", fields: [cashBankAccountId], references: [id])
 
   @@map("payrolls")
 }
@@ -918,13 +927,15 @@ model CompanySetting {
 // Persediaan sengaja TIDAK ada di sini — nilainya sudah otomatis benar
 // lewat StockBatch (input via Inventory > Stock In), jangan sampai dobel.
 model OpeningBalance {
-  id          String   @id @default(uuid())
-  asOfDate    DateTime @default(now())
-  cashAndBank Decimal  @default(0) @db.Decimal(18, 2)
-  // receivables/payables sudah TIDAK dipakai lagi sejak OpeningBalanceItem
-  // ada (piutang/hutang awal sekarang per-item, bukan angka gabungan) —
-  // kolom dibiarkan ada (bukan dihapus) supaya tidak perlu migration lagi,
+  id       String   @id @default(uuid())
+  asOfDate DateTime @default(now())
+  // cashAndBank/receivables/payables sudah TIDAK dipakai lagi — kas & bank
+  // awal sekarang dicatat sebagai jurnal GL sungguhan per akun bank (lihat
+  // AccountingService.journalOpeningBalanceCash, refType OPENING_BALANCE),
+  // dan piutang/hutang awal lewat OpeningBalanceItem (per pelanggan/vendor).
+  // Kolom dibiarkan ada (bukan dihapus) supaya tidak perlu migration lagi,
   // selalu 0 untuk data baru.
+  cashAndBank Decimal  @default(0) @db.Decimal(18, 2)
   receivables Decimal  @default(0) @db.Decimal(18, 2)
   payables    Decimal  @default(0) @db.Decimal(18, 2)
   note        String?  @db.Text
@@ -981,37 +992,71 @@ model OpeningBalanceSettlement {
 }
 
 model ManualExpense {
-  id          String   @id @default(uuid())
-  date        DateTime
-  description String
+  id                String   @id @default(uuid())
+  date              DateTime
+  description       String
   // Akun Beban dari Buku Besar (kode 8 digit, mis. "62209000")
-  accountCode String
-  accountName String
-  amount      Decimal  @db.Decimal(18, 2)
-  note        String?  @db.Text
-  createdById String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  accountCode       String
+  accountName       String
+  cashBankAccountId String?
+  amount            Decimal  @db.Decimal(18, 2)
+  note              String?  @db.Text
+  createdById       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  createdBy User? @relation("ManualExpenseCreatedBy", fields: [createdById], references: [id])
+  createdBy       User?           @relation("ManualExpenseCreatedBy", fields: [createdById], references: [id])
+  cashBankAccount ChartOfAccount? @relation("ManualExpenseCashBankAccount", fields: [cashBankAccountId], references: [id])
 
   @@map("manual_expenses")
 }
 
 model ManualIncome {
-  id          String   @id @default(uuid())
-  date        DateTime
-  description String
+  id                String   @id @default(uuid())
+  date              DateTime
+  description       String
   // Akun Pendapatan dari Buku Besar (kode 8 digit, mis. "70100000")
-  accountCode String
-  accountName String
-  amount      Decimal  @db.Decimal(18, 2)
-  note        String?  @db.Text
-  createdById String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  accountCode       String
+  accountName       String
+  cashBankAccountId String?
+  amount            Decimal  @db.Decimal(18, 2)
+  note              String?  @db.Text
+  createdById       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  createdBy User? @relation("ManualIncomeCreatedBy", fields: [createdById], references: [id])
+  createdBy       User?           @relation("ManualIncomeCreatedBy", fields: [createdById], references: [id])
+  cashBankAccount ChartOfAccount? @relation("ManualIncomeCashBankAccount", fields: [cashBankAccountId], references: [id])
 
   @@map("manual_income")
+}
+
+enum FixedAssetSource {
+  NEW_PURCHASE     // beli baru — ada arus kas keluar dari bank
+  OPENING_BALANCE  // aset lama, sudah ada sebelum sistem ini dipakai
+}
+
+model FixedAsset {
+  id          String           @id @default(uuid())
+  name        String           // mis. "Toyota Avanza B 1234 XY"
+  // Akun Aktiva Tetap dari Buku Besar (mis. "18103000" Kendaraan)
+  accountCode String
+  accountName String
+  source      FixedAssetSource
+  acquisitionDate                DateTime
+  acquisitionCost                Decimal  @db.Decimal(18, 2)
+  // Cuma dipakai kalau source = OPENING_BALANCE — penyusutan yang sudah
+  // terjadi sebelum sistem ini dipakai.
+  initialAccumulatedDepreciation Decimal  @default(0) @db.Decimal(18, 2)
+  // Cuma dipakai kalau source = NEW_PURCHASE
+  cashBankAccountId String?
+  note              String?  @db.Text
+  createdById       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  createdBy       User?           @relation("FixedAssetCreatedBy", fields: [createdById], references: [id])
+  cashBankAccount ChartOfAccount? @relation("FixedAssetCashBankAccount", fields: [cashBankAccountId], references: [id])
+
+  @@map("fixed_assets")
 }

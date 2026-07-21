@@ -10,12 +10,17 @@ export const testPrisma = new PrismaClient();
 // AccountingService & OpeningBalanceService "sungguhan" (bukan mock) —
 // dipakai test yang perlu memicu jurnal otomatis (Payment, VendorBill, dst)
 // supaya alurnya benar-benar diuji ujung ke ujung, bukan cuma isolated unit.
-export const testOpeningBalanceService = new OpeningBalanceService(testPrisma as any);
+// Urutan penting: OpeningBalanceService sekarang butuh AccountingService
+// (untuk jurnal Saldo Awal Kas/Bank per akun), jadi AccountingService harus
+// dikonstruksi duluan.
 export const testOpeningBalanceItemsService = new OpeningBalanceItemsService(testPrisma as any);
 export const testAccountingService = new AccountingService(
   testPrisma as any,
-  testOpeningBalanceService,
   testOpeningBalanceItemsService,
+);
+export const testOpeningBalanceService = new OpeningBalanceService(
+  testPrisma as any,
+  testAccountingService,
 );
 
 let coaSeeded = false;

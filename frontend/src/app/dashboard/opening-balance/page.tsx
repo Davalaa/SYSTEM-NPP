@@ -13,10 +13,18 @@ const fmt = (n: number) =>
 const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 
+interface CashAccount {
+  code: string;
+  name: string;
+  amount: number;
+  asOfDate: string | null;
+}
+
 // Saldo awal saat mulai pakai sistem ini (migrasi dari sistem lama).
-// Kas & Bank tetap satu angka gabungan. Piutang/Hutang sekarang per-item
-// (per pelanggan/vendor) supaya bisa dilunasi bertahap dan otomatis masuk
-// ke Neraca, Cashflow, AR/AP Aging, dan Lap. Pemasukan/Pengeluaran.
+// Kas & Bank diisi per akun bank (dijurnal sungguhan ke GL, Dr Bank / Kr Laba
+// Belum Dibagi, supaya muncul benar di Buku Besar per bank). Piutang/Hutang
+// per-item (per pelanggan/vendor) supaya bisa dilunasi bertahap dan otomatis
+// masuk ke Neraca, Cashflow, AR/AP Aging, dan Lap. Pemasukan/Pengeluaran.
 // Persediaan tidak di sini — sudah otomatis benar lewat Inventory > Stock In.
 export default function OpeningBalancePage() {
   const [loading, setLoading] = useState(true);
@@ -24,7 +32,9 @@ export default function OpeningBalancePage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const [form, setForm] = useState({ asOfDate: '', cashAndBank: '', note: '' });
+  const [form, setForm] = useState({ asOfDate: '', note: '' });
+  const [cashAccounts, setCashAccounts] = useState<CashAccount[]>([]);
+  const [cashAmounts, setCashAmounts] = useState<Record<string, string>>({});
 
   const [items, setItems] = useState<OpeningBalanceItem[]>([]);
   const [showAddModal, setShowAddModal] = useState<'RECEIVABLE' | 'PAYABLE' | null>(null);
@@ -33,18 +43,22 @@ export default function OpeningBalancePage() {
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [obRes, itemsRes] = await Promise.all([
+      const [obRes, itemsRes, cashRes] = await Promise.all([
         api.get('/opening-balance'),
         api.get('/opening-balance-items'),
+        api.get('/opening-balance/cash-accounts'),
       ]);
       setForm({
         asOfDate: obRes.data.asOfDate
           ? obRes.data.asOfDate.split('T')[0]
           : new Date().toISOString().split('T')[0],
-        cashAndBank: String(obRes.data.cashAndBank ?? 0),
         note: obRes.data.note ?? '',
       });
       setItems(itemsRes.data);
+      setCashAccounts(cashRes.data);
+      setCashAmounts(
+        Object.fromEntries(cashRes.data.map((a: CashAccount) => [a.code, String(a.amount)])),
+      );
     } finally {
       setLoading(false);
     }
@@ -57,6 +71,11 @@ export default function OpeningBalancePage() {
   const set = (field: keyof typeof form, value: string) =>
     setForm((p) => ({ ...p, [field]: value }));
 
+  const setCashAmount = (code: string, value: string) =>
+    setCashAmounts((p) => ({ ...p, [code]: value }));
+
+  const totalCash = Object.values(cashAmounts).reduce((s, v) => s + (Number(v) || 0), 0);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -65,10 +84,17 @@ export default function OpeningBalancePage() {
     try {
       await api.put('/opening-balance', {
         asOfDate: form.asOfDate || undefined,
-        cashAndBank: Number(form.cashAndBank) || 0,
         note: form.note || undefined,
       });
+      await api.put('/opening-balance/cash-accounts', {
+        asOfDate: form.asOfDate || new Date().toISOString().split('T')[0],
+        accounts: cashAccounts.map((a) => ({
+          code: a.code,
+          amount: Number(cashAmounts[a.code]) || 0,
+        })),
+      });
       setMessage('Saldo awal berhasil disimpan.');
+      fetchAll();
     } catch (err: any) {
       setError(err.response?.data?.message ?? 'Gagal menyimpan saldo awal');
     } finally {
@@ -93,7 +119,7 @@ export default function OpeningBalancePage() {
   const payableItems = items.filter((i) => i.type === 'PAYABLE');
   const totalReceivables = receivableItems.reduce((s, i) => s + i.remaining, 0);
   const totalPayables = payableItems.reduce((s, i) => s + i.remaining, 0);
-  const netOpening = (Number(form.cashAndBank) || 0) + totalReceivables - totalPayables;
+  const netOpening = totalCash + totalReceivables - totalPayables;
 
   const renderItemTable = (
     list: OpeningBalanceItem[],
@@ -188,11 +214,12 @@ export default function OpeningBalancePage() {
       <div className="p-6 space-y-6">
         <div className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
           💡 Diisi <strong>satu kali</strong> saat mulai pakai sistem ini, untuk
-          bawa saldo dari sistem/pembukuan lama. Kas &amp; Bank cukup satu
-          angka; Piutang/Hutang diisi per pelanggan/vendor di bawah supaya
-          bisa dilunasi bertahap dan otomatis masuk ke Neraca, Cashflow,
-          AR/AP Aging, serta Lap. Pemasukan/Pengeluaran. Persediaan tidak
-          perlu diisi di sini — input lewat <strong>Inventory &gt; Stock In</strong>.
+          bawa saldo dari sistem/pembukuan lama. Kas &amp; Bank diisi per akun
+          (dijurnal langsung ke Buku Besar); Piutang/Hutang diisi per
+          pelanggan/vendor di bawah supaya bisa dilunasi bertahap dan otomatis
+          masuk ke Neraca, Cashflow, AR/AP Aging, serta Lap.
+          Pemasukan/Pengeluaran. Persediaan tidak perlu diisi di sini — input
+          lewat <strong>Inventory &gt; Stock In</strong>.
         </div>
 
         {message && (
@@ -228,15 +255,32 @@ export default function OpeningBalancePage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Kas &amp; Bank
+                  Kas &amp; Bank per Akun
                 </label>
-                <input
-                  type="number"
-                  value={form.cashAndBank}
-                  onChange={(e) => set('cashAndBank', e.target.value)}
-                  placeholder="0"
-                  className={inputCls}
-                />
+                {cashAccounts.length === 0 ? (
+                  <p className="text-sm text-gray-400">Tidak ada akun kas/bank aktif.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {cashAccounts.map((acc) => (
+                      <div key={acc.code} className="flex items-center gap-3">
+                        <div className="w-48 shrink-0 text-sm text-gray-600">
+                          <span className="font-mono text-xs text-gray-400">{acc.code}</span>{' '}
+                          {acc.name}
+                        </div>
+                        <input
+                          type="number"
+                          value={cashAmounts[acc.code] ?? '0'}
+                          onChange={(e) => setCashAmount(acc.code, e.target.value)}
+                          placeholder="0"
+                          className={inputCls}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="mt-1 text-xs text-gray-400">
+                  Total Kas &amp; Bank: {fmt(totalCash)}
+                </p>
               </div>
 
               <div>

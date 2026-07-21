@@ -9,7 +9,28 @@
       "Bash(npx prisma *)",
       "Bash(\"/c/laragon/bin/mysql/mysql-8.0.30-winx64/bin/mysql.exe\" -u root -h 127.0.0.1 -P 3306 -e \"DESCRIBE users;\" npp_ai_business_system)",
       "Bash(timeout 30 npm run start:dev)",
-      "Read(//tmp/**)"
+      "Read(//tmp/**)",
+      "Bash(node __check_arus_kas_piutang.js)",
+      "Bash(node __check_piutang_gap.js)",
+      "Bash(node __inspect_test_invoices.js)",
+      "Bash(node __delete_test_invoices.js)",
+      "Bash(node __verify_after_delete.js)",
+      "Bash(node __check_double_tax.js)",
+      "Bash(node __check_0003.js)",
+      "Bash(node __fix_invoice_journals.js)",
+      "Bash(node __verify_invoice_fix.js)",
+      "Bash(node __trace_negatives.js)",
+      "Bash(node __verify_fixed_assets.js)",
+      "Bash(node __cleanup_test_asset.js)",
+      "Bash(node __verify_fixed_assets2.js)",
+      "Bash(node __recheck_coa_excel.js)",
+      "Bash(node __check_invoice_race.js)",
+      "Bash(node __verify_stock_value.js)",
+      "Bash(node __cleanup_phantom_stock.js)",
+      "Bash(node __debug_utang_usaha.js)"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\athal\\.claude\\projects\\c--Users-athal-OneDrive-Documents-npp-ai-business-system\\memory"
     ]
   }
 }

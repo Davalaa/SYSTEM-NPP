@@ -9,6 +9,8 @@ interface ManualExpense {
   description: string;
   accountCode: string;
   accountName: string;
+  cashBankAccountId?: string | null;
+  cashBankAccount?: { code: string; name: string } | null;
   amount: number;
   note?: string;
   createdBy?: { id: string; name: string };
@@ -21,6 +23,8 @@ interface CoaAccount {
   name: string;
   type: string;
   isHeader: boolean;
+  isPostable: boolean;
+  isActive: boolean;
 }
 
 const fmt = (n: number) =>
@@ -39,6 +43,7 @@ export default function ManualExpensesPage() {
     description: '',
     accountCode: '62209000',
     accountName: 'By. Administrasi Lainnya',
+    cashBankAccountId: '',
     amount: '',
     note: '',
   });
@@ -74,6 +79,12 @@ export default function ManualExpensesPage() {
       )
     : expenseAccounts;
 
+  // Akun kas/bank aktif — tempat uang beneran keluar
+  const bankAccounts = accounts.filter(a =>
+    a.isActive && a.isPostable && (a.code.startsWith('121') || a.code.startsWith('122'))
+  );
+  const selectedBank = bankAccounts.find(b => b.id === form.cashBankAccountId);
+
   const handleSelectAccount = (acc: CoaAccount) => {
     setForm(p => ({ ...p, accountCode: acc.code, accountName: acc.name }));
     setAcSearch('');
@@ -89,11 +100,12 @@ export default function ManualExpensesPage() {
         description: form.description,
         accountCode: form.accountCode,
         accountName: form.accountName,
+        cashBankAccountId: form.cashBankAccountId || undefined,
         amount: Number(form.amount),
         note: form.note,
       });
       setShowForm(false);
-      setForm({ date: new Date().toISOString().split('T')[0], description: '', accountCode: '62209000', accountName: 'By. Administrasi Lainnya', amount: '', note: '' });
+      setForm({ date: new Date().toISOString().split('T')[0], description: '', accountCode: '62209000', accountName: 'By. Administrasi Lainnya', cashBankAccountId: '', amount: '', note: '' });
       fetchExpenses();
     } catch (err: any) {
       setError(err.response?.data?.message || 'Gagal menyimpan pengeluaran');
@@ -154,6 +166,7 @@ export default function ManualExpensesPage() {
                   <th className="px-4 py-3 text-left">Tanggal</th>
                   <th className="px-4 py-3 text-left">Deskripsi</th>
                   <th className="px-4 py-3 text-left">Akun Beban (COA)</th>
+                  <th className="px-4 py-3 text-left">Bank/Kas</th>
                   <th className="px-4 py-3 text-right">Nominal</th>
                   <th className="px-4 py-3 text-left">Catatan</th>
                   <th className="px-4 py-3 text-left">Dicatat Oleh</th>
@@ -173,6 +186,7 @@ export default function ManualExpensesPage() {
                         <span className="text-gray-600 text-xs">{e.accountName}</span>
                       </div>
                     </td>
+                    <td className="px-4 py-3 text-gray-500 text-xs">{e.cashBankAccount?.name ?? 'Bank BNI'}</td>
                     <td className="px-4 py-3 text-right font-semibold text-gray-900">{fmt(Number(e.amount))}</td>
                     <td className="px-4 py-3 text-gray-500 max-w-[160px] truncate">{e.note || '-'}</td>
                     <td className="px-4 py-3 text-gray-400 text-xs">{e.createdBy?.name || '-'}</td>
@@ -256,6 +270,24 @@ export default function ManualExpensesPage() {
                   onChange={(e) => setForm(p => ({ ...p, amount: e.target.value }))}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
               </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Keluar Dari Bank/Kas</label>
+                <select
+                  value={form.cashBankAccountId}
+                  onChange={(e) => setForm(p => ({ ...p, cashBankAccountId: e.target.value }))}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">(Default Bank BNI)</option>
+                  {bankAccounts.map((b) => (
+                    <option key={b.id} value={b.id}>{b.code} - {b.name}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-gray-500">
+                  Pilih bank/kas yang uangnya benar-benar keluar, supaya saldo per bank di sistem akurat.
+                </p>
+              </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Catatan</label>
                 <input type="text" value={form.note}
@@ -264,7 +296,7 @@ export default function ManualExpensesPage() {
               </div>
 
               <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-xs text-blue-700">
-                💡 Jurnal otomatis: <strong>Dr {form.accountCode} ({form.accountName})</strong> / <strong>Kr Bank BNI (12201000)</strong>
+                💡 Jurnal otomatis: <strong>Dr {form.accountCode} ({form.accountName})</strong> / <strong>Kr {selectedBank ? `${selectedBank.code} (${selectedBank.name})` : 'Bank BNI (12201000)'}</strong>
               </div>
 
               {error && <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-600">{error}</p>}

@@ -11,7 +11,7 @@ interface VendorBillItem {
   discount: number;
   total: number;
   batchNumber?: string | null;
-  expirationDate?: Date | string | null;
+  expiryDate?: Date | string | null;
 }
 
 interface VendorBillData {
@@ -78,7 +78,7 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
       fontSize: 9,
     },
     {
-      text: formatDate(item.expirationDate),
+      text: formatDate(item.expiryDate),
       alignment: 'center',
       fontSize: 9,
     },

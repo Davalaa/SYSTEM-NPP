@@ -157,10 +157,10 @@ export const DEFAULT_COA: CoaEntry[] = [
   { code: '52020000', name: 'By. Angkut Pembelian', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '52000000', cashFlowCategory: 'OPERATING' },
   { code: '52030000', name: 'Retur Pembelian', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '52000000', cashFlowCategory: 'OPERATING' },
   { code: '53000000', name: 'Pot. Pembelian', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
-  { code: '54000000', name: '....', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
+  { code: '54000000', name: 'Harga Pokok Penjualan (Realized)', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
   { code: '55000000', name: '....', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
   { code: '58000000', name: 'By. Lainnya', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
-  { code: '59000000', name: 'Harga Pokok Penjualan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
+  { code: '59000000', name: 'Saldo Akhir Persediaan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '50000000', cashFlowCategory: 'OPERATING' },
 
   // ═══════════════════════════════════════════════════════════════════
   // 6x000000 — BEBAN USAHA
@@ -234,7 +234,7 @@ export const DEFAULT_COA: CoaEntry[] = [
   { code: '80300000', name: 'Selisih Pembayaran', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
   { code: '80400000', name: 'Biaya Bunga Pinjaman Bank', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'FINANCING' },
   { code: '80900000', name: 'By. Lainnya', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
-  { code: '80999900', name: 'Pajak Penghasilan Badan', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
+  { code: '80999900', name: 'Pajak Badan Kini', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
 ];
 
 
@@ -263,7 +263,7 @@ export const ACC = {
   SELISIH_BAYAR_PENDAPATAN: '70300000',
 
   // HPP
-  HPP: '59000000',
+  HPP: '54000000',
 
   // Beban Usaha
   ANGKUT_PENJUALAN: '61040000',
@@ -273,8 +273,21 @@ export const ACC = {
   // Beban Non-Operasional
   SELISIH_BAYAR_BEBAN: '80300000',
 
+  // Ekuitas
+  LABA_BELUM_DIBAGI: '32010000', // counter-account jurnal saldo awal kas/bank
+
   // Alias lama — backward compat
   UTANG_PPN_KELUARAN: '22062000',
   POTONGAN_PEMBELIAN: '53000000',
   BIAYA_ANGKUT_PEMBELIAN: '52020000',
+};
+
+// Akun Akumulasi Penyusutan spesifik per jenis Aset Tetap — 18200000 sendiri
+// header (isPostable: false), tidak boleh dijurnal langsung. Tanah sengaja
+// tidak ada (tanah tidak disusutkan).
+export const AKUMULASI_PENYUSUTAN_BY_ASSET: Record<string, string> = {
+  '18102000': '18201000', // Gedung
+  '18103000': '18202000', // Kendaraan
+  '18104000': '18203000', // Peralatan Kantor
+  '18105000': '18204000', // Perabot Kantor
 };

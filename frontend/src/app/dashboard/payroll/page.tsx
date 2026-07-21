@@ -7,11 +7,22 @@ import type { Payroll } from '@/lib/types';
 const fmt = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
+interface CoaAccount {
+  id: string;
+  code: string;
+  name: string;
+  isPostable: boolean;
+  isActive: boolean;
+}
+
 export default function PayrollPage() {
   const [payrolls, setPayrolls] = useState<Payroll[]>([]);
+  const [bankAccounts, setBankAccounts] = useState<CoaAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [payLoading, setPayLoading] = useState<string | null>(null);
+  const [payTarget, setPayTarget] = useState<Payroll | null>(null);
+  const [payBankId, setPayBankId] = useState('');
+  const [payLoading, setPayLoading] = useState(false);
   const [form, setForm] = useState({
     employeeName: '', position: '', amount: '', payDate: '', period: '', note: '',
   });
@@ -24,7 +35,18 @@ export default function PayrollPage() {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  const fetchBankAccounts = useCallback(async () => {
+    try {
+      const r = await api.get('/accounting/coa');
+      setBankAccounts(
+        r.data.filter((a: CoaAccount) => a.isActive && a.isPostable && (a as any).code?.startsWith('12')),
+      );
+    } catch {
+      // fallback: empty
+    }
+  }, []);
+
+  useEffect(() => { fetch(); fetchBankAccounts(); }, [fetch, fetchBankAccounts]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,10 +62,23 @@ export default function PayrollPage() {
     } finally { setFormLoading(false); }
   };
 
-  const handlePay = async (id: string) => {
-    setPayLoading(id);
-    try { await api.patch(`/payroll/${id}/pay`); fetch(); }
-    finally { setPayLoading(null); }
+  const openPayModal = (p: Payroll) => {
+    setPayTarget(p);
+    setPayBankId(bankAccounts[0]?.id ?? '');
+  };
+
+  const confirmPay = async () => {
+    if (!payTarget) return;
+    setPayLoading(true);
+    try {
+      await api.patch(`/payroll/${payTarget.id}/pay`, {
+        cashBankAccountId: payBankId || undefined,
+      });
+      setPayTarget(null);
+      fetch();
+    } finally {
+      setPayLoading(false);
+    }
   };
 
   const totalPaid  = payrolls.filter(p => p.status === 'PAID').reduce((s, p) => s + Number(p.amount), 0);
@@ -100,6 +135,7 @@ export default function PayrollPage() {
                   <th className="px-4 py-3 text-left">Periode</th>
                   <th className="px-4 py-3 text-left">Tanggal Bayar</th>
                   <th className="px-4 py-3 text-right">Nominal</th>
+                  <th className="px-4 py-3 text-left">Bank/Kas</th>
                   <th className="px-4 py-3 text-left">Status</th>
                   <th className="px-4 py-3 text-left">Aksi</th>
                 </tr>
@@ -114,6 +150,9 @@ export default function PayrollPage() {
                       {new Date(p.payDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-gray-900">{fmt(Number(p.amount))}</td>
+                    <td className="px-4 py-3 text-gray-500 text-xs">
+                      {p.status === 'PAID' ? (p.cashBankAccount?.name ?? 'Bank BNI') : '-'}
+                    </td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                         p.status === 'PAID' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
@@ -124,11 +163,10 @@ export default function PayrollPage() {
                     <td className="px-4 py-3">
                       {p.status === 'DRAFT' && (
                         <button
-                          onClick={() => handlePay(p.id)}
-                          disabled={payLoading === p.id}
-                          className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50 disabled:opacity-50"
+                          onClick={() => openPayModal(p)}
+                          className="rounded px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50"
                         >
-                          {payLoading === p.id ? 'Memproses...' : '💸 Bayar'}
+                          💸 Bayar
                         </button>
                       )}
                     </td>
@@ -178,6 +216,53 @@ export default function PayrollPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Pay Confirmation Modal */}
+      {payTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+            <h3 className="font-semibold text-gray-900">Bayar Gaji</h3>
+            <p className="mt-1 text-sm text-gray-600">
+              {payTarget.employeeName} — {fmt(Number(payTarget.amount))}
+            </p>
+
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Keluar Dari Bank/Kas
+              </label>
+              <select
+                value={payBankId}
+                onChange={(e) => setPayBankId(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              >
+                <option value="">(Default Bank BNI)</option>
+                {bankAccounts.map((b) => (
+                  <option key={b.id} value={b.id}>{b.code} - {b.name}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-[11px] text-gray-500">
+                Pilih bank/kas yang uangnya benar-benar keluar, supaya saldo per bank di sistem akurat.
+              </p>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                onClick={() => setPayTarget(null)}
+                className="rounded-lg px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
+              >
+                Batal
+              </button>
+              <button
+                onClick={confirmPay}
+                disabled={payLoading}
+                className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+              >
+                {payLoading ? 'Memproses...' : '💸 Bayar Sekarang'}
+              </button>
+            </div>
           </div>
         </div>
       )}

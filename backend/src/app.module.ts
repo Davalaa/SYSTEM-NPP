@@ -30,6 +30,7 @@ import { AccountingModule } from './modules/accounting/accounting.module';
 import { PayrollModule } from './modules/payroll/payroll.module';
 import { ManualExpensesModule } from './modules/manual-expenses/manual-expenses.module';
 import { ManualIncomeModule } from './modules/manual-income/manual-income.module';
+import { FixedAssetsModule } from './modules/fixed-assets/fixed-assets.module';
 import { CompanySettingsModule } from './modules/company-settings/company-settings.module';
 import { OotOrdersModule } from './modules/oot-orders/oot-orders.module';
 import { IncomingOotLettersModule } from './modules/incoming-oot-letters/incoming-oot-letters.module';
@@ -72,6 +73,7 @@ import { OpeningBalanceItemsModule } from './modules/opening-balance-items/openi
     PayrollModule,
     ManualExpensesModule,
     ManualIncomeModule,
+    FixedAssetsModule,
     CompanySettingsModule,
     OotOrdersModule,
     IncomingOotLettersModule,

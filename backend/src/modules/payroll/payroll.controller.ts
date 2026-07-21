@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { PayrollService } from './payroll.service';
 import { CreatePayrollDto } from './dto/create-payroll.dto';
+import { MarkPayrollPaidDto } from './dto/mark-payroll-paid.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 
@@ -28,8 +29,12 @@ export class PayrollController {
   }
 
   @Patch(':id/pay')
-  markPaid(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.service.markPaid(id, user.id);
+  markPaid(
+    @Param('id') id: string,
+    @Body() dto: MarkPayrollPaidDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.service.markPaid(id, user.id, dto);
   }
 
   @Delete(':id')

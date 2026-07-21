@@ -227,6 +227,7 @@ export class DashboardService {
       totalStockIn,
       totalStockOut,
       stockBalances,
+      stockBatches,
       latestStockMovements,
     ] = await Promise.all([
       this.prisma.product.count(),
@@ -255,6 +256,16 @@ export class DashboardService {
         },
       }),
 
+      // Nilai persediaan riil dihitung dari harga per-batch (harga yang
+      // sungguhan diinput di Vendor Bill saat barang masuk) — sama seperti
+      // cara stockOut() menghitung HPP — supaya konsisten dengan saldo
+      // Persediaan di Neraca. Harga master produk cuma fallback untuk stok
+      // lama yang tidak punya data batch sama sekali.
+      this.prisma.stockBatch.findMany({
+        where: { quantity: { gt: 0 } },
+        select: { productId: true, warehouseId: true, quantity: true, price: true },
+      }),
+
       this.prisma.stockMovement.findMany({
         take: 10,
         orderBy: {
@@ -267,12 +278,32 @@ export class DashboardService {
       }),
     ]);
 
+    const batchByKey = new Map<string, { quantity: number; value: number }>();
+    for (const batch of stockBatches) {
+      const key = `${batch.productId}|${batch.warehouseId}`;
+      const existing = batchByKey.get(key) ?? { quantity: 0, value: 0 };
+      existing.quantity += batch.quantity;
+      existing.value += batch.quantity * Number(batch.price);
+      batchByKey.set(key, existing);
+    }
+
+    const stockValue = (stock: (typeof stockBalances)[number]) => {
+      const batchInfo = batchByKey.get(`${stock.productId}|${stock.warehouseId}`);
+      const batchQty = batchInfo?.quantity ?? 0;
+      const batchValue = batchInfo?.value ?? 0;
+      // Sisa kuantitas yang tidak tercakup data batch (stok lama) dinilai
+      // pakai harga master produk sebagai estimasi, sama seperti fallback
+      // di stockOut().
+      const legacyQty = Math.max(0, stock.quantity - batchQty);
+      return batchValue + legacyQty * Number(stock.product.purchasePrice);
+    };
+
     const totalStockQuantity = stockBalances.reduce((sum, stock) => {
       return sum + stock.quantity;
     }, 0);
 
     const totalStockValue = stockBalances.reduce((sum, stock) => {
-      return sum + stock.quantity * Number(stock.product.purchasePrice);
+      return sum + stockValue(stock);
     }, 0);
 
     const lowStockProducts = stockBalances
@@ -302,8 +333,7 @@ export class DashboardService {
         }
 
         result[warehouseId].totalQuantity += stock.quantity;
-        result[warehouseId].totalValue +=
-          stock.quantity * Number(stock.product.purchasePrice);
+        result[warehouseId].totalValue += stockValue(stock);
 
         return result;
       },

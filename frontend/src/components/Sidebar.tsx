@@ -57,12 +57,13 @@ const menuItems = [
       { label: 'Payroll / Gaji',    href: '/dashboard/payroll',              icon: '💼', module: 'payroll' },
       { label: 'Pengeluaran',       href: '/dashboard/manual-expenses',      icon: '🧾', module: 'manual-expenses' },
       { label: 'Pemasukan',         href: '/dashboard/manual-income',        icon: '💰', module: 'manual-income' },
+      { label: 'Aset Tetap',        href: '/dashboard/fixed-assets',         icon: '🏢', module: 'fixed-assets' },
     ],
   },
   {
     group: '7. Laporan Keuangan Resmi',
     items: [
-      { label: 'Neraca',             href: '/dashboard/reports/balance-sheet', icon: '⚖️', module: 'reports' },
+      { label: 'Neraca',             href: '/dashboard/reports/balance-sheet-formal', icon: '⚖️', module: 'reports' },
       { label: 'Laba Rugi',          href: '/dashboard/reports/profit-loss',   icon: '💹', module: 'reports' },
       { label: 'Arus Kas',           href: '/dashboard/reports/cash-flow',     icon: '🌊', module: 'reports' },
       { label: 'Perubahan Ekuitas',  href: '/dashboard/reports/equity',        icon: '🏛️', module: 'reports' },

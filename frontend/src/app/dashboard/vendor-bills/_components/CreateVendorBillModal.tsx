@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import SearchableSelect from '@/components/SearchableSelect';
 import type { PurchaseOrder, POReceivingProgress, Warehouse } from '@/lib/types';
+import { convertPrice, convertQuantity, getUnitOptions } from '@/lib/unitConversion';
 
 interface Props {
   po: PurchaseOrder;
@@ -15,8 +16,10 @@ interface Props {
 interface Row {
   purchaseOrderItemId: string;
   productName: string;
-  unit: string;
-  remainingQty: number;
+  unit: string; // satuan yang dipilih SEKARANG (default = satuan PO, bisa diganti)
+  baseUnit: string;
+  unitConversions: { unitName: string; conversionFactor: number; isBase: boolean }[];
+  remainingQtyBase: number; // sisa dalam baseUnit — tidak berubah walau unit diganti
   quantity: string;
   price: string;
   discount: string;
@@ -24,6 +27,19 @@ interface Row {
   expiryDate: string;
   batchNumber: string;
 }
+
+// getUnitOptions() cuma butuh unit + unitConversions — bikin objek minimal
+// yang bentuknya cocok tanpa perlu Product utuh (id, code, dll tidak ada di
+// payload receiving-progress).
+const unitOptionsFor = (r: Pick<Row, 'baseUnit' | 'unitConversions'>) =>
+  getUnitOptions({ unit: r.baseUnit, unitConversions: r.unitConversions } as any);
+
+// Sisa dalam satuan yang SEDANG dipilih user (bisa beda dari satuan PO kalau
+// vendor kirim dalam satuan lain) — fallback ke angka baseUnit kalau
+// konversinya entah kenapa tidak bulat/tidak dikenal.
+const remainingInSelectedUnit = (
+  r: Pick<Row, 'baseUnit' | 'unitConversions' | 'remainingQtyBase' | 'unit'>,
+) => convertQuantity(unitOptionsFor(r), r.remainingQtyBase, r.baseUnit, r.unit) ?? r.remainingQtyBase;
 
 const fmt = (n: number) =>
   n.toLocaleString('id-ID', {
@@ -62,12 +78,17 @@ export default function CreateVendorBillModal({ po, onDone, onCancel }: Props) {
       setRows(
         withRemaining.map((i) => {
           const poItem = priceByItemId.get(i.purchaseOrderItemId);
+          const baseRow = {
+            unit: i.unit,
+            baseUnit: i.baseUnit,
+            unitConversions: i.unitConversions,
+            remainingQtyBase: i.remainingQty,
+          };
           return {
             purchaseOrderItemId: i.purchaseOrderItemId,
             productName: i.productName,
-            unit: i.unit,
-            remainingQty: i.remainingQty,
-            quantity: String(i.remainingQty),
+            ...baseRow,
+            quantity: String(remainingInSelectedUnit(baseRow)),
             price: String(poItem?.price ?? 0),
             discount: String(poItem?.discount ?? 0),
             taxRate: '0',
@@ -82,6 +103,30 @@ export default function CreateVendorBillModal({ po, onDone, onCancel }: Props) {
 
   const setRow = (index: number, patch: Partial<Row>) => {
     setRows((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  };
+
+  // Ganti satuan penerimaan (mis. vendor kirim lepasan "Strip" padahal PO-nya
+  // "Box") — qty & harga yang sudah diisi ikut convert, sama seperti di form
+  // Purchase Order, supaya subtotal tidak berubah drastis cuma karena ganti
+  // satuan.
+  const handleUnitChange = (index: number, newUnit: string) => {
+    const row = rows[index];
+    const options = unitOptionsFor(row);
+    const convertedQty = convertQuantity(options, Number(row.quantity) || 0, row.unit, newUnit);
+    const convertedPrice = convertPrice(options, Number(row.price) || 0, row.unit, newUnit);
+
+    if (convertedQty === null) {
+      alert(
+        `Tidak bisa dikonversi dari "${row.unit}" ke "${newUnit}" secara bulat. Gunakan satuan yang lebih kecil.`,
+      );
+      return;
+    }
+
+    setRow(index, {
+      unit: newUnit,
+      quantity: String(convertedQty),
+      ...(convertedPrice !== null ? { price: String(convertedPrice) } : {}),
+    });
   };
 
   const lineTotal = (r: Row) => {
@@ -106,9 +151,10 @@ export default function CreateVendorBillModal({ po, onDone, onCancel }: Props) {
 
     for (const r of activeRows) {
       const qty = Number(r.quantity) || 0;
-      if (qty > r.remainingQty) {
+      const remaining = remainingInSelectedUnit(r);
+      if (qty > remaining) {
         return setError(
-          `Qty ${r.productName} melebihi sisa yang belum ditagih (sisa: ${r.remainingQty})`,
+          `Qty ${r.productName} melebihi sisa yang belum ditagih (sisa: ${remaining} ${r.unit})`,
         );
       }
       if (!r.expiryDate) return setError(`ED wajib diisi untuk ${r.productName}`);
@@ -223,7 +269,8 @@ export default function CreateVendorBillModal({ po, onDone, onCancel }: Props) {
               <thead className="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
                 <tr>
                   <th className="px-2 py-2 min-w-[180px]">Item</th>
-                  <th className="px-2 py-2 w-24">Sisa</th>
+                  <th className="px-2 py-2 w-28">Sisa</th>
+                  <th className="px-2 py-2 w-28">Satuan Terima</th>
                   <th className="px-2 py-2 w-24">Qty Diterima</th>
                   <th className="px-2 py-2 w-28">Harga</th>
                   <th className="px-2 py-2 w-20">Disc %</th>
@@ -236,17 +283,30 @@ export default function CreateVendorBillModal({ po, onDone, onCancel }: Props) {
               <tbody className="divide-y divide-gray-100">
                 {rows.map((r, index) => (
                   <tr key={r.purchaseOrderItemId} className="align-top">
-                    <td className="px-2 py-2 text-gray-900">
-                      {r.productName}
-                      <div className="text-xs text-gray-400">{r.unit}</div>
+                    <td className="px-2 py-2 text-gray-900">{r.productName}</td>
+                    <td className="px-2 py-2 font-medium text-gray-700 whitespace-nowrap">
+                      {remainingInSelectedUnit(r)} <span className="text-gray-400">{r.unit}</span>
                     </td>
-                    <td className="px-2 py-2 text-gray-500">{r.remainingQty}</td>
+                    <td className="px-2 py-2">
+                      <select
+                        title="Satuan terima"
+                        value={r.unit}
+                        onChange={(e) => handleUnitChange(index, e.target.value)}
+                        className={inputCls}
+                      >
+                        {unitOptionsFor(r).map((o) => (
+                          <option key={o.unitName} value={o.unitName}>
+                            {o.unitName}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
                     <td className="px-2 py-2">
                       <input
                         type="number"
                         title="Qty diterima"
                         min={0}
-                        max={r.remainingQty}
+                        max={remainingInSelectedUnit(r)}
                         value={r.quantity}
                         onChange={(e) => setRow(index, { quantity: e.target.value })}
                         className={inputCls}

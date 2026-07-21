@@ -40,14 +40,17 @@ function getBulanKode(date: Date): string {
 }
 
 export interface DocNumberParams {
-  /** Prisma client (any) untuk query count */
+  /** Prisma client — WAJIB `tx` dari `$transaction`, bukan `this.prisma`.
+   *  `SELECT ... FOR UPDATE` di bawah hanya efektif mengunci selama transaksi
+   *  masih terbuka; dipakai di luar transaksi, lock-nya langsung lepas
+   *  setelah statement selesai dan tidak mencegah apa-apa. */
   prisma: any;
   /** Kode dokumen, mis. 'JL', 'PB', 'VB', 'SO', 'QB' */
   docCode: string;
   /** Field nama kolom di tabel, mis. 'invoiceNo', 'purchaseOrderNo' */
   fieldName: string;
-  /** Nama tabel Prisma delegate (prisma[model]), mis. 'invoice', 'purchaseOrder' */
-  model: string;
+  /** Nama tabel SQL asli (sesuai `@@map` di schema.prisma), mis. 'invoices', 'purchase_orders' */
+  tableName: string;
   /** Tanggal dokumen (default: sekarang) */
   date?: Date;
 }
@@ -55,29 +58,58 @@ export interface DocNumberParams {
 /**
  * Generate nomor dokumen NPP dengan format: {SEQ}/{KODE}/{MMYY}
  *
- * Nomor urut dihitung dari jumlah dokumen yang sudah ada dengan prefix
- * {KODE}/{MMYY} yang sama pada bulan itu, lalu ditambahkan 1.
- * Dengan cara ini nomor urut reset otomatis setiap bulan baru.
+ * Nomor urut diambil dari NOMOR TERBESAR yang sudah ada di database
+ * untuk bulan & kode yang sama, lalu ditambahkan 1.
+ *
+ * ⚠️  Kenapa TIDAK pakai COUNT:
+ *   Jika ada dokumen yang dihapus (gap), count() akan menghasilkan nomor
+ *   yang sudah pernah dipakai → P2002 unique constraint error.
+ *   Contoh: ada 0001, 0002, 0004 → count=3 → seq=4 → CONFLICT dengan 0004!
+ *
+ * ✅  Pakai MAX:
+ *   Ambil nomor terbesar yang ada (mis. 0004), lalu +1 = 0005. Aman.
+ *
+ * ⚠️  Kenapa `SELECT ... FOR UPDATE` (raw query), bukan `findFirst` + isolation level:
+ *   Sebelumnya pakai `findFirst` di dalam transaksi `SERIALIZABLE`, dengan asumsi
+ *   itu cukup mencegah 2 request bersamaan menghasilkan nomor yang sama. Ternyata
+ *   TIDAK — di MySQL/InnoDB, `SERIALIZABLE` mengubah `SELECT` biasa jadi *shared*
+ *   locking read, dan 2 transaksi boleh sama-sama pegang shared lock di baris yang
+ *   sama secara bersamaan. Akibatnya 2 transaksi bisa sama-sama baca MAX yang sama,
+ *   sama-sama hitung nomor yang sama, dan baru bentrok saat INSERT → P2002
+ *   (kejadian nyata: 2 invoice race, lihat riwayat perbaikan 2026-07-20).
+ *   `FOR UPDATE` eksplisit mengambil *exclusive* lock, jadi transaksi kedua
+ *   benar-benar menunggu transaksi pertama commit sebelum baca nomor berikutnya.
  *
  * @example
- *   // Juli 2026, invoice ke-169:
- *   await generateDocNo({ prisma, docCode: 'JL', fieldName: 'invoiceNo', model: 'invoice' })
- *   // → "0169/JL/0726"
+ *   // Juli 2026, invoice terakhir = 0003/JL/0726:
+ *   await generateDocNo({ prisma: tx, docCode: 'JL', fieldName: 'invoiceNo', tableName: 'invoices' })
+ *   // → "0004/JL/0726"
  */
 export async function generateDocNo(params: DocNumberParams): Promise<string> {
-  const { prisma, docCode, fieldName, model, date = new Date() } = params;
+  const { prisma, docCode, fieldName, tableName, date = new Date() } = params;
 
-  const bulan = getBulanKode(date);
   const mmyy   = getMmYy(date);
   const prefix  = `/${docCode}/${mmyy}`;   // mis. "/JL/0726"
 
-  // Hitung dokumen yang sudah ada pada bulan & kode yang sama
-  const count: number = await prisma[model].count({
-    where: {
-      [fieldName]: { endsWith: prefix },
-    },
-  });
+  // Ambil dokumen dengan nomor terbesar di bulan & kode yang sama, dengan
+  // exclusive lock (FOR UPDATE) supaya transaksi lain yang mencoba generate
+  // nomor untuk bulan+kode yang sama harus menunggu transaksi ini selesai.
+  // orderBy string descending bekerja karena format 4-digit zero-padded
+  // memastikan urutan leksikografis = urutan numerik (0001 < 0002 < ... < 9999).
+  const rows = (await prisma.$queryRawUnsafe(
+    `SELECT \`${fieldName}\` FROM \`${tableName}\` WHERE \`${fieldName}\` LIKE ? ORDER BY \`${fieldName}\` DESC LIMIT 1 FOR UPDATE`,
+    `%${prefix}`,
+  )) as Array<Record<string, string>>;
 
-  const seq = String(count + 1).padStart(4, '0');
+  let nextSeq = 1;
+  if (rows.length > 0) {
+    // Format: "0169/JL/0726" → ambil bagian pertama sebelum "/"
+    const lastSeq = parseInt(rows[0][fieldName].split('/')[0], 10);
+    if (!isNaN(lastSeq)) {
+      nextSeq = lastSeq + 1;
+    }
+  }
+
+  const seq = String(nextSeq).padStart(4, '0');
   return `${seq}/${docCode}/${mmyy}`;
 }

@@ -613,6 +613,43 @@ export class ReportsService {
     const trialBalance = await this.accountingService.getTrialBalance(range);
     const getBal = (code: string) => trialBalance.find((a) => a.code === code)?.balance || 0;
 
+    // Rincian saldo per akun leaf di bawah suatu header (by prefix kode 2
+    // digit — aman karena digit pertama COA menandai kategori: 10=Aset,
+    // 20=Kewajiban, 30=Ekuitas, 40=Pendapatan, 50=HPP, 60=Beban Usaha,
+    // 70=Pendapatan Non-Op, 80=Beban Non-Op, tidak ada tabrakan prefix).
+    // Dipakai buat breakdown yang sebelumnya cuma stub `{}`/hardcode 0.
+    const byPrefix = (prefix: string): Record<string, number> => {
+      const out: Record<string, number> = {};
+      for (const acc of trialBalance) {
+        if (acc.isHeader || !acc.code.startsWith(prefix) || acc.balance === 0) continue;
+        out[`${acc.code} - ${acc.name}`] = acc.balance;
+      }
+      return out;
+    };
+
+    const dateFilter =
+      range.from || range.to
+        ? { date: { ...(range.from ? { gte: range.from } : {}), ...(range.to ? { lte: range.to } : {}) } }
+        : {};
+    const [manualExpenseGroups, manualIncomeGroups] = await Promise.all([
+      this.prisma.manualExpense.groupBy({
+        by: ['accountCode', 'accountName'],
+        where: dateFilter,
+        _sum: { amount: true },
+      }),
+      this.prisma.manualIncome.groupBy({
+        by: ['accountCode', 'accountName'],
+        where: dateFilter,
+        _sum: { amount: true },
+      }),
+    ]);
+    const manualExpenseByAccount = Object.fromEntries(
+      manualExpenseGroups.map((g) => [`${g.accountCode} - ${g.accountName}`, Number(g._sum.amount ?? 0)]),
+    );
+    const manualIncomeByAccount = Object.fromEntries(
+      manualIncomeGroups.map((g) => [`${g.accountCode} - ${g.accountName}`, Number(g._sum.amount ?? 0)]),
+    );
+
     // ── I. PENDAPATAN ───────────────────────────────────────────────────
     const penjualanBersih = getBal('40000000');
 
@@ -624,7 +661,8 @@ export class ReportsService {
     const bebanUsaha = getBal('6000000');
     const bebanPenjualan = getBal('6100000');
     const bebanUmumAdmin = getBal('6200000');
-    
+    const payrollExpense = getBal('62101000'); // By. Gaji dan Tunjangan — akun yang dipakai journalPayrollPaid
+
     const labaUsaha = labaKotor - bebanUsaha;
 
     // ── IV. PENDAPATAN & BEBAN NON-OPERASIONAL ─────────────────────────
@@ -656,7 +694,7 @@ export class ReportsService {
       bebanUsaha: {
         bebanPenjualan,
         bebanUmumAdmin: {
-          payroll: 0, // Not explicitly separated in COA rollup
+          payroll: payrollExpense,
           total: bebanUmumAdmin,
         },
         total: bebanUsaha,
@@ -665,11 +703,11 @@ export class ReportsService {
 
       pendapatanBebanLain: {
         pendapatanLain: {
-          byAccount: {},
+          byAccount: byPrefix('70'),
           total: pendapatanLain,
         },
         bebanLain: {
-          byAccount: {},
+          byAccount: byPrefix('80'),
           total: bebanLain,
         },
         net: netPendapatanBebanLain,
@@ -687,12 +725,12 @@ export class ReportsService {
       cogs,
       grossProfit: labaKotor,
       operatingExpenses: {
-        payroll: 0,
-        manualExpenseByAccount: {},
+        payroll: payrollExpense,
+        manualExpenseByAccount,
         total: bebanUsaha,
       },
       otherIncome: {
-        manualIncomeByAccount: {},
+        manualIncomeByAccount,
         total: pendapatanLain,
       },
       netProfit: labaSetelahPajak,
@@ -725,14 +763,15 @@ export class ReportsService {
     const getBal = (code: string) => trialBalance.find((a) => a.code === code)?.balance || 0;
 
     // ── SALDO AWAL (migrasi, di luar GL) ──────────────────────────────────
-    // OpeningBalance.cashAndBank & OpeningBalanceItem (piutang/hutang awal
-    // sub-ledger) tidak pernah dijurnal ke GL — jadi tidak ikut ke
-    // getTrialBalance() di atas. Ditambahkan manual di sini supaya Neraca
-    // tetap mencerminkan saldo awal migrasi, dengan entri penyeimbang di
-    // ekuitas (lihat openingBalanceEquityContribution di bawah) supaya
-    // Neraca tetap balance (Aset = Kewajiban + Ekuitas).
-    const opening = await this.openingBalance.get();
-    const includeOpening = new Date(opening.asOfDate) <= asOfDate;
+    // OpeningBalanceItem (piutang/hutang awal sub-ledger) tidak pernah
+    // dijurnal ke GL — jadi tidak ikut ke getTrialBalance() di atas.
+    // Ditambahkan manual di sini supaya Neraca tetap mencerminkan saldo awal
+    // migrasi, dengan entri penyeimbang di ekuitas (lihat
+    // openingBalanceEquityContribution di bawah) supaya Neraca tetap balance
+    // (Aset = Kewajiban + Ekuitas). Saldo awal Kas & Bank TIDAK di sini lagi
+    // — sekarang dijurnal sungguhan per akun bank (lihat
+    // AccountingService.journalOpeningBalanceCash), jadi sudah otomatis
+    // ikut ke getTrialBalance() / getBal('12000000') di bawah.
     const openingItemTotals = await this.openingBalanceItems.getOutstandingTotals(asOfDate);
     const openingGrossTotals = await this.openingBalanceItems.getGrossTotals(asOfDate);
     const openingReceivableSettlements = await this.openingBalanceItems.getSettlementTotals(
@@ -747,30 +786,39 @@ export class ReportsService {
     // ── AKTIVA (ASET) ────────────────────────────────────────────────────
     const kasSetaraKas =
       getBal('12000000') +
-      (includeOpening ? Number(opening.cashAndBank) : 0) +
       openingReceivableSettlements -
       openingPayableSettlements;
     const investasi = getBal('11000000');
-    const piutang = getBal('13000000') + openingItemTotals.receivables;
+    // Piutang dipecah 3 baris sesuai Neraca Excel (Piutang Usaha/Pegawai/
+    // Lain-lain) — openingItemTotals (sub-ledger Saldo Awal per pelanggan)
+    // cuma relevan buat Piutang Usaha, bukan Pegawai/Lain-lain.
+    const piutangUsaha = getBal('13010000') + openingItemTotals.receivables;
+    const piutangPegawai = getBal('13020000');
+    const piutangLainLain = getBal('13030000') + getBal('13090000');
+    const piutang = piutangUsaha + piutangPegawai + piutangLainLain;
     const pembayaranDimuka = getBal('14000000');
     const persediaan = getBal('15010000'); // Note: ini bukan header di excel tapi leaf dari 10000000
     const pajakDibayarDimuka = getBal('16000000');
     const biayaDibayarDimuka = getBal('17000000');
-    
+
     const aktivaTetap = getBal('18000000');
-    
-    // Untuk Aktiva Tetap Breakdown
+
+    // Untuk Aktiva Tetap Breakdown — per jenis aset sesuai Neraca Excel
+    const tanah = getBal('18101000');
+    const gedung = getBal('18102000');
+    const kendaraan = getBal('18103000');
+    const peralatanKantor = getBal('18104000');
+    const perabotKantor = getBal('18105000');
     const hargaPerolehan = getBal('18100000');
     const akumulasiPenyusutan = getBal('18200000'); // normalnya contra-asset (kalau expense/asset normal, ini akan negatif)
 
-    // Saldo awal (opening cash/AR/AP) menambah nilai riil di atas, jadi total
+    // Saldo awal (opening AR/AP) menambah nilai riil di atas, jadi total
     // grup Aset Lancar (dihitung dari sum lokal di bawah) sudah termasuknya —
     // tapi getBal('10000000') murni dari GL, jadi perlu ditambah delta yang
-    // sama supaya konsisten dengan komponennya.
+    // sama supaya konsisten dengan komponennya. Kas & Bank tidak perlu lagi
+    // di sini karena sudah masuk GL (lihat catatan kasSetaraKas di atas).
     const openingCashContribution =
-      (includeOpening ? Number(opening.cashAndBank) : 0) +
-      openingReceivableSettlements -
-      openingPayableSettlements;
+      openingReceivableSettlements - openingPayableSettlements;
     const totalAktiva =
       getBal('10000000') + openingCashContribution + openingItemTotals.receivables;
 
@@ -790,15 +838,15 @@ export class ReportsService {
 
     const totalEkuitas = getBal('30000000');
 
-    // Saldo awal migrasi (cash + piutang/hutang awal) diakui sekali di
-    // ekuitas saat pertama kali dicatat — pakai nilai GROSS (bukan sisa
-    // setelah settlement), karena settlement sudah self-balancing di sisi
+    // Saldo awal migrasi piutang/hutang awal diakui sekali di ekuitas saat
+    // pertama kali dicatat — pakai nilai GROSS (bukan sisa setelah
+    // settlement), karena settlement sudah self-balancing di sisi
     // aset/kewajiban saja (kas naik/turun vs AR/AP turun/naik, tidak
-    // menyentuh ekuitas lagi).
+    // menyentuh ekuitas lagi). Kas & Bank tidak di sini lagi — jurnal saldo
+    // awal per bank sudah punya penyeimbang ekuitasnya sendiri di GL
+    // (Cr Laba Belum Dibagi), sudah otomatis masuk getBal('30000000').
     const openingBalanceEquityContribution =
-      (includeOpening ? Number(opening.cashAndBank) : 0) +
-      openingGrossTotals.receivables -
-      openingGrossTotals.payables;
+      openingGrossTotals.receivables - openingGrossTotals.payables;
 
     // Selisih = Aktiva - (Kewajiban + Ekuitas)
     // Di akuntansi murni, pendapatan dan beban masuk ke Laba Tahun Berjalan di ekuitas
@@ -816,16 +864,25 @@ export class ReportsService {
         aktivaLancar: {
           kasSetaraKas,
           investasi,
+          piutangUsaha,
+          piutangPegawai,
+          piutangLainLain,
           piutang,
+          uangMuka: pembayaranDimuka,
           pembayaranDimuka,
           persediaan,
-          pajakDibayarDimuka,
           biayaDibayarDimuka,
+          pajakDibayarDimuka,
           total: kasSetaraKas + investasi + piutang + pembayaranDimuka + persediaan + pajakDibayarDimuka + biayaDibayarDimuka,
         },
         aktivaTetap: {
-          hargaPerolehan,
+          tanah,
+          gedung,
+          kendaraan,
+          peralatanKantor,
+          perabotKantor,
           akumulasiPenyusutan,
+          hargaPerolehan,
           total: aktivaTetap,
         },
         totalAktiva,
@@ -1102,7 +1159,17 @@ export class ReportsService {
     const pembelianAsetTetap = -deltaAsetTetap;
     const penjualanAsetTetap = 0; // TODO: tambahkan jika ada modul disposal aset
 
-    const kasNetInvestasi = pembelianAsetTetap + penjualanAsetTetap;
+    // Akun INVESTING lain yang belum diitemize satu-satu di atas (mis.
+    // Deposito, Saham) — supaya tidak diam-diam hilang dari rekonsiliasi,
+    // sama seperti lainnyaOperasi di Aktivitas Operasi.
+    const lainnyaInvestasi = await this.accountingService.getCashFlowCategoryDelta({
+      category: 'INVESTING',
+      fromDate,
+      toDate,
+      excludeCodes: ['18101000', '18102000', '18103000', '18104000', '18105000'],
+    });
+
+    const kasNetInvestasi = pembelianAsetTetap + penjualanAsetTetap + lainnyaInvestasi;
 
     // ── III. AKTIVITAS PENDANAAN ──────────────────────────────────────────
     // Penambahan Modal (Equity, saldo normal kredit)
@@ -1129,7 +1196,17 @@ export class ReportsService {
       endDate: toDate,
     }));
 
-    const kasNetPendanaan = penambahanModal + pinjaman - dividen;
+    // Akun FINANCING lain yang belum diitemize satu-satu di atas — termasuk
+    // Laba Belum Dibagi (32010000), tempat jurnal Saldo Awal Kas/Bank per
+    // akun bank di-Cr (lihat AccountingService.journalOpeningBalanceCash).
+    const lainnyaPendanaan = await this.accountingService.getCashFlowCategoryDelta({
+      category: 'FINANCING',
+      fromDate,
+      toDate,
+      excludeCodes: ['31101000', '31102000', '31103000', '25020000', '32020000'],
+    });
+
+    const kasNetPendanaan = penambahanModal + pinjaman - dividen + lainnyaPendanaan;
 
     // ── REKONSILIASI ──────────────────────────────────────────────────────
     const kasAwal = bsBegin.aktiva.aktivaLancar.kasSetaraKas;
@@ -1182,6 +1259,7 @@ export class ReportsService {
       aktivitasInvestasi: {
         pembelianAsetTetap, // negatif = kas keluar
         penjualanAsetTetap,
+        lainnyaInvestasi, // akun INVESTING lain yang belum diitemize
         kasNetInvestasi,
       },
 
@@ -1189,6 +1267,7 @@ export class ReportsService {
         penambahanModal,
         pinjaman,
         dividen: -dividen,
+        lainnyaPendanaan, // akun FINANCING lain yang belum diitemize (termasuk Saldo Awal Kas/Bank)
         kasNetPendanaan,
       },
 

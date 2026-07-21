@@ -12,11 +12,11 @@ interface ProfitLossResponse {
   marginPercent: number;
   operatingExpenses: {
     payroll: number;
-    manualExpenseByCategory: Record<string, number>;
+    manualExpenseByAccount: Record<string, number>;
     total: number;
   };
   otherIncome: {
-    manualIncomeByCategory: Record<string, number>;
+    manualIncomeByAccount: Record<string, number>;
     total: number;
   };
   netProfit: number;
@@ -31,21 +31,6 @@ function formatRupiah(value: number) {
     maximumFractionDigits: 0,
   });
 }
-
-const categoryLabels: Record<string, string> = {
-  FEE_MARKETING: 'Fee Marketing',
-  BIAYA_OPERASIONAL: 'Biaya Operasional',
-  BIAYA_ADMINISTRASI: 'Biaya Administrasi',
-  PPN: 'PPN',
-  BIAYA_LAINNYA: 'Biaya Lainnya',
-};
-
-const incomeCategoryLabels: Record<string, string> = {
-  PPN: 'PPN (Refund/Kelebihan Bayar)',
-  BUNGA_BANK: 'Pendapatan Bunga Bank',
-  REFUND_VENDOR: 'Refund dari Vendor',
-  PENDAPATAN_LAINNYA: 'Pendapatan Lainnya',
-};
 
 export default function ProfitLossPage() {
   const [data, setData] = useState<ProfitLossResponse | null>(null);
@@ -156,15 +141,15 @@ export default function ProfitLossPage() {
                     <td className="py-2 text-gray-600">Beban Payroll</td>
                     <td className="py-2 text-right text-red-600">- {formatRupiah(data.operatingExpenses?.payroll || 0)}</td>
                   </tr>
-                  {Object.entries(data.operatingExpenses?.manualExpenseByCategory || {}).map(([cat, amount]) => (
-                    <tr key={cat}>
-                      <td className="py-2 text-gray-600">Beban {categoryLabels[cat] ?? cat}</td>
+                  {Object.entries(data.operatingExpenses?.manualExpenseByAccount || {}).map(([account, amount]) => (
+                    <tr key={account}>
+                      <td className="py-2 text-gray-600">Beban {account}</td>
                       <td className="py-2 text-right text-red-600">- {formatRupiah(amount as number)}</td>
                     </tr>
                   ))}
-                  {Object.entries(data.otherIncome?.manualIncomeByCategory || {}).map(([cat, amount]) => (
-                    <tr key={cat}>
-                      <td className="py-2 text-gray-600">{incomeCategoryLabels[cat] ?? cat}</td>
+                  {Object.entries(data.otherIncome?.manualIncomeByAccount || {}).map(([account, amount]) => (
+                    <tr key={account}>
+                      <td className="py-2 text-gray-600">Pendapatan Lain: {account}</td>
                       <td className="py-2 text-right text-green-600">+ {formatRupiah(amount as number)}</td>
                     </tr>
                   ))}

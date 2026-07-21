@@ -206,7 +206,7 @@ export function buildInvoicePdf(
   const rightRows = [
     { label: 'No Transaksi', value: invoice.invoiceNo },
     { label: 'Tanggal', value: formatDateShort(invoice.invoiceDate ?? invoice.createdAt) },
-    { label: 'Tanggal Jt', value: formatDateShort(invoice.dueDate) },
+    { label: 'Tanggal Jatuh Tempo', value: formatDateShort(invoice.dueDate) },
     { label: 'Pelanggan', value: `${invoice.customer.code}-${invoice.customer.name}` },
     { label: 'Alamat', value: invoice.customer.address ?? '-' },
   ];

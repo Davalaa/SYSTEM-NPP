@@ -44,7 +44,7 @@ export default function CreateVendorPaymentModal({ bill, onDone, onCancel }: Pro
   useEffect(() => {
     api.get('/accounting/coa')
       .then((res) => {
-        const banks = res.data.filter((acc: any) => acc.isPostable && acc.cashFlowCategory !== 'EXCLUDED' && (acc.code.startsWith('121') || acc.code.startsWith('122')));
+        const banks = res.data.filter((acc: any) => acc.isActive && acc.isPostable && (acc.code.startsWith('121') || acc.code.startsWith('122')));
         setBankAccounts(banks);
         if (banks.length > 0) setCashBankAccountId(banks[0].id);
       })

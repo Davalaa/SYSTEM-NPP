@@ -1,8 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { JournalRefType, AccountType, SalesOrderChannel } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ACC, DEFAULT_COA } from './accounting.constants';
-import { OpeningBalanceService } from '../opening-balance/opening-balance.service';
+import { ACC, DEFAULT_COA, AKUMULASI_PENYUSUTAN_BY_ASSET } from './accounting.constants';
 import { OpeningBalanceItemsService } from '../opening-balance-items/opening-balance-items.service';
 
 // Item untuk jurnal sederhana (1 debit – 1 credit per baris)
@@ -23,7 +22,6 @@ export interface TaxableItem {
 export class AccountingService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly openingBalance: OpeningBalanceService,
     private readonly openingBalanceItems: OpeningBalanceItemsService,
   ) {}
 
@@ -210,11 +208,13 @@ export class AccountingService implements OnModuleInit {
       channel?: SalesOrderChannel;
       shippingCost?: number;
       discount?: number;
+      globalTax?: number;
       createdById?: string;
     },
   ) {
     const dpp = items.reduce((sum, item) => sum + item.subtotal, 0);
-    const totalTax = items.reduce((sum, item) => sum + item.taxAmount, 0);
+    const totalTax =
+      items.reduce((sum, item) => sum + item.taxAmount, 0) + (options?.globalTax ?? 0);
     const shippingCost = options?.shippingCost ?? 0;
     const discount = options?.discount ?? 0;
     const channel = options?.channel ?? 'REGULER';
@@ -399,6 +399,131 @@ export class AccountingService implements OnModuleInit {
   }
 
   /**
+   * Saldo awal kas/bank per akun — dijurnal sungguhan ke GL (bukan angka
+   * tempelan di Neraca lagi), supaya muncul benar di Buku Besar per akun
+   * bank dan otomatis terekonsiliasi di Laporan Arus Kas.
+   *
+   * Dr {akun bank} / Cr Laba Belum Dibagi (32010000) — saldo awal migrasi
+   * diperlakukan sebagai akumulasi laba dari sebelum sistem ini dipakai.
+   *
+   * Idempotent: jurnal lama untuk akun bank ini (refType OPENING_BALANCE,
+   * refId = ChartOfAccount.id bank tsb) dihapus dulu sebelum bikin yang baru,
+   * supaya edit ulang saldo awal tidak menumpuk jurnal duplikat. amount <= 0
+   * berarti "kosongkan" — jurnal lama dihapus, tidak ada jurnal baru dibuat.
+   */
+  async journalOpeningBalanceCash(
+    bankAccountCode: string,
+    amount: number,
+    asOfDate: Date,
+    createdById?: string,
+  ) {
+    const bankAccount = await this.resolveAccount(bankAccountCode);
+
+    const existing = await this.prisma.journalEntry.findFirst({
+      where: { refType: 'OPENING_BALANCE', refId: bankAccount.id },
+    });
+    if (existing) {
+      await this.prisma.journalEntry.delete({ where: { id: existing.id } });
+    }
+
+    if (amount <= 0) return null;
+
+    return this.createJournal({
+      date: asOfDate,
+      description: `Saldo Awal - ${bankAccount.name}`,
+      refType: 'OPENING_BALANCE',
+      refId: bankAccount.id,
+      lines: [
+        {
+          debitCode: bankAccountCode,
+          creditCode: ACC.LABA_BELUM_DIBAGI,
+          amount,
+          description: `Saldo awal - ${bankAccount.name}`,
+        },
+      ],
+      createdById,
+    });
+  }
+
+  /**
+   * Aset Tetap dibeli baru → Dr Akun Aset (sesuai jenis) / Cr Bank spesifik
+   * (fallback Bank BNI)
+   */
+  async journalFixedAssetPurchase(
+    assetId: string,
+    accountCode: string,
+    amount: number,
+    assetName: string,
+    date: Date,
+    createdById?: string,
+    cashBankAccountCode?: string,
+  ) {
+    const bankCode = cashBankAccountCode || ACC.BANK_BNI;
+
+    return this.createJournal({
+      date,
+      description: `Pembelian Aset Tetap - ${assetName}`,
+      refType: 'FIXED_ASSET',
+      refId: assetId,
+      lines: [{ debitCode: accountCode, creditCode: bankCode, amount }],
+      createdById,
+    });
+  }
+
+  /**
+   * Aset Tetap lama (sudah ada sebelum sistem ini dipakai) → dijurnal sebagai
+   * saldo awal, sama pola dengan journalOpeningBalanceCash:
+   *   Dr Akun Aset (harga perolehan penuh)
+   *     Cr Akumulasi Penyusutan (kalau ada penyusutan sebelum cut-off)
+   *     Cr Laba Belum Dibagi (sisa/nilai buku bersih)
+   */
+  async journalFixedAssetOpeningBalance(
+    assetId: string,
+    accountCode: string,
+    acquisitionCost: number,
+    initialAccumulatedDepreciation: number,
+    assetName: string,
+    date: Date,
+    createdById?: string,
+  ) {
+    const lines: JournalLine[] = [];
+
+    // Tanah tidak punya akun Akumulasi Penyusutan sendiri (tanah tidak
+    // disusutkan) — kalau tetap ada nilai penyusutan yang diinput untuk
+    // Tanah, abaikan seluruhnya (bukan cuma baris jurnalnya) supaya total
+    // Dr aset tetap sama dengan acquisitionCost penuh.
+    const depreciationAccount = AKUMULASI_PENYUSUTAN_BY_ASSET[accountCode];
+    const appliedDepreciation = depreciationAccount ? initialAccumulatedDepreciation : 0;
+    const netBookValue = acquisitionCost - appliedDepreciation;
+
+    if (appliedDepreciation > 0) {
+      lines.push({
+        debitCode: accountCode,
+        creditCode: depreciationAccount,
+        amount: appliedDepreciation,
+        description: `Akumulasi penyusutan awal - ${assetName}`,
+      });
+    }
+    if (netBookValue > 0) {
+      lines.push({
+        debitCode: accountCode,
+        creditCode: ACC.LABA_BELUM_DIBAGI,
+        amount: netBookValue,
+        description: `Saldo awal aset tetap (nilai buku) - ${assetName}`,
+      });
+    }
+
+    return this.createJournal({
+      date,
+      description: `Saldo Awal Aset Tetap - ${assetName}`,
+      refType: 'FIXED_ASSET',
+      refId: assetId,
+      lines,
+      createdById,
+    });
+  }
+
+  /**
    * Close with Adjustment — jurnal selisih bayar otomatis
    * Jika remainingAmount > 0 (kurang bayar):
    *   Dr Selisih Pembayaran Beban (80300000) / Cr Piutang Pelanggan (13010000)
@@ -443,27 +568,31 @@ export class AccountingService implements OnModuleInit {
     });
   }
 
-  /** Gaji dibayar → Beban Gaji Umum (D) vs Bank BNI (K) */
+  /** Gaji dibayar → Beban Gaji Umum (D) vs Bank spesifik (K, fallback Bank BNI) */
   async journalPayrollPaid(
     payrollId: string,
     amount: number,
     employee: string,
     createdById?: string,
+    cashBankAccountCode?: string,
   ) {
+    const bankCode = cashBankAccountCode || ACC.BANK_BNI;
+
     return this.createJournal({
       date: new Date(),
       description: `Pembayaran gaji - ${employee}`,
       refType: 'PAYROLL',
       refId: payrollId,
-      // Dr Beban Gaji Umum (62101000) / Cr Bank BNI (12201000)
-      lines: [{ debitCode: ACC.BEBAN_GAJI_UMUM, creditCode: ACC.BANK_BNI, amount }],
+      // Dr Beban Gaji Umum (62101000) / Cr Bank Spesifik
+      lines: [{ debitCode: ACC.BEBAN_GAJI_UMUM, creditCode: bankCode, amount }],
       createdById,
     });
   }
 
   /**
    * Pengeluaran manual — menggunakan accountCode 8-digit langsung
-   * Dr {accountCode dari COA} / Cr Bank BNI (12201000)
+   * Dr {accountCode dari COA} / Cr Bank spesifik (fallback Bank BNI kalau
+   * tidak dipilih)
    */
   async journalManualExpense(
     expenseId: string,
@@ -471,20 +600,23 @@ export class AccountingService implements OnModuleInit {
     description: string,
     accountCode: string,
     createdById?: string,
+    cashBankAccountCode?: string,
   ) {
+    const bankCode = cashBankAccountCode || ACC.BANK_BNI;
+
     return this.createJournal({
       date: new Date(),
       description,
       refType: 'MANUAL_EXPENSE',
       refId: expenseId,
-      lines: [{ debitCode: accountCode, creditCode: ACC.BANK_BNI, amount }],
+      lines: [{ debitCode: accountCode, creditCode: bankCode, amount }],
       createdById,
     });
   }
 
   /**
    * Pemasukan manual — menggunakan accountCode 8-digit langsung
-   * Dr Bank BNI (12201000) / Cr {accountCode dari COA}
+   * Dr Bank spesifik (fallback Bank BNI kalau tidak dipilih) / Cr {accountCode dari COA}
    */
   async journalManualIncome(
     incomeId: string,
@@ -492,14 +624,17 @@ export class AccountingService implements OnModuleInit {
     description: string,
     accountCode: string,
     createdById?: string,
+    cashBankAccountCode?: string,
   ) {
+    const bankCode = cashBankAccountCode || ACC.BANK_BNI;
+
     return this.createJournal({
       date: new Date(),
       description,
       refType: 'MANUAL_INCOME',
       refId: incomeId,
       lines: [
-        { debitCode: ACC.BANK_BNI, creditCode: accountCode, amount },
+        { debitCode: bankCode, creditCode: accountCode, amount },
       ],
       createdById,
     });
@@ -776,7 +911,7 @@ export class AccountingService implements OnModuleInit {
       payrolls,
       manualExpenses,
       manualIncomes,
-      opening,
+      openingCashAgg,
       openingReceivableSettlements,
       openingPayableSettlements,
     ] = await Promise.all([
@@ -788,12 +923,18 @@ export class AccountingService implements OnModuleInit {
       }),
       this.prisma.manualExpense.aggregate({ _sum: { amount: true } }),
       this.prisma.manualIncome.aggregate({ _sum: { amount: true } }),
-      this.openingBalance.get(),
+      // Saldo awal kas/bank — sekarang jumlah semua jurnal OPENING_BALANCE
+      // per akun bank (lihat journalOpeningBalanceCash), bukan lagi angka
+      // tempelan OpeningBalance.cashAndBank.
+      this.prisma.journalEntryLine.aggregate({
+        where: { journalEntry: { refType: 'OPENING_BALANCE' } },
+        _sum: { amount: true },
+      }),
       this.openingBalanceItems.getSettlementTotals('RECEIVABLE'),
       this.openingBalanceItems.getSettlementTotals('PAYABLE'),
     ]);
 
-    const openingCash = Number(opening.cashAndBank);
+    const openingCash = Number(openingCashAgg._sum.amount ?? 0);
     const totalIn =
       Number(payments._sum.amount ?? 0) +
       Number(manualIncomes._sum.amount ?? 0) +

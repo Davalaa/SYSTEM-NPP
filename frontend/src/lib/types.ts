@@ -272,6 +272,7 @@ export interface SalesOrder {
   createdBy: Pick<User, 'id' | 'name'> | null;
   confirmedBy: Pick<User, 'id' | 'name'> | null;
   confirmedAt: string | null;
+  invoices?: Pick<Invoice, 'id' | 'invoiceNo'>[];
 }
 
 export type InvoiceStatus =
@@ -370,6 +371,10 @@ export interface POReceivingProgress {
     productId: string;
     productName: string;
     unit: string;
+    // baseUnit + unitConversions: satuan dasar produk & daftar konversinya —
+    // orderedQty/receivedQty/remainingQty di bawah SELALU dalam baseUnit.
+    baseUnit: string;
+    unitConversions: { unitName: string; conversionFactor: number; isBase: boolean }[];
     orderedQty: number;
     receivedQty: number;
     remainingQty: number;
@@ -585,6 +590,8 @@ export interface Payroll {
   period: string;
   status: PayrollStatus;
   note: string | null;
+  cashBankAccountId?: string | null;
+  cashBankAccount?: { code: string; name: string } | null;
   createdBy: Pick<User, 'id' | 'name'> | null;
   createdAt: string;
 }

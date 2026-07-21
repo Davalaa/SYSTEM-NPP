@@ -35,6 +35,7 @@ const MODULES: { key: string; label: string }[] = [
   { key: 'payroll', label: 'Payroll / Gaji' },
   { key: 'manual-expenses', label: 'Pengeluaran' },
   { key: 'manual-income', label: 'Pemasukan' },
+  { key: 'fixed-assets', label: 'Aset Tetap' },
   { key: 'reports', label: 'Laporan' },
   { key: 'approvals', label: 'Approvals' },
   { key: 'users', label: 'Users' },
