@@ -9,13 +9,20 @@ interface CashFlowResponse {
   aktivitasOperasi: {
     labaSebelumPajak: number;
     penyesuaian: { penyusutan: number };
+    arusKasSebelumModalKerja: number;
     perubahanModalKerja: {
       piutangUsaha: number;
+      piutangPegawai: number;
+      piutangLainLain: number;
+      uangMuka: number;
       persediaan: number;
+      biayaDibayarDimuka: number;
       pajakDibayarDimuka: number;
       hutangUsaha: number;
+      hutangLain: number;
       pajakYMHDibayar: number;
       bebanYMHDibayar: number;
+      bebanPajak: number;
       lainnyaOperasi: number;
     };
     kasNetOperasi: number;
@@ -153,17 +160,28 @@ export default function CashFlowStatementPage() {
                 </h3>
                 <table className="w-full text-sm">
                   <tbody className="divide-y divide-gray-100">
-                    <tr><td className="py-2 text-gray-600">Laba Sebelum Pajak</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.labaSebelumPajak)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Penyusutan</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.penyesuaian.penyusutan)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Δ Piutang Usaha</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.piutangUsaha)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Δ Persediaan</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.persediaan)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Δ Pajak Dibayar Dimuka</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakDibayarDimuka)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Δ Hutang Usaha</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.hutangUsaha)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Δ Hutang Pajak</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakYMHDibayar)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Δ Beban MHD</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.bebanYMHDibayar)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Δ Akun Operasi Lainnya</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.lainnyaOperasi)}</td></tr>
+                    <tr><td className="py-2 text-gray-600">Laba (Rugi) Sebelum Pajak Penghasilan</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.labaSebelumPajak)}</td></tr>
+                    <tr><td className="py-2 pl-3 text-xs text-gray-500">Penyusutan Aset Tetap</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.penyesuaian.penyusutan)}</td></tr>
+                    <tr className="border-t border-gray-200">
+                      <td className="py-2 font-medium text-gray-700">Arus Kas Operasi Sebelum Perubahan Modal Kerja</td>
+                      <td className="py-2 text-right font-medium text-gray-900">{formatRupiah(data.aktivitasOperasi.arusKasSebelumModalKerja)}</td>
+                    </tr>
+                    <tr><td colSpan={2} className="pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Perubahan Modal Kerja</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Piutang Usaha</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.piutangUsaha)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Piutang Pegawai</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.piutangPegawai)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Piutang Lain-lain</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.piutangLainLain)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Uang Muka</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.uangMuka)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Persediaan</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.persediaan)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Biaya Dibayar Dimuka</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.biayaDibayarDimuka)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Pajak Dibayar Dimuka</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakDibayarDimuka)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Hutang Usaha</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.hutangUsaha)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Hutang Lain</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.hutangLain)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Pajak Yang Masih Harus Dibayar</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakYMHDibayar)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Beban Yang Masih Harus Dibayar</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.bebanYMHDibayar)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-gray-600">Beban Pajak</td><td className="py-1.5 text-right text-gray-900">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.bebanPajak)}</td></tr>
+                    <tr><td className="py-1.5 pl-3 text-xs text-gray-400">Akun Operasi Lainnya</td><td className="py-1.5 text-right text-gray-500">{formatRupiah(data.aktivitasOperasi.perubahanModalKerja.lainnyaOperasi)}</td></tr>
                     <tr className="border-t-2 border-gray-300">
-                      <td className="py-3 font-bold text-gray-900">Kas Bersih Operasi</td>
+                      <td className="py-3 font-bold text-gray-900">Kas Bersih Dari Aktivitas Operasi</td>
                       <td className="py-3 text-right font-bold text-gray-900">{formatRupiah(data.aktivitasOperasi.kasNetOperasi)}</td>
                     </tr>
                   </tbody>
@@ -195,8 +213,8 @@ export default function CashFlowStatementPage() {
                 <table className="w-full text-sm">
                   <tbody className="divide-y divide-gray-100">
                     <tr><td className="py-2 text-gray-600">Penambahan Modal</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasPendanaan.penambahanModal)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Pinjaman</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasPendanaan.pinjaman)}</td></tr>
-                    <tr><td className="py-2 text-gray-600">Dividen</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasPendanaan.dividen)}</td></tr>
+                    <tr><td className="py-2 text-gray-600">Pinjaman Bank</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasPendanaan.pinjaman)}</td></tr>
+                    <tr><td className="py-2 text-gray-600">Pembayaran Dividen</td><td className="py-2 text-right text-gray-900">{formatRupiah(data.aktivitasPendanaan.dividen)}</td></tr>
                     <tr className="border-t-2 border-gray-300">
                       <td className="py-3 font-bold text-gray-900">Kas Bersih Pendanaan</td>
                       <td className="py-3 text-right font-bold text-gray-900">{formatRupiah(data.aktivitasPendanaan.kasNetPendanaan)}</td>

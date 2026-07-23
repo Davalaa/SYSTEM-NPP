@@ -68,6 +68,7 @@ const menuItems = [
       { label: 'Laba Rugi',          href: '/dashboard/reports/profit-loss',   icon: '💹', module: 'reports' },
       { label: 'Arus Kas',           href: '/dashboard/reports/cash-flow',     icon: '🌊', module: 'reports' },
       { label: 'Perubahan Ekuitas',  href: '/dashboard/reports/equity',        icon: '🏛️', module: 'reports' },
+      { label: 'Catatan Laporan Keuangan', href: '/dashboard/reports/financial-notes', icon: '📝', module: 'reports' },
     ],
   },
   {

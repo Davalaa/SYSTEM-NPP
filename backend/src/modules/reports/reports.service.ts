@@ -1097,54 +1097,107 @@ export class ReportsService {
       includeChildren: true,
     });
 
-    // Perubahan Modal Kerja
+    // Pinjaman (Utang Lain - Pemegang Saham, 25020000) dihitung di sini juga
+    // (bukan cuma di Pendanaan di bawah) karena perlu dikeluarkan dari
+    // "Hutang Lain" versi Operasi supaya tidak dobel-hitung — akun ini
+    // cashFlowCategory-nya FINANCING, bukan OPERATING.
+    const pinjaman = await this.accountingService.getBalance({
+      accountCode: '25020000',
+      startDate: fromDate,
+      endDate: toDate,
+    });
+
+    // Perubahan Modal Kerja — 12 baris persis sesuai Laporan Arus Kas Excel:
+    // Piutang Usaha/Pegawai/Lain-lain, Uang Muka, Persediaan, Biaya & Pajak
+    // Dibayar Dimuka, Hutang Usaha, Hutang Lain, Pajak YMH Dibayar, Beban
+    // YMH Dibayar, Beban Pajak. Sebelumnya piutang cuma 1 baris gabungan dan
+    // beberapa akun (Uang Muka, Biaya Dibayar Dimuka, Hutang Lain) tidak
+    // diitemize sama sekali (kebawa ke "lainnyaOperasi").
     // Aturan: kenaikan ASET = penggunaan kas (-), kenaikan LIABILITAS = sumber kas (+)
-    const deltaAR =
-      bsEnd.aktiva.aktivaLancar.piutang -
-      bsBegin.aktiva.aktivaLancar.piutang;
+    const deltaPiutangUsaha =
+      bsEnd.aktiva.aktivaLancar.piutangUsaha -
+      bsBegin.aktiva.aktivaLancar.piutangUsaha;
+    const deltaPiutangPegawai =
+      bsEnd.aktiva.aktivaLancar.piutangPegawai -
+      bsBegin.aktiva.aktivaLancar.piutangPegawai;
+    const deltaPiutangLainLain =
+      bsEnd.aktiva.aktivaLancar.piutangLainLain -
+      bsBegin.aktiva.aktivaLancar.piutangLainLain;
+    const deltaUangMuka =
+      bsEnd.aktiva.aktivaLancar.uangMuka -
+      bsBegin.aktiva.aktivaLancar.uangMuka;
     const deltaPersediaan =
       bsEnd.aktiva.aktivaLancar.persediaan -
       bsBegin.aktiva.aktivaLancar.persediaan;
+    const deltaBiayaDibayarDimuka =
+      bsEnd.aktiva.aktivaLancar.biayaDibayarDimuka -
+      bsBegin.aktiva.aktivaLancar.biayaDibayarDimuka;
     const deltaPPNMasukan =
       bsEnd.aktiva.aktivaLancar.pajakDibayarDimuka -
       bsBegin.aktiva.aktivaLancar.pajakDibayarDimuka;
     const deltaHutangUsaha =
       bsEnd.kewajibanDanEkuitas.kewajibanLancar.utangSupplier -
       bsBegin.kewajibanDanEkuitas.kewajibanLancar.utangSupplier;
+    // Hutang Lain = seluruh grup 25000000 (Leasing + Pemegang Saham +
+    // Lainnya) dikurangi pergerakan Pemegang Saham (sudah dihitung terpisah
+    // sebagai `pinjaman` di Pendanaan), ditambah Uang Muka Pelanggan
+    // (21020000) — Excel tidak punya baris terpisah untuk Uang Muka
+    // Pelanggan, jadi digabung ke sini sebagai "utang lain" operasional.
+    const deltaUangMukaPelanggan =
+      bsEnd.kewajibanDanEkuitas.kewajibanLancar.uangMukaPelanggan -
+      bsBegin.kewajibanDanEkuitas.kewajibanLancar.uangMukaPelanggan;
+    const deltaUtangLainLainTotal =
+      bsEnd.kewajibanDanEkuitas.kewajibanLancar.utangLainLain -
+      bsBegin.kewajibanDanEkuitas.kewajibanLancar.utangLainLain;
+    const deltaHutangLain = deltaUtangLainLainTotal - pinjaman + deltaUangMukaPelanggan;
     const deltaHutangPPN =
       bsEnd.kewajibanDanEkuitas.kewajibanLancar.utangPajak -
       bsBegin.kewajibanDanEkuitas.kewajibanLancar.utangPajak;
     const deltaBebanMHD =
       bsEnd.kewajibanDanEkuitas.kewajibanLancar.biayaYMHDibayar -
       bsBegin.kewajibanDanEkuitas.kewajibanLancar.biayaYMHDibayar;
+    // Beban Pajak: kas keluar untuk Pajak Penghasilan Badan. Placeholder —
+    // sama seperti getProfitLoss().pajakPenghasilan (PPh Badan belum
+    // diimplementasi, TODO), jadi selalu 0 hari ini tapi otomatis aktif
+    // begitu itu diisi nanti.
+    const bebanPajak = -pl.pajakPenghasilan.total;
 
-    // Akun OPERATING lain yang belum diitemize satu-satu di atas (mis.
-    // Piutang Pegawai, Uang Muka Pelanggan/Pembelian, Biaya Dibayar Dimuka,
-    // Utang Lain-lain) — supaya tidak diam-diam hilang dari rekonsiliasi.
+    // Akun OPERATING lain yang belum diitemize satu-satu di atas — supaya
+    // tidak diam-diam hilang dari rekonsiliasi kalau ada akun baru
+    // ditambahkan ke kategori OPERATING di kemudian hari.
     const lainnyaOperasi = await this.accountingService.getCashFlowCategoryDelta({
       category: 'OPERATING',
       fromDate,
       toDate,
       excludeCodes: [
         '13010000', '13020000', '13030000', '13090000',
+        '14010000', '14010200',
         '15010000',
         '16010000', '16020000', '16030000', '16040000',
-        '21010000',
+        '17010000', '17020000', '17090000',
+        '21010000', '21020000',
         '22010000', '22020000', '22030000', '22040000', '22050000',
         '22060000', '22061000', '22062000', '22070000',
         '24010000', '24020000', '24090000',
+        '25010000', '25090000',
       ],
     });
 
     const kasNetOperasi =
       labaSebelumPajak +
       penyusutan -
-      deltaAR -
+      deltaPiutangUsaha -
+      deltaPiutangPegawai -
+      deltaPiutangLainLain -
+      deltaUangMuka -
       deltaPersediaan -
+      deltaBiayaDibayarDimuka -
       deltaPPNMasukan +
       deltaHutangUsaha +
+      deltaHutangLain +
       deltaHutangPPN +
       deltaBebanMHD +
+      bebanPajak +
       lainnyaOperasi;
 
     // ── II. AKTIVITAS INVESTASI ───────────────────────────────────────────
@@ -1179,14 +1232,8 @@ export class ReportsService {
       endDate: toDate,
       includeChildren: true,
     });
-    // Pinjaman (Utang Lain - Pemegang Saham): LIABILITY, saldo normal kredit
-    // -> naik saat dipinjam (kas masuk), turun saat dilunasi (kas keluar) —
-    // tanda getBalance() sudah pas, tidak perlu dibalik.
-    const pinjaman = await this.accountingService.getBalance({
-      accountCode: '25020000',
-      startDate: fromDate,
-      endDate: toDate,
-    });
+    // Pinjaman (Utang Lain - Pemegang Saham) sudah dihitung di atas (dipakai
+    // juga untuk mengeluarkan Pemegang Saham dari "Hutang Lain" Operasi).
     // Dividen: EQUITY, dibayar = Dr Deviden/Cr Kas -> getBalance() (kredit -
     // debit) jadi NEGATIF saat dividen dibayar. Dibalik supaya `dividen`
     // merepresentasikan nominal dividen dibayar sebagai angka positif.
@@ -1244,14 +1291,21 @@ export class ReportsService {
         penyesuaian: {
           penyusutan,
         },
+        arusKasSebelumModalKerja: labaSebelumPajak + penyusutan,
         perubahanModalKerja: {
-          piutangUsaha: -deltaAR,           // - = kenaikan piutang (kas keluar)
-          persediaan: -deltaPersediaan,     // - = kenaikan stok (kas keluar)
-          pajakDibayarDimuka: -deltaPPNMasukan, // - = kenaikan PPN Masukan (kas keluar)
-          hutangUsaha: deltaHutangUsaha,    // + = kenaikan hutang (kas masuk)
-          pajakYMHDibayar: deltaHutangPPN, // + = kenaikan hutang PPN (kas masuk)
-          bebanYMHDibayar: deltaBebanMHD,  // + = kenaikan beban MHD (kas masuk)
-          lainnyaOperasi,                  // akun OPERATING lain yang belum diitemize
+          piutangUsaha: -deltaPiutangUsaha,       // - = kenaikan piutang (kas keluar)
+          piutangPegawai: -deltaPiutangPegawai,   // - = kenaikan piutang (kas keluar)
+          piutangLainLain: -deltaPiutangLainLain, // - = kenaikan piutang (kas keluar)
+          uangMuka: -deltaUangMuka,               // - = kenaikan uang muka (kas keluar)
+          persediaan: -deltaPersediaan,           // - = kenaikan stok (kas keluar)
+          biayaDibayarDimuka: -deltaBiayaDibayarDimuka, // - = kenaikan biaya dimuka (kas keluar)
+          pajakDibayarDimuka: -deltaPPNMasukan,   // - = kenaikan pajak dimuka (kas keluar)
+          hutangUsaha: deltaHutangUsaha,          // + = kenaikan hutang (kas masuk)
+          hutangLain: deltaHutangLain,            // + = kenaikan hutang lain (kas masuk)
+          pajakYMHDibayar: deltaHutangPPN,        // + = kenaikan hutang PPN (kas masuk)
+          bebanYMHDibayar: deltaBebanMHD,         // + = kenaikan beban MHD (kas masuk)
+          bebanPajak,                             // - = pajak penghasilan badan dibayar (placeholder, PPh Badan belum diimplementasi)
+          lainnyaOperasi,                         // akun OPERATING lain yang belum diitemize
         },
         kasNetOperasi,
       },
@@ -1377,6 +1431,173 @@ export class ReportsService {
 
       // Rincian setoran modal per pemegang saham
       perShareholder,
+    };
+  }
+
+  // ─── Catatan Laporan Keuangan (Notes to Financial Statements) ─────────
+
+  /**
+   * 16 catatan persis sesuai sheet Excel — merinci sub-akun di balik tiap
+   * angka besar di Neraca (1-10, per tanggal `asOfDate`) dan Laba Rugi
+   * (11-16, per periode `from`-`to`). Sebagian besar angkanya sudah
+   * dihitung getBalanceSheet()/getProfitLoss() — di sini tambahannya cuma
+   * rincian per-sub-akun yang belum pernah diexpose (per bank, per jenis
+   * pajak, per pos "Beban/Hutang Lain", per pemegang saham).
+   */
+  async getFinancialNotes(params: { asOfDate: Date; from: Date; to: Date }) {
+    const { asOfDate, from, to } = params;
+    const [trialBalance, bs, pl] = await Promise.all([
+      this.accountingService.getTrialBalance({ to: asOfDate }),
+      this.getBalanceSheet(asOfDate),
+      this.getProfitLoss({ from, to }),
+    ]);
+    const getBal = (code: string) => trialBalance.find((a) => a.code === code)?.balance || 0;
+
+    // ── 1. Kas & Setara Kas — per akun, bukan cuma total ───────────────
+    const kasAccounts = trialBalance
+      .filter((a) => !a.isHeader && a.code.startsWith('121'))
+      .map((a) => ({ code: a.code, name: a.name, balance: a.balance }));
+    const bankAccounts = trialBalance
+      .filter((a) => !a.isHeader && a.code.startsWith('122'))
+      .map((a) => ({ code: a.code, name: a.name, balance: a.balance }));
+    const note1KasSetaraKas = {
+      kas: kasAccounts,
+      bank: bankAccounts,
+      total: bs.aktiva.aktivaLancar.kasSetaraKas,
+    };
+
+    // ── 2-3. Piutang Usaha, Persediaan — sudah ada di Neraca ───────────
+    const note2PiutangUsaha = bs.aktiva.aktivaLancar.piutangUsaha;
+    const note3Persediaan = bs.aktiva.aktivaLancar.persediaan;
+
+    // ── 4. Pajak Dibayar Dimuka — PPN Masukan (sesuai template Excel) ──
+    const note4PajakDibayarDimuka = {
+      pajakDimukaPPN: getBal('16040000'),
+      total: getBal('16040000'),
+    };
+
+    // ── 5. Aktiva Tetap (Net) — Kendaraan/Peralatan/Perabot (persis
+    // template; Tanah & Gedung tidak ada barisnya di catatan ini walau ada
+    // di Neraca utama) ───────────────────────────────────────────────────
+    const hpKendaraan = getBal('18103000');
+    const hpPeralatanKantor = getBal('18104000');
+    const hpPerabotKantor = getBal('18105000');
+    const akmKendaraan = getBal('18202000');
+    const akmPeralatanKantor = getBal('18203000');
+    const akmPerabotKantor = getBal('18204000');
+    const note5AktivaTetap = {
+      hargaPerolehan: {
+        kendaraan: hpKendaraan,
+        peralatanKantor: hpPeralatanKantor,
+        perabotKantor: hpPerabotKantor,
+        total: hpKendaraan + hpPeralatanKantor + hpPerabotKantor,
+      },
+      akumulasiPenyusutan: {
+        kendaraan: akmKendaraan,
+        peralatanKantor: akmPeralatanKantor,
+        perabotKantor: akmPerabotKantor,
+        total: akmKendaraan + akmPeralatanKantor + akmPerabotKantor,
+      },
+      nilaiBuku:
+        hpKendaraan + hpPeralatanKantor + hpPerabotKantor -
+        (akmKendaraan + akmPeralatanKantor + akmPerabotKantor),
+    };
+
+    // ── 6. Hutang Usaha ─────────────────────────────────────────────────
+    const note6HutangUsaha = bs.kewajibanDanEkuitas.kewajibanLancar.utangSupplier;
+
+    // ── 7. Pajak Yang Masih Harus Dibayar — per jenis pajak ────────────
+    const ppn = getBal('22060000') + getBal('22061000') + getBal('22062000');
+    const pph21 = getBal('22010000');
+    const pph23 = getBal('22020000');
+    const pph4a2 = getBal('22030000');
+    const pph25 = getBal('22040000');
+    const pph29 = getBal('22050000');
+    const pbb = getBal('22070000');
+    const note7PajakYMHDibayar = {
+      ppn,
+      pph21,
+      pph23,
+      pph4a2,
+      pph25,
+      pph29,
+      pbb,
+      total: ppn + pph21 + pph23 + pph4a2 + pph25 + pph29 + pbb,
+    };
+
+    // ── 8. Beban Masih Harus Dibayar — per pos ─────────────────────────
+    const biayaKonsultan = getBal('24010000');
+    const komisiPenjualan = getBal('24020000');
+    const biayaOperasionalLainnya = getBal('24090000');
+    const note8BebanYMHDibayar = {
+      biayaKonsultan,
+      komisiPenjualan,
+      biayaOperasionalLainnya,
+      total: biayaKonsultan + komisiPenjualan + biayaOperasionalLainnya,
+    };
+
+    // ── 9. Hutang Lain — Uang Muka Penjualan (21020000, "Utang Usaha"
+    // group di Neraca) digabung dengan grup 25000000, persis pola yang
+    // sama seperti "Hutang Lain" di Laporan Arus Kas ──────────────────
+    const uangMukaPenjualan = bs.kewajibanDanEkuitas.kewajibanLancar.uangMukaPelanggan;
+    const utangLeasing = getBal('25010000');
+    const utangPemegangSaham = getBal('25020000');
+    const utangLainnya = getBal('25090000');
+    const note9HutangLain = {
+      uangMukaPenjualan,
+      utangLeasing,
+      utangPemegangSaham,
+      utangLainnya,
+      total: uangMukaPenjualan + utangLeasing + utangPemegangSaham + utangLainnya,
+    };
+
+    // ── 10. Ekuitas — Modal per pemegang saham ─────────────────────────
+    const modalEdyJokoRiyanta = getBal('31101000');
+    const modalZulmiNatriaHelfi = getBal('31102000');
+    const modalWinarti = getBal('31103000');
+    const totalModal = modalEdyJokoRiyanta + modalZulmiNatriaHelfi + modalWinarti;
+    const labaDitahanTahunLalu = bs.kewajibanDanEkuitas.ekuitas.saldoLaba;
+    const labaTahunBerjalan = bs.kewajibanDanEkuitas.ekuitas.labaTahunBerjalan;
+    const note10Ekuitas = {
+      modal: {
+        edyJokoRiyanta: modalEdyJokoRiyanta,
+        zulmiNatriaHelfi: modalZulmiNatriaHelfi,
+        winarti: modalWinarti,
+        total: totalModal,
+      },
+      labaDitahanTahunLalu,
+      labaTahunBerjalan,
+      total: totalModal + labaDitahanTahunLalu + labaTahunBerjalan,
+    };
+
+    // ── 11-16. Laba Rugi — sudah dihitung getProfitLoss() ──────────────
+    const note11Penjualan = pl.pendapatan.penjualanBersih;
+    const note12HargaPokokPenjualan = pl.hpp;
+    const note13BebanPenjualan = pl.bebanUsaha.bebanPenjualan;
+    const note14BebanAdminUmum = pl.bebanUsaha.bebanUmumAdmin.total;
+    const note15PendapatanLain = pl.pendapatanBebanLain.pendapatanLain.total;
+    const note16BebanLain = pl.pendapatanBebanLain.bebanLain.total;
+
+    return {
+      asOfDate,
+      period: { from, to },
+
+      note1KasSetaraKas,
+      note2PiutangUsaha,
+      note3Persediaan,
+      note4PajakDibayarDimuka,
+      note5AktivaTetap,
+      note6HutangUsaha,
+      note7PajakYMHDibayar,
+      note8BebanYMHDibayar,
+      note9HutangLain,
+      note10Ekuitas,
+      note11Penjualan,
+      note12HargaPokokPenjualan,
+      note13BebanPenjualan,
+      note14BebanAdminUmum,
+      note15PendapatanLain,
+      note16BebanLain,
     };
   }
 }

@@ -58,15 +58,32 @@ function formatDate(date: Date | string | null | undefined): string {
   });
 }
 
+// Khusus kolom ED di tabel item — tahun 2 digit (27, bukan 2027), samain
+// kaya format ED di Invoice. Bill Date/Jatuh Tempo/Paid At tetap pakai
+// formatDate() di atas (nama bulan penuh), tidak ikut berubah.
+function formatDateYY(date: Date | string | null | undefined): string {
+  if (!date) return '-';
+  return new Date(date).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+  });
+}
+
 export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
   const items =
     bill.items && bill.items.length > 0
       ? bill.items
       : bill.purchaseOrder?.items || [];
+  // "Produk / Deskripsi" selalu 2 baris (nama + kode dipaksa newline) —
+  // sel lain yang cuma 1 baris dikasih margin-top biar kelihatan center
+  // vertikal, bukan nempel di atas baris.
+  const vCenter: [number, number, number, number] = [0, 6, 0, 0];
   const itemRows: TableCell[][] = items.map((item, index) => [
     {
       text: String(index + 1),
       alignment: 'center',
+      margin: vCenter,
     },
     {
       text: `${item.product.name}\n${item.product.code}`,
@@ -76,27 +93,33 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
       text: item.batchNumber || '-',
       alignment: 'center',
       fontSize: 9,
+      margin: vCenter,
     },
     {
-      text: formatDate(item.expiryDate),
+      text: formatDateYY(item.expiryDate),
       alignment: 'center',
       fontSize: 9,
+      margin: vCenter,
     },
     {
       text: `${Number(item.quantity)} ${item.product.unit}`,
       alignment: 'center',
+      margin: vCenter,
     },
     {
       text: formatRupiah(Number(item.price)),
-      alignment: 'right',
+      alignment: 'center',
+      margin: vCenter,
     },
     {
       text: `${Number(item.discount)}%`,
       alignment: 'center',
+      margin: vCenter,
     },
     {
       text: formatRupiah(Number(item.total)),
-      alignment: 'right',
+      alignment: 'center',
+      margin: vCenter,
     },
   ]);
 
@@ -136,12 +159,12 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                 text: 'INVOICE PEMBAYARAN VENDOR',
                 fontSize: 18,
                 bold: true,
-                color: '#1a56db',
+                color: '#000000',
               },
               {
                 text: 'VENDOR BILL / BUKTI TAGIHAN',
                 fontSize: 10,
-                color: '#6b7280',
+                color: '#000000',
                 margin: [0, 2, 0, 0],
               },
             ],
@@ -198,22 +221,23 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                 text: 'DIBAYARKAN KEPADA VENDOR:',
                 fontSize: 8,
                 bold: true,
-                color: '#6b7280',
+                color: '#000000',
+                margin: [0, 0, 0, 6],
               },
               {
                 text: bill.vendor.name,
                 fontSize: 12,
                 bold: true,
-                margin: [0, 2, 0, 2],
+                margin: [0, 0, 0, 7],
               },
               bill.vendor.address
-                ? { text: bill.vendor.address, fontSize: 9, color: '#374151' }
+                ? { text: bill.vendor.address, fontSize: 9, color: '#000000', margin: [0, 0, 0, 6] }
                 : { text: '-' },
               bill.vendor.phone
                 ? {
                   text: `Telp: ${bill.vendor.phone}`,
                   fontSize: 9,
-                  color: '#374151',
+                  color: '#000000',
                 }
                 : { text: '' },
             ],
@@ -227,7 +251,7 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                     width: 110,
                     text: 'No. Purchase Order:',
                     fontSize: 9,
-                    color: '#6b7280',
+                    color: '#000000',
                   },
                   {
                     width: '*',
@@ -236,7 +260,7 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                     bold: true,
                   },
                 ],
-                margin: [0, 0, 0, 4],
+                margin: [0, 0, 0, 6],
               },
               {
                 columns: [
@@ -244,7 +268,7 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                     width: 110,
                     text: 'Tanggal Tagihan:',
                     fontSize: 9,
-                    color: '#6b7280',
+                    color: '#000000',
                   },
                   {
                     width: '*',
@@ -252,7 +276,7 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                     fontSize: 9,
                   },
                 ],
-                margin: [0, 0, 0, 4],
+                margin: [0, 0, 0, 6],
               },
               {
                 columns: [
@@ -260,11 +284,11 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                     width: 110,
                     text: 'Jatuh Tempo:',
                     fontSize: 9,
-                    color: '#6b7280',
+                    color: '#000000',
                   },
                   { width: '*', text: formatDate(bill.dueDate), fontSize: 9 },
                 ],
-                margin: [0, 0, 0, 4],
+                margin: [0, 0, 0, 6],
               },
               bill.paidAt
                 ? {
@@ -308,22 +332,20 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
               {
                 text: 'Harga Satuan',
                 style: 'tableHeader',
-                alignment: 'right',
+                alignment: 'center',
               },
               { text: 'Disc', style: 'tableHeader', alignment: 'center' },
-              { text: 'Total', style: 'tableHeader', alignment: 'right' },
+              { text: 'Total', style: 'tableHeader', alignment: 'center' },
             ],
             ...itemRows,
           ],
         },
         layout: {
           hLineWidth: (i, node) =>
-            i === 0 || i === 1 || i === node.table.body.length ? 1 : 0.5,
-          vLineWidth: () => 0,
-          hLineColor: (i, node) =>
-            i === 0 || i === 1 || i === node.table.body.length
-              ? '#1f2937'
-              : '#e5e7eb',
+            i === 0 || i === 1 || i === node.table.body.length ? 1.5 : 0.8,
+          vLineWidth: () => 0.8,
+          hLineColor: () => '#000000',
+          vLineColor: () => '#000000',
           paddingLeft: () => 6,
           paddingRight: () => 6,
           paddingTop: () => 6,
@@ -344,7 +366,7 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
               widths: [100, '*'],
               body: [
                 [
-                  { text: 'Subtotal', fontSize: 9, color: '#4b5563' },
+                  { text: 'Subtotal', fontSize: 9, color: '#000000' },
                   {
                     text: formatRupiah(Number(bill.subtotal)),
                     alignment: 'right',
@@ -352,7 +374,7 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                   },
                 ],
                 [
-                  { text: 'Diskon', fontSize: 9, color: '#4b5563' },
+                  { text: 'Diskon', fontSize: 9, color: '#000000' },
                   {
                     text: formatRupiah(Number(bill.discount)),
                     alignment: 'right',
@@ -360,7 +382,7 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
                   },
                 ],
                 [
-                  { text: 'Pajak', fontSize: 9, color: '#4b5563' },
+                  { text: 'PPN', fontSize: 9, color: '#000000' },
                   {
                     text: formatRupiah(Number(bill.tax)),
                     alignment: 'right',
@@ -394,8 +416,7 @@ export function buildVendorBillPdf(bill: VendorBillData): TDocumentDefinitions {
       tableHeader: {
         bold: true,
         fontSize: 9,
-        color: '#1f2937',
-        fillColor: '#f3f4f6',
+        color: '#000000',
       },
     },
   };

@@ -114,7 +114,6 @@ export default function AccountingJournalsPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [search, setSearch] = useState('');
-  const [expanded, setExpanded] = useState<string | null>(null);
 
   const fetchJournals = useCallback(async () => {
     setLoadingJournals(true);
@@ -339,10 +338,7 @@ export default function AccountingJournalsPage() {
               {journals.map((j) => (
                 <div key={j.id} className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
                   {/* Journal header */}
-                  <button
-                    onClick={() => setExpanded(expanded === j.id ? null : j.id)}
-                    className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-gray-50 transition-colors"
-                  >
+                  <div className="flex items-center gap-4 px-5 py-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${REF_COLORS[j.refType]}`}>
@@ -361,42 +357,39 @@ export default function AccountingJournalsPage() {
                       </p>
                       <p className="text-xs text-gray-400">{j.lines.length} baris</p>
                     </div>
-                    <span className="text-gray-300 ml-2">{expanded === j.id ? '▲' : '▼'}</span>
-                  </button>
+                  </div>
 
-                  {/* Journal lines */}
-                  {expanded === j.id && (
-                    <div className="border-t bg-gray-50/50 px-5 py-3">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="text-gray-500 border-b border-gray-200">
-                            <th className="py-1.5 text-left font-medium">Akun Debit</th>
-                            <th className="py-1.5 text-left font-medium">Akun Kredit</th>
-                            <th className="py-1.5 text-left font-medium">Keterangan</th>
-                            <th className="py-1.5 text-right font-medium">Jumlah</th>
+                  {/* Journal lines — selalu terbuka, tidak perlu diklik dulu */}
+                  <div className="border-t bg-gray-50/50 px-5 py-3">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-gray-500 border-b border-gray-200">
+                          <th className="py-1.5 text-left font-medium">Akun Debit</th>
+                          <th className="py-1.5 text-left font-medium">Akun Kredit</th>
+                          <th className="py-1.5 text-left font-medium">Keterangan</th>
+                          <th className="py-1.5 text-right font-medium">Jumlah</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {j.lines.map((line) => (
+                          <tr key={line.id}>
+                            <td className="py-2 align-top">
+                              <AccountTag code={line.debitAccount.code} name={line.debitAccount.name} />
+                            </td>
+                            <td className="py-2 align-top">
+                              <AccountTag code={line.creditAccount.code} name={line.creditAccount.name} />
+                            </td>
+                            <td className="py-2 align-top text-gray-500">
+                              {cleanDescription(line.description)}
+                            </td>
+                            <td className="py-2 text-right font-semibold text-gray-900 align-top">
+                              {fmt(Number(line.amount))}
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                          {j.lines.map((line) => (
-                            <tr key={line.id}>
-                              <td className="py-2 align-top">
-                                <AccountTag code={line.debitAccount.code} name={line.debitAccount.name} />
-                              </td>
-                              <td className="py-2 align-top">
-                                <AccountTag code={line.creditAccount.code} name={line.creditAccount.name} />
-                              </td>
-                              <td className="py-2 align-top text-gray-500">
-                                {cleanDescription(line.description)}
-                              </td>
-                              <td className="py-2 text-right font-semibold text-gray-900 align-top">
-                                {fmt(Number(line.amount))}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               ))}
             </div>

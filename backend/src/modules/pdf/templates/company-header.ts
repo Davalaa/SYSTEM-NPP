@@ -5,24 +5,26 @@ import { NPP_LOGO_BASE64 } from './npp-logo';
 // SPH) — supaya tidak ada elemen yang lupa diberi fontSize dan jatuh ke
 // default pdfmake yang beda-beda per file. Selalu pakai konstanta ini,
 // jangan hardcode angka fontSize baru di template manapun.
+// Dinaikkan ~1-2pt dari versi sebelumnya (2026-07-22) — terlalu kecil saat
+// dicetak fisik di kertas A4 walau kelihatan cukup besar di layar/preview.
 export const PDF_FONT = {
-  letterDocTitle: 15, // judul surat di halaman 1 (SURAT PENGANTAR TAGIHAN, dll)
-  letterCompanyName: 11, // nama perusahaan di kop halaman 1 (letter style)
-  docTitle: 13, // judul dokumen di kop Faktur/PO/Lampiran (buildFakturHeader)
-  companyName: 11, // nama perusahaan di kop Faktur/PO/Lampiran
-  companyInfo: 8, // alamat/telp/IDAK/CDOB/info bank
-  fieldLabel: 8, // label kolom kiri (No Invoice:, dll)
-  fieldValue: 8, // isi field label:value
-  tableHeader: 8, // header tabel item
-  tableCell: 8, // SEMUA sel isi tabel item (No, Kode, Nama, Jml, Satuan, dll)
-  summaryLabel: 9, // label ringkasan (Subtotal, PPN, dll)
-  summaryValue: 9, // nilai ringkasan
-  summaryTotal: 10, // baris TOTAL/TOTAL AKHIR yang di-bold
-  note: 9, // Keterangan/Terbilang/Catatan
-  body: 9, // paragraf isi surat pengantar (halaman 1)
-  signature: 9, // Hormat Kami/Penerima
-  caption: 8, // teks kecil sekunder (jabatan penandatangan, dll)
-  footerFinePrint: 7, // footer cetak (timestamp + user) di PO
+  letterDocTitle: 17, // judul surat di halaman 1 (SURAT PENGANTAR TAGIHAN, dll)
+  letterCompanyName: 13, // nama perusahaan di kop halaman 1 (letter style)
+  docTitle: 15, // judul dokumen di kop Faktur/PO/Lampiran (buildFakturHeader)
+  companyName: 13, // nama perusahaan di kop Faktur/PO/Lampiran
+  companyInfo: 9.5, // alamat/telp/IDAK/CDOB/info bank
+  fieldLabel: 9.5, // label kolom kiri (No Invoice:, dll)
+  fieldValue: 9.5, // isi field label:value
+  tableHeader: 9.5, // header tabel item
+  tableCell: 9.5, // SEMUA sel isi tabel item (No, Kode, Nama, Jml, Satuan, dll)
+  summaryLabel: 10, // label ringkasan (Subtotal, PPN, dll)
+  summaryValue: 10, // nilai ringkasan
+  summaryTotal: 11.5, // baris TOTAL/TOTAL AKHIR yang di-bold
+  note: 10, // Keterangan/Terbilang/Catatan
+  body: 10, // paragraf isi surat pengantar (halaman 1)
+  signature: 10, // Hormat Kami/Penerima
+  caption: 9, // teks kecil sekunder (jabatan penandatangan, dll)
+  footerFinePrint: 8, // footer cetak (timestamp + user) di PO
 } as const;
 
 // Data kop surat diambil dari CompanySetting (halaman Pengaturan Perusahaan).
@@ -103,10 +105,12 @@ export function buildCompanyHeader(
     {
       columns: [
         {
-          width: 60,
+          // Logo asli landscape (~3:1) — kotak fit landscape, sama seperti
+          // buildLetterLogoBlock/buildFakturHeader.
+          width: 110,
           image: logo,
-          fit: [55, 55],
-          margin: [0, 0, 10, 0],
+          fit: [100, 34],
+          margin: [0, 4, 10, 0],
         },
         {
           width: '*',
@@ -137,20 +141,71 @@ export function buildCompanyHeader(
   ];
 }
 
-/** Logo + nama perusahaan (center) + garis pemisah, tanpa judul dokumen. */
+/**
+ * Logo (kiri, diperbesar) + nama perusahaan di sebelahnya + garis pemisah,
+ * tanpa judul dokumen — gaya kop-surat sejajar dengan buildFakturHeader,
+ * bukan lagi logo kecil di tengah.
+ */
 export function buildLetterLogoBlock(
   company: CompanyInfo | null | undefined,
 ): Content[] {
   const info = company ?? FALLBACK_COMPANY;
   const logo = info.logoBase64 || NPP_LOGO_BASE64;
 
-  return [
-    { image: logo, width: 70, alignment: 'center' },
+  // Nama perusahaan tetap di samping logo (rata kiri) — alamat/telp/email
+  // ditambahkan sebagai baris berikutnya di kolom yang sama, spasi 1.5x
+  // biar tidak mepet ke nama perusahaan di atasnya.
+  const nameLines: Content[] = [
     {
       text: info.companyName,
       style: 'letterCompanyName',
       alignment: 'center',
-      margin: [0, 4, 0, 6],
+      margin: [14, 4, 0, 0],
+    },
+  ];
+
+  if (info.address) {
+    nameLines.push({
+      text: info.address,
+      alignment: 'center',
+      fontSize: PDF_FONT.companyInfo,
+      color: '#000000',
+      lineHeight: 1.5,
+      margin: [14, 4, 0, 0],
+    });
+  }
+
+  const contact = [
+    info.phone ? `Telepon ${info.phone}` : null,
+    info.email ? `email : ${info.email}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  if (contact) {
+    nameLines.push({
+      text: contact,
+      alignment: 'center',
+      fontSize: PDF_FONT.companyInfo,
+      color: '#000000',
+      lineHeight: 1.5,
+      margin: [14, 4, 0, 0],
+    });
+  }
+
+  return [
+    {
+      columns: [
+        // Logo asli berbentuk landscape (~3:1) — fit HARUS pakai kotak
+        // landscape juga, bukan kotak persegi, kalau tidak pdfmake akan
+        // menyusutkan tingginya drastis supaya muat ke lebar kotak (itu
+        // sebab logo kelihatan kecil sekali walau kotaknya sudah "besar").
+        { width: 100, image: logo, fit: [170, 57], margin: [-10, -8, 0, 0] },
+        {
+          width: '*',
+          stack: nameLines,
+        },
+      ],
+      margin: [0, 0, 0, 8],
     },
     {
       canvas: [
@@ -201,41 +256,51 @@ export function buildFakturHeader(
   rightRows: { label: string; value: string }[],
   extraLeftLines: Content[] = [],
   logoMarginTop: number = 0,
+  // true = spacing lebih lega antar baris (kop + field kanan) — dipakai PO.
+  // Invoice/SPH/Surat Jalan tetap pakai spacing yang sudah ada (default
+  // false), jangan diubah tanpa diminta.
+  extraSpacing: boolean = false,
 ): Content[] {
   const info = company ?? FALLBACK_COMPANY;
   const logo = info.logoBase64 || NPP_LOGO_BASE64;
+  const gap = extraSpacing ? 6 : 1;
 
   const leftLines: Content[] = [
-    { text: docTitle, bold: true, fontSize: PDF_FONT.docTitle, margin: [0, 0, 0, 2] },
-    { text: info.companyName, bold: true, fontSize: PDF_FONT.companyName, color: '#0f766e' },
+    { text: docTitle, bold: true, fontSize: PDF_FONT.docTitle, margin: [0, 0, 0, extraSpacing ? 9 : 3] },
+    { text: info.companyName, bold: true, fontSize: PDF_FONT.companyName, color: '#111827', margin: [0, 0, 0, extraSpacing ? 7 : 2] },
   ];
 
   if (info.address) {
-    leftLines.push({ text: info.address, fontSize: PDF_FONT.companyInfo, color: '#374151' });
+    // Alamat sering wrap 2-3 baris — lineHeight dikasih supaya baris yang
+    // wrap itu sendiri tidak padet, terlepas dari margin/gap antar field.
+    leftLines.push({ text: info.address, fontSize: PDF_FONT.companyInfo, color: '#000000', lineHeight: 1.3, margin: [0, 0, 0, gap] });
   }
   if (info.phone) {
-    leftLines.push({ text: info.phone, fontSize: PDF_FONT.companyInfo, color: '#374151' });
+    leftLines.push({ text: info.phone, fontSize: PDF_FONT.companyInfo, color: '#000000', margin: [0, 0, 0, gap] });
   }
   if (info.idak) {
-    leftLines.push({ text: `IDAK : ${info.idak}`, fontSize: PDF_FONT.companyInfo, color: '#374151' });
+    leftLines.push({ text: `IDAK : ${info.idak}`, fontSize: PDF_FONT.companyInfo, color: '#000000', margin: [0, 0, 0, gap] });
   }
   if (info.cdob) {
-    leftLines.push({ text: `CDOB : ${info.cdob}`, fontSize: PDF_FONT.companyInfo, color: '#374151' });
+    leftLines.push({ text: `CDOB : ${info.cdob}`, fontSize: PDF_FONT.companyInfo, color: '#000000', margin: [0, 0, 0, gap] });
   }
   leftLines.push(...extraLeftLines);
 
   const rightStack: Content[] = rightRows.map((row) => ({
     columns: [
-      { text: row.label, width: 68, fontSize: PDF_FONT.fieldLabel, color: '#374151' },
-      { text: ':', width: 8, fontSize: PDF_FONT.fieldLabel, color: '#374151' },
-      { text: row.value || '', width: '*', fontSize: PDF_FONT.fieldValue, color: '#111827' },
+      { text: row.label, width: 68, fontSize: PDF_FONT.fieldLabel, color: '#000000' },
+      { text: ':', width: 8, fontSize: PDF_FONT.fieldLabel, color: '#000000' },
+      { text: row.value || '', width: '*', fontSize: PDF_FONT.fieldValue, color: '#111827', lineHeight: 1.3 },
     ],
-    margin: [0, 1, 0, 1] as [number, number, number, number],
+    margin: (extraSpacing ? [0, 4, 0, 4] : [0, 1, 0, 1]) as [number, number, number, number],
   }));
 
   return [
     {
       columns: [
+        // Kompak — perusahaan mau kop Faktur/PO/Surat Jalan/Lampiran SPH
+        // sama persis seperti contoh cetak lama (logo kecil, tabel rapat),
+        // beda dari kop surat halaman 1 (buildLetterLogoBlock) yang tetap besar.
         { width: 95, image: logo, fit: [92, 92], margin: [0, logoMarginTop, 0, 0] },
         { width: '*', stack: leftLines, margin: [10, 0, 10, 0] },
         { width: 230, stack: rightStack },
@@ -280,7 +345,7 @@ export function buildLetterFooterFn(
         text: contact,
         alignment: 'center',
         fontSize: 8,
-        color: '#6b7280',
+        color: '#000000',
       },
     ],
   });

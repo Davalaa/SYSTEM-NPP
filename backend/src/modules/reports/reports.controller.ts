@@ -553,6 +553,36 @@ export class ReportsController {
     });
   }
 
+  // Format 5-bagian sesuai template Excel resmi perusahaan (I Pendapatan,
+  // II HPP/Laba Kotor, III Beban Usaha/Laba Usaha, IV Pendapatan-Beban Lain/
+  // Laba Sebelum Pajak, V Pajak Penghasilan/Laba Setelah Pajak) — semua
+  // angkanya sudah dihitung getProfitLoss() dari rollup GL per kelompok
+  // akun (bukan dari breakdown ManualExpense/ManualIncome mentah), jadi
+  // akun non-Beban/Pendapatan yang dipilih lewat Pengeluaran/Pemasukan
+  // (mis. Bank Transit) tidak ikut kebawa ke laporan ini.
+  private buildProfitLossRows(data: Awaited<ReturnType<ReportsService['getProfitLoss']>>) {
+    return [
+      { label: 'I. PENDAPATAN', value: null, bold: true },
+      { label: 'Penjualan Bersih', value: data.pendapatan.penjualanBersih, indent: true },
+      { label: 'II. HARGA POKOK PENJUALAN', value: data.hpp, bold: true },
+      { label: 'LABA (RUGI) KOTOR', value: data.labaKotor, bold: true },
+      { label: 'III. BEBAN USAHA', value: null, bold: true },
+      { label: 'Beban Penjualan', value: data.bebanUsaha.bebanPenjualan, indent: true },
+      { label: 'Beban Umum & Administrasi', value: data.bebanUsaha.bebanUmumAdmin.total, indent: true },
+      { label: 'JUMLAH BEBAN USAHA', value: data.bebanUsaha.total, bold: true },
+      { label: 'LABA (RUGI) USAHA', value: data.labaUsaha, bold: true },
+      { label: 'IV. PENDAPATAN (BEBAN) LAIN LAIN', value: null, bold: true },
+      { label: 'Pendapatan Lain', value: data.pendapatanBebanLain.pendapatanLain.total, indent: true },
+      { label: 'Beban Lain', value: data.pendapatanBebanLain.bebanLain.total, indent: true },
+      { label: 'JUMLAH PENDAPATAN (BEBAN) LAIN', value: data.pendapatanBebanLain.net, bold: true },
+      { label: 'LABA (RUGI) SEBELUM PAJAK', value: data.labaSebelumPajak, bold: true },
+      { label: 'V. PAJAK PENGHASILAN', value: null, bold: true },
+      { label: 'Pajak Kini', value: data.pajakPenghasilan.pajakKini, indent: true },
+      { label: 'JUMLAH PAJAK PENGHASILAN', value: data.pajakPenghasilan.total, bold: true },
+      { label: 'LABA (RUGI) SETELAH PAJAK', value: data.labaSetelahPajak, bold: true },
+    ];
+  }
+
   @Get('profit-loss/pdf')
   async downloadProfitLossPdf(
     @Query('from') from: string | undefined,
@@ -569,36 +599,11 @@ export class ReportsController {
       { header: 'Keterangan', key: 'label' },
       { header: 'Jumlah', key: 'value', align: 'right', width: 150 },
     ];
-    const rows = [
-      { label: 'Pendapatan Penjualan', value: formatRupiah(data.revenue) },
-      {
-        label: 'HPP (Harga Pokok Penjualan)',
-        value: '- ' + formatRupiah(data.cogs),
-      },
-      { label: 'Laba Kotor', value: formatRupiah(data.grossProfit) },
-      { label: `Margin Kotor`, value: `${data.marginPercent.toFixed(1)}%` },
-      {
-        label: 'Beban Payroll',
-        value: '- ' + formatRupiah(data.operatingExpenses.payroll),
-      },
-      ...Object.entries(data.operatingExpenses.manualExpenseByAccount).map(
-        ([code, amount]) => ({
-          label: `Beban ${code}`,
-          value: '- ' + formatRupiah(amount as number),
-        }),
-      ),
-      {
-        label: 'Total Beban Operasional',
-        value: '- ' + formatRupiah(data.operatingExpenses.total),
-      },
-      ...Object.entries(data.otherIncome.manualIncomeByAccount).map(
-        ([code, amount]) => ({
-          label: `Pendapatan Lain-lain (${code})`,
-          value: '+ ' + formatRupiah(amount as number),
-        }),
-      ),
-      { label: 'LABA BERSIH', value: formatRupiah(data.netProfit) },
-    ];
+    const rows = this.buildProfitLossRows(data).map((r) => ({
+      label: r.indent ? `    ${r.label}` : r.label,
+      value: r.value === null ? '' : formatRupiah(r.value),
+      bold: r.bold,
+    }));
 
     const docDefinition = buildReportPdf(company, {
       docTitle: 'LAPORAN LABA RUGI',
@@ -631,24 +636,10 @@ export class ReportsController {
       { header: 'Keterangan', key: 'label' },
       { header: 'Jumlah', key: 'value' },
     ];
-    const rows = [
-      { label: 'Pendapatan Penjualan', value: data.revenue },
-      { label: 'HPP', value: data.cogs },
-      { label: 'Laba Kotor', value: data.grossProfit },
-      { label: 'Margin Kotor (%)', value: data.marginPercent.toFixed(1) },
-      { label: 'Beban Payroll', value: data.operatingExpenses.payroll },
-      ...Object.entries(data.operatingExpenses.manualExpenseByAccount).map(
-        ([code, amount]) => ({ label: `Beban ${code}`, value: amount }),
-      ),
-      { label: 'Total Beban Operasional', value: data.operatingExpenses.total },
-      ...Object.entries(data.otherIncome.manualIncomeByAccount).map(
-        ([code, amount]) => ({
-          label: `Pendapatan Lain-lain (${code})`,
-          value: amount,
-        }),
-      ),
-      { label: 'Laba Bersih', value: data.netProfit },
-    ];
+    const rows = this.buildProfitLossRows(data).map((r) => ({
+      label: r.indent ? `    ${r.label}` : r.label,
+      value: r.value === null ? '' : r.value,
+    }));
 
     const buffer = buildExcelBuffer('Laba Rugi', columns, rows);
     res.set({
@@ -806,14 +797,23 @@ export class ReportsController {
 
     const rows = [
       { label: 'I. AKTIVITAS OPERASI', value: '' },
-      { label: 'Laba Sebelum Pajak', value: formatRupiah(data.aktivitasOperasi.labaSebelumPajak) },
-      { label: 'Penyusutan', value: formatRupiah(data.aktivitasOperasi.penyesuaian.penyusutan) },
-      { label: 'Perubahan Piutang Usaha', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.piutangUsaha) },
-      { label: 'Perubahan Persediaan', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.persediaan) },
-      { label: 'Perubahan Pajak Dibayar Dimuka', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakDibayarDimuka) },
-      { label: 'Perubahan Hutang Usaha', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.hutangUsaha) },
-      { label: 'Perubahan Hutang Pajak', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakYMHDibayar) },
-      { label: 'Perubahan Beban MHD', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.bebanYMHDibayar) },
+      { label: 'Laba (Rugi) Sebelum Pajak Penghasilan', value: formatRupiah(data.aktivitasOperasi.labaSebelumPajak) },
+      { label: '   Penyusutan Aset Tetap', value: formatRupiah(data.aktivitasOperasi.penyesuaian.penyusutan) },
+      { label: 'Arus Kas Operasi Sebelum Perubahan Modal Kerja', value: formatRupiah(data.aktivitasOperasi.arusKasSebelumModalKerja) },
+      { label: 'Perubahan Modal Kerja:', value: '' },
+      { label: '   Piutang Usaha', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.piutangUsaha) },
+      { label: '   Piutang Pegawai', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.piutangPegawai) },
+      { label: '   Piutang Lain-lain', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.piutangLainLain) },
+      { label: '   Uang Muka', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.uangMuka) },
+      { label: '   Persediaan', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.persediaan) },
+      { label: '   Biaya Dibayar Dimuka', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.biayaDibayarDimuka) },
+      { label: '   Pajak Dibayar Dimuka', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakDibayarDimuka) },
+      { label: '   Hutang Usaha', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.hutangUsaha) },
+      { label: '   Hutang Lain', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.hutangLain) },
+      { label: '   Pajak Yang Masih Harus Dibayar', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.pajakYMHDibayar) },
+      { label: '   Beban Yang Masih Harus Dibayar', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.bebanYMHDibayar) },
+      { label: '   Beban Pajak', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.bebanPajak) },
+      { label: '   Akun Operasi Lainnya', value: formatRupiah(data.aktivitasOperasi.perubahanModalKerja.lainnyaOperasi) },
       { label: 'KAS BERSIH DARI OPERASI', value: formatRupiah(data.aktivitasOperasi.kasNetOperasi) },
       { label: '', value: '' },
       { label: 'II. AKTIVITAS INVESTASI', value: '' },
@@ -937,6 +937,173 @@ export class ReportsController {
       'Content-Type':
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="laporan-perubahan-ekuitas.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  // ─── Catatan Laporan Keuangan (16 catatan persis sesuai Excel) ────────
+
+  private parseFinancialNotesParams(asOfDate?: string, from?: string, to?: string) {
+    const asOf = parseToDate(asOfDate) ?? new Date();
+    const fromDate = from ? new Date(from) : new Date(asOf.getFullYear(), 0, 1);
+    const toDate = parseToDate(to) ?? asOf;
+    return { asOfDate: asOf, from: fromDate, to: toDate };
+  }
+
+  private buildFinancialNotesRows(
+    data: Awaited<ReturnType<ReportsService['getFinancialNotes']>>,
+  ) {
+    const rows: Array<{ catatan: string; label: string; value: number | null; indent: number }> = [];
+    const add = (catatan: string, label: string, value: number | null, indent = 0) =>
+      rows.push({ catatan, label, value, indent });
+
+    add('1', 'KAS & SETARA KAS', null, 0);
+    add('', 'KAS', null, 1);
+    data.note1KasSetaraKas.kas.forEach((a) => add('', a.name, a.balance, 2));
+    add('', 'BANK', null, 1);
+    data.note1KasSetaraKas.bank.forEach((a) => add('', a.name, a.balance, 2));
+    add('', 'Total Kas & Setara Kas', data.note1KasSetaraKas.total, 1);
+
+    add('2', 'Piutang Usaha', data.note2PiutangUsaha, 0);
+    add('3', 'Persediaan Barang Dagang', data.note3Persediaan, 0);
+
+    add('4', 'Pajak Dibayar Dimuka', null, 0);
+    add('', 'Pajak Dimuka PPN', data.note4PajakDibayarDimuka.pajakDimukaPPN, 1);
+
+    add('5', 'Aktiva Tetap (Net)', null, 0);
+    add('', 'Harga Perolehan', null, 1);
+    add('', 'Kendaraan', data.note5AktivaTetap.hargaPerolehan.kendaraan, 2);
+    add('', 'Peralatan Kantor', data.note5AktivaTetap.hargaPerolehan.peralatanKantor, 2);
+    add('', 'Perabot Kantor', data.note5AktivaTetap.hargaPerolehan.perabotKantor, 2);
+    add('', 'Total Harga Perolehan', data.note5AktivaTetap.hargaPerolehan.total, 1);
+    add('', 'Akumulasi Penyusutan', null, 1);
+    add('', 'Kendaraan', data.note5AktivaTetap.akumulasiPenyusutan.kendaraan, 2);
+    add('', 'Peralatan Kantor', data.note5AktivaTetap.akumulasiPenyusutan.peralatanKantor, 2);
+    add('', 'Perabot Kantor', data.note5AktivaTetap.akumulasiPenyusutan.perabotKantor, 2);
+    add('', 'Total Penyusutan', data.note5AktivaTetap.akumulasiPenyusutan.total, 1);
+    add('', 'Nilai Buku', data.note5AktivaTetap.nilaiBuku, 1);
+
+    add('6', 'Hutang Usaha', data.note6HutangUsaha, 0);
+
+    add('7', 'Pajak Yang Masih Harus Dibayar', null, 0);
+    add('', 'PPN', data.note7PajakYMHDibayar.ppn, 1);
+    add('', 'PPh Pasal 21', data.note7PajakYMHDibayar.pph21, 1);
+    add('', 'PPh Pasal 23', data.note7PajakYMHDibayar.pph23, 1);
+    add('', 'PPh Pasal 4(2)', data.note7PajakYMHDibayar.pph4a2, 1);
+    add('', 'PPh Pasal 25', data.note7PajakYMHDibayar.pph25, 1);
+    add('', 'PPh Pasal 29', data.note7PajakYMHDibayar.pph29, 1);
+    add('', 'PBB', data.note7PajakYMHDibayar.pbb, 1);
+    add('', 'Total Hutang Pajak', data.note7PajakYMHDibayar.total, 1);
+
+    add('8', 'Beban Masih Harus Dibayar', null, 0);
+    add('', 'Biaya Konsultan', data.note8BebanYMHDibayar.biayaKonsultan, 1);
+    add('', 'Komisi Penjualan', data.note8BebanYMHDibayar.komisiPenjualan, 1);
+    add('', 'Biaya Operasional Lainnya', data.note8BebanYMHDibayar.biayaOperasionalLainnya, 1);
+    add('', 'Total Beban Masih Harus Dibayar', data.note8BebanYMHDibayar.total, 1);
+
+    add('9', 'Hutang Lain', null, 0);
+    add('', 'Uang Muka Penjualan', data.note9HutangLain.uangMukaPenjualan, 1);
+    add('', 'Utang Leasing', data.note9HutangLain.utangLeasing, 1);
+    add('', 'Utang Pemegang Saham', data.note9HutangLain.utangPemegangSaham, 1);
+    add('', 'Utang Lainnya', data.note9HutangLain.utangLainnya, 1);
+    add('', 'Total Hutang Lain', data.note9HutangLain.total, 1);
+
+    add('10', 'Ekuitas', null, 0);
+    add('', 'Modal', null, 1);
+    add('', 'Tn. Edy Joko Riyanta', data.note10Ekuitas.modal.edyJokoRiyanta, 2);
+    add('', 'Ny. Zulmi Natria Helfi', data.note10Ekuitas.modal.zulmiNatriaHelfi, 2);
+    add('', 'Ny. Winarti', data.note10Ekuitas.modal.winarti, 2);
+    add('', 'Total Modal', data.note10Ekuitas.modal.total, 1);
+    add('', 'Laba Ditahan Tahun Lalu', data.note10Ekuitas.labaDitahanTahunLalu, 1);
+    add('', 'Laba (Rugi) Tahun Berjalan', data.note10Ekuitas.labaTahunBerjalan, 1);
+    add('', 'Total Ekuitas', data.note10Ekuitas.total, 1);
+
+    add('11', 'Penjualan', data.note11Penjualan, 0);
+    add('12', 'Harga Pokok Penjualan', data.note12HargaPokokPenjualan, 0);
+    add('13', 'Beban Penjualan', data.note13BebanPenjualan, 0);
+    add('14', 'Beban Administrasi & Umum', data.note14BebanAdminUmum, 0);
+    add('15', 'Pendapatan Lain', data.note15PendapatanLain, 0);
+    add('16', 'Beban Lain', data.note16BebanLain, 0);
+
+    return rows;
+  }
+
+  @Get('financial-notes')
+  getFinancialNotes(
+    @Query('asOfDate') asOfDate?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.reportsService.getFinancialNotes(
+      this.parseFinancialNotesParams(asOfDate, from, to),
+    );
+  }
+
+  @Get('financial-notes/pdf')
+  async downloadFinancialNotesPdf(
+    @Query('asOfDate') asOfDate: string | undefined,
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const params = this.parseFinancialNotesParams(asOfDate, from, to);
+    const data = await this.reportsService.getFinancialNotes(params);
+    const company = await this.companySettings.get();
+
+    const columns: ReportColumn[] = [
+      { header: 'Catatan', key: 'catatan', width: 45 },
+      { header: 'Keterangan', key: 'label' },
+      { header: 'Jumlah', key: 'value', align: 'right', width: 130 },
+    ];
+    const rows = this.buildFinancialNotesRows(data).map((r) => ({
+      catatan: r.catatan,
+      label: `${'  '.repeat(r.indent)}${r.label}`,
+      value: r.value === null ? '' : formatRupiah(r.value),
+    }));
+
+    const docDefinition = buildReportPdf(company, {
+      docTitle: 'CATATAN LAPORAN KEUANGAN',
+      docSubtitle: `Per Tanggal: ${formatDate(params.asOfDate)}`,
+      columns,
+      rows,
+    });
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="catatan-laporan-keuangan.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('financial-notes/excel')
+  async downloadFinancialNotesExcel(
+    @Query('asOfDate') asOfDate: string | undefined,
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const params = this.parseFinancialNotesParams(asOfDate, from, to);
+    const data = await this.reportsService.getFinancialNotes(params);
+
+    const columns: ExcelColumn[] = [
+      { header: 'Catatan', key: 'catatan' },
+      { header: 'Keterangan', key: 'label' },
+      { header: 'Jumlah', key: 'value' },
+    ];
+    const rows = this.buildFinancialNotesRows(data).map((r) => ({
+      catatan: r.catatan,
+      label: `${'  '.repeat(r.indent)}${r.label}`,
+      value: r.value === null ? '' : r.value,
+    }));
+
+    const buffer = buildExcelBuffer('Catatan Laporan Keuangan', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="catatan-laporan-keuangan.xlsx"`,
       'Content-Length': buffer.length,
     });
     res.end(buffer);

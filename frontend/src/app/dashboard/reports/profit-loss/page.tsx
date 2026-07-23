@@ -6,26 +6,29 @@ import api, { downloadExcel, downloadPdf } from '@/lib/api';
 
 interface ProfitLossResponse {
   range: { from: string | null; to: string | null };
-  revenue: number;
-  cogs: number;
-  grossProfit: number;
-  marginPercent: number;
-  operatingExpenses: {
-    payroll: number;
-    manualExpenseByAccount: Record<string, number>;
+  pendapatan: { penjualanBersih: number };
+  hpp: number;
+  labaKotor: number;
+  marginKotorPercent: number;
+  bebanUsaha: {
+    bebanPenjualan: number;
+    bebanUmumAdmin: { payroll: number; total: number };
     total: number;
   };
-  otherIncome: {
-    manualIncomeByAccount: Record<string, number>;
-    total: number;
+  labaUsaha: number;
+  pendapatanBebanLain: {
+    pendapatanLain: { byAccount: Record<string, number>; total: number };
+    bebanLain: { byAccount: Record<string, number>; total: number };
+    net: number;
   };
-  netProfit: number;
+  labaSebelumPajak: number;
+  pajakPenghasilan: { pajakKini: number; total: number };
+  labaSetelahPajak: number;
   netMarginPercent: number;
-  totalInvoices: number;
 }
 
 function formatRupiah(value: number) {
-  return Number(value).toLocaleString('id-ID', {
+  return Number(value || 0).toLocaleString('id-ID', {
     style: 'currency',
     currency: 'IDR',
     maximumFractionDigits: 0,
@@ -71,10 +74,42 @@ export default function ProfitLossPage() {
     }
   };
 
+  const Row = ({ label, value, indent = false }: { label: string; value: number; indent?: boolean }) => (
+    <tr>
+      <td className={`py-1.5 text-gray-600 ${indent ? 'pl-5' : ''}`}>{label}</td>
+      <td className={`py-1.5 text-right ${value < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+        {formatRupiah(value)}
+      </td>
+    </tr>
+  );
+
+  const TotalRow = ({ label, value }: { label: string; value: number }) => (
+    <tr className="border-t border-gray-300">
+      <td className="py-2 font-semibold text-gray-900">{label}</td>
+      <td className={`py-2 text-right font-semibold ${value < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+        {formatRupiah(value)}
+      </td>
+    </tr>
+  );
+
+  const SectionHeader = ({ roman, label }: { roman: string; label: string }) => (
+    <tr>
+      <td colSpan={2} className="pt-4 pb-1 text-xs font-bold uppercase tracking-wide text-gray-500">
+        {roman}. {label}
+      </td>
+    </tr>
+  );
+
   return (
     <div>
       <Header title="Laba Rugi & Margin" />
       <div className="p-6">
+        <div className="mb-4 rounded-lg bg-blue-50 px-4 py-3 text-xs text-blue-700">
+          Format sesuai sheet Laporan Laba Rugi di Excel finance — dikelompokkan per bagian
+          (Pendapatan, HPP, Beban Usaha, Pendapatan/Beban Lain, Pajak Penghasilan), bukan daftar
+          akun mentah.
+        </div>
+
         <div className="mb-4 flex items-end gap-3 rounded-xl border border-gray-200 bg-white p-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Dari Tanggal</label>
@@ -124,39 +159,45 @@ export default function ProfitLossPage() {
           <div className="grid grid-cols-3 gap-4">
             <div className="col-span-2 rounded-xl border border-gray-200 bg-white p-5">
               <table className="w-full text-sm">
-                <tbody className="divide-y divide-gray-100">
-                  <tr>
-                    <td className="py-2 text-gray-600">Pendapatan Penjualan</td>
-                    <td className="py-2 text-right font-medium text-gray-900">{formatRupiah(data.revenue)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-gray-600">HPP (Harga Pokok Penjualan)</td>
-                    <td className="py-2 text-right text-red-600">- {formatRupiah(data.cogs)}</td>
-                  </tr>
-                  <tr className="border-t-2 border-gray-300">
-                    <td className="py-2 font-semibold text-gray-900">Laba Kotor</td>
-                    <td className="py-2 text-right font-semibold text-gray-900">{formatRupiah(data.grossProfit)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-gray-600">Beban Payroll</td>
-                    <td className="py-2 text-right text-red-600">- {formatRupiah(data.operatingExpenses?.payroll || 0)}</td>
-                  </tr>
-                  {Object.entries(data.operatingExpenses?.manualExpenseByAccount || {}).map(([account, amount]) => (
-                    <tr key={account}>
-                      <td className="py-2 text-gray-600">Beban {account}</td>
-                      <td className="py-2 text-right text-red-600">- {formatRupiah(amount as number)}</td>
-                    </tr>
-                  ))}
-                  {Object.entries(data.otherIncome?.manualIncomeByAccount || {}).map(([account, amount]) => (
-                    <tr key={account}>
-                      <td className="py-2 text-gray-600">Pendapatan Lain: {account}</td>
-                      <td className="py-2 text-right text-green-600">+ {formatRupiah(amount as number)}</td>
-                    </tr>
-                  ))}
-                  <tr className="border-t-2 border-gray-300">
-                    <td className="py-3 text-lg font-bold text-gray-900">LABA BERSIH</td>
-                    <td className={`py-3 text-right text-lg font-bold ${data.netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      {formatRupiah(data.netProfit)}
+                <tbody className="divide-y divide-gray-50">
+                  <SectionHeader roman="I" label="Pendapatan" />
+                  <Row label="Penjualan Bersih" value={data.pendapatan.penjualanBersih} indent />
+
+                  <SectionHeader roman="II" label="Harga Pokok Penjualan" />
+                  <Row label="Harga Pokok Penjualan" value={-data.hpp} indent />
+                  <TotalRow label="Laba (Rugi) Kotor" value={data.labaKotor} />
+
+                  <SectionHeader roman="III" label="Beban Usaha" />
+                  <Row label="Beban Penjualan" value={-data.bebanUsaha.bebanPenjualan} indent />
+                  <Row
+                    label="Beban Umum & Administrasi"
+                    value={-data.bebanUsaha.bebanUmumAdmin.total}
+                    indent
+                  />
+                  <TotalRow label="Jumlah Beban Usaha" value={-data.bebanUsaha.total} />
+                  <TotalRow label="Laba (Rugi) Usaha" value={data.labaUsaha} />
+
+                  <SectionHeader roman="IV" label="Pendapatan (Beban) Lain-lain" />
+                  <Row label="Pendapatan Lain" value={data.pendapatanBebanLain.pendapatanLain.total} indent />
+                  <Row label="Beban Lain" value={-data.pendapatanBebanLain.bebanLain.total} indent />
+                  <TotalRow
+                    label="Jumlah Pendapatan (Beban) Lain"
+                    value={data.pendapatanBebanLain.net}
+                  />
+                  <TotalRow label="Laba (Rugi) Sebelum Pajak" value={data.labaSebelumPajak} />
+
+                  <SectionHeader roman="V" label="Pajak Penghasilan" />
+                  <Row label="Pajak Kini" value={-data.pajakPenghasilan.pajakKini} indent />
+                  <TotalRow label="Jumlah Pajak Penghasilan" value={-data.pajakPenghasilan.total} />
+
+                  <tr className="border-t-2 border-gray-400">
+                    <td className="pt-3 text-lg font-bold text-gray-900">LABA (RUGI) SETELAH PAJAK</td>
+                    <td
+                      className={`pt-3 text-right text-lg font-bold ${
+                        data.labaSetelahPajak >= 0 ? 'text-green-600' : 'text-red-600'
+                      }`}
+                    >
+                      {formatRupiah(data.labaSetelahPajak)}
                     </td>
                   </tr>
                 </tbody>
@@ -166,17 +207,19 @@ export default function ProfitLossPage() {
             <div className="space-y-4">
               <div className="rounded-xl border border-gray-200 bg-white p-4">
                 <p className="text-xs text-gray-500">Margin Kotor</p>
-                <p className="mt-1 text-2xl font-bold text-blue-600">{data.marginPercent.toFixed(1)}%</p>
-              </div>
-              <div className="rounded-xl border border-gray-200 bg-white p-4">
-                <p className="text-xs text-gray-500">Margin Bersih</p>
-                <p className={`mt-1 text-2xl font-bold ${data.netMarginPercent >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {data.netMarginPercent.toFixed(1)}%
+                <p className="mt-1 text-2xl font-bold text-blue-600">
+                  {data.marginKotorPercent.toFixed(1)}%
                 </p>
               </div>
               <div className="rounded-xl border border-gray-200 bg-white p-4">
-                <p className="text-xs text-gray-500">Total Invoice (periode)</p>
-                <p className="mt-1 text-2xl font-bold text-gray-900">{data.totalInvoices}</p>
+                <p className="text-xs text-gray-500">Margin Bersih (Setelah Pajak)</p>
+                <p
+                  className={`mt-1 text-2xl font-bold ${
+                    data.netMarginPercent >= 0 ? 'text-green-600' : 'text-red-600'
+                  }`}
+                >
+                  {data.netMarginPercent.toFixed(1)}%
+                </p>
               </div>
             </div>
           </div>

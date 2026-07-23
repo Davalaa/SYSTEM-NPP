@@ -110,25 +110,27 @@ export function buildQuotationPdf(
     labelRow('Lampiran', '1 (Satu) Set'),
     labelRow('Perihal', subject, true),
 
-    { text: 'Kepada Yth,', bold: true, margin: [0, 16, 0, 4] },
-    { text: recipient, bold: true },
+    { text: 'Kepada Yth,', bold: true, lineHeight: 1.5, margin: [0, 16, 0, 4] },
+    { text: recipient, bold: true, lineHeight: 1.5, margin: [0, 0, 0, 2] },
     ...(quotation.customer.address
       ? [
         {
           text: quotation.customer.address,
+          lineHeight: 1.5,
           margin: [0, 0, 0, 0] as [number, number, number, number],
         },
       ]
       : []),
 
-    { text: 'Dengan Hormat,', margin: [0, 16, 0, 4] },
+    { text: 'Dengan Hormat,', lineHeight: 1.5, margin: [0, 16, 0, 4] },
     {
       text: `Bersama ini kami ${info.companyName} selaku Penyedia Produk Alat Kesehatan, Obat-Obatan, Linen, Gorden Rumah Sakit dan Jasa Kalibrasi Alat Kesehatan, ingin mengajukan penawaran harga untuk pemenuhan kebutuhan Bapak/Ibu di ${quotation.customer.name}. Terlampir penawaran harga produk dari kami :`,
       alignment: 'justify',
+      lineHeight: 1.5,
       margin: [0, 0, 0, 12],
     },
 
-    { text: 'Kondisi Penawaran :', bold: true, margin: [0, 0, 0, 4] },
+    { text: 'Kondisi Penawaran :', bold: true, lineHeight: 1.5, margin: [0, 0, 0, 4] },
     {
       ol: [
         `Harga sudah termasuk PPN ${Number(quotation.tax) > 0 ? Number(quotation.tax) : 11
@@ -138,12 +140,14 @@ export function buildQuotationPdf(
           : 'Pembayaran melalui transfer bank sesuai rekening yang tercantum pada invoice.',
         'Seluruh harga yang tercantum dapat berubah sewaktu-waktu.',
       ],
+      lineHeight: 1.5,
       margin: [0, 0, 0, 12],
     },
 
     {
       text: 'Demikian surat penawaran harga kami sampaikan, atas perhatian, dukungan dan kerjasamanya, kami ucapkan terima kasih.',
       alignment: 'justify',
+      lineHeight: 1.5,
       margin: [0, 0, 0, 24],
     },
 
@@ -175,24 +179,26 @@ export function buildQuotationPdf(
     const displayUnit =
       item.unit && item.unit.trim() !== '' ? item.unit : item.product.unit;
     const taxRateVal = Number(item.taxRate ?? 0);
-    const taxAmountVal = Number(item.taxAmount ?? 0);
+
+    // "Nama Barang" selalu 2 baris (nama + kode dipaksa newline), jadi sel
+    // lain yang cuma 1 baris dikasih margin-top biar kelihatan center
+    // vertikal, bukan nempel di atas baris.
+    const vCenter: [number, number, number, number] = [0, 6, 0, 0];
 
     return [
-      { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell },
-      { text: `${item.product.name}\n${item.product.code}`, fontSize: PDF_FONT.tableCell },
-      { text: String(Number(item.quantity)), alignment: 'center', fontSize: PDF_FONT.tableCell },
-      { text: displayUnit, alignment: 'center', fontSize: PDF_FONT.tableCell },
-      { text: formatRupiah(Number(item.price)), alignment: 'right', fontSize: PDF_FONT.tableCell },
-      { text: `${Number(item.discount)}%`, alignment: 'center', fontSize: PDF_FONT.tableCell },
+      { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: `${item.product.name}\n${item.product.code}`, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: String(Number(item.quantity)), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: displayUnit, alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatRupiah(Number(item.price)), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: `${Number(item.discount)}%`, alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
       {
-        text:
-          taxRateVal > 0
-            ? `${taxRateVal}%\n${formatRupiah(taxAmountVal)}`
-            : '-',
+        text: taxRateVal > 0 ? `${taxRateVal}%` : '-',
         alignment: 'center',
         fontSize: PDF_FONT.tableCell,
+        margin: vCenter,
       },
-      { text: formatRupiah(Number(item.total)), alignment: 'right', fontSize: PDF_FONT.tableCell },
+      { text: formatRupiah(Number(item.total)), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
     ];
   });
 
@@ -219,7 +225,7 @@ export function buildQuotationPdf(
       margin: [0, 0, 0, 8],
       pageBreak: 'before' as const,
     },
-    ...buildFakturHeader(info, 'SURAT PENAWARAN HARGA', rightRows),
+    ...buildFakturHeader(info, 'SURAT PENAWARAN HARGA', rightRows, [], 15),
     {
       margin: [0, 12, 0, 0] as [number, number, number, number],
       table: {
@@ -231,10 +237,10 @@ export function buildQuotationPdf(
             { text: 'Nama Barang', style: 'plainTableHeader' },
             { text: 'Qty', style: 'plainTableHeader', alignment: 'center' },
             { text: 'Satuan', style: 'plainTableHeader', alignment: 'center' },
-            { text: 'Harga', style: 'plainTableHeader', alignment: 'right' },
+            { text: 'Harga', style: 'plainTableHeader', alignment: 'center' },
             { text: 'Disc', style: 'plainTableHeader', alignment: 'center' },
             { text: 'PPN', style: 'plainTableHeader', alignment: 'center' },
-            { text: 'Subtotal', style: 'plainTableHeader', alignment: 'right' },
+            { text: 'Subtotal', style: 'plainTableHeader', alignment: 'center' },
           ],
           ...itemRows,
         ],
@@ -242,8 +248,8 @@ export function buildQuotationPdf(
       layout: {
         hLineWidth: () => 0.5,
         vLineWidth: () => 0.5,
-        hLineColor: () => '#9ca3af',
-        vLineColor: () => '#9ca3af',
+        hLineColor: () => '#000000',
+        vLineColor: () => '#000000',
       },
     },
 
@@ -336,7 +342,7 @@ export function buildQuotationPdf(
       letterCompanyName: {
         fontSize: PDF_FONT.letterCompanyName,
         bold: true,
-        color: '#0f766e',
+        color: '#111827',
       },
       letterDocTitle: {
         fontSize: PDF_FONT.letterDocTitle,
@@ -348,10 +354,9 @@ export function buildQuotationPdf(
         fontSize: PDF_FONT.tableHeader,
         bold: true,
         color: '#111827',
-        fillColor: '#f3f4f6',
         margin: [0, 4, 0, 4],
       },
-      summaryLabel: { fontSize: PDF_FONT.summaryLabel, color: '#6b7280' },
+      summaryLabel: { fontSize: PDF_FONT.summaryLabel, color: '#000000' },
       summaryValue: { fontSize: PDF_FONT.summaryValue, color: '#111827' },
       summaryLabelBold: { fontSize: PDF_FONT.summaryTotal, bold: true, color: '#111827' },
       summaryValueBold: { fontSize: PDF_FONT.summaryTotal, bold: true, color: '#111827' },

@@ -36,8 +36,31 @@ const INCOME_CODE_PREFIXES = ['7', '4'];
 // Akun non-pendapatan yang boleh dipilih di Pemasukan karena tetap
 // merupakan arus kas masuk riil, bukan pendapatan P&L: Bank Transit
 // (langkah 2 dari pemindahan dana antar bank — lihat Pengeluaran Manual
-// untuk langkah 1). Whitelist per kode spesifik.
-const EXTRA_ALLOWED_CODES = ['12209000'];
+// untuk langkah 1), PPN Keluaran, dan akun piutang/uang muka/pajak-biaya
+// dibayar dimuka atas permintaan finance (2026-07-21) — dipakai saat
+// pelunasan/pemulihan akun-akun itu terjadi di luar alur Invoice/Vendor
+// Bill otomatis. Tidak identik dengan Pengeluaran Manual — Pengeluaran
+// juga punya 4 akun Akumulasi Penyusutan DAN Utang Supplier/Uang Muka
+// Pelanggan yang sengaja TIDAK ada di sini (dikoreksi user 2026-07-21:
+// akun-akun Kewajiban itu maksudnya cuma di Pengeluaran, bukan di
+// Pemasukan).
+const EXTRA_ALLOWED_CODES = [
+  '12209000', // Bank Transit
+  '16040000', // Pajak Dimuka - PPN Masukan
+  '13020000', // Piutang Pegawai
+  '13010000', // Piutang Pelanggan
+  '13030000', // Piutang Hasil Investasi
+  '13090000', // Piutang Lainnya
+  '14010000', // Uang Muka Pembelian
+  '14010200', // Uang Muka Umum
+  '16010000', // Pajak Dimuka - PPh Pasal 22
+  '16020000', // Pajak Dimuka - PPh Pasal 23
+  '16030000', // Pajak Dimuka - PPh Pasal 25
+  '17010000', // Sewa Dibayar Dimuka
+  '17020000', // Asuransi Dibayar Dimuka
+  '17090000', // Biaya Dimuka Lainnya
+  '22062000', // PPN Keluaran
+];
 
 export default function ManualIncomePage() {
   const [incomes, setIncomes]     = useState<ManualIncome[]>([]);

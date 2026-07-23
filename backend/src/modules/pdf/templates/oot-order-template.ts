@@ -121,8 +121,10 @@ export function buildOotOrderPdf(
       layout: {
         hLineWidth: () => 0.5,
         vLineWidth: () => 0.5,
-        hLineColor: () => '#9ca3af',
-        vLineColor: () => '#9ca3af',
+        hLineColor: () => '#000000',
+        vLineColor: () => '#000000',
+        paddingTop: () => 4,
+        paddingBottom: () => 4,
       },
     },
 
@@ -196,7 +198,7 @@ export function buildOotOrderPdf(
       letterCompanyName: {
         fontSize: PDF_FONT.letterCompanyName,
         bold: true,
-        color: '#0f766e',
+        color: '#000000',
       },
       letterDocTitle: {
         fontSize: PDF_FONT.letterDocTitle,

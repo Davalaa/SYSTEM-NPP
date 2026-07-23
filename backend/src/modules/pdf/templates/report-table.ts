@@ -43,7 +43,7 @@ export function buildReportPdf(
     opts.columns.map((c) => ({
       text: String(row[c.key] ?? '-'),
       alignment: c.align ?? 'left',
-      fontSize: 8,
+      fontSize: 9.5,
     })),
   );
 
@@ -59,11 +59,13 @@ export function buildReportPdf(
         body: [headerRow, ...bodyRows],
       },
       layout: {
-        fillColor: (rowIndex: number) =>
-          rowIndex === 0 ? '#1f2937' : rowIndex % 2 === 0 ? '#f9fafb' : null,
+        fillColor: (rowIndex: number) => (rowIndex % 2 === 0 ? '#f9fafb' : null),
         hLineWidth: () => 0.5,
-        vLineWidth: () => 0,
-        hLineColor: () => '#e5e7eb',
+        vLineWidth: () => 0.5,
+        hLineColor: () => '#000000',
+        vLineColor: () => '#000000',
+        paddingTop: () => 4,
+        paddingBottom: () => 4,
       },
     },
   ];
@@ -98,8 +100,8 @@ export function buildReportPdf(
   content.push({
     margin: [0, 24, 0, 0],
     text: 'Dokumen ini dibuat secara otomatis oleh sistem NPP Business Operating System.',
-    fontSize: 8,
-    color: '#9ca3af',
+    fontSize: 9,
+    color: '#000000',
     alignment: 'center',
   });
 
@@ -108,23 +110,24 @@ export function buildReportPdf(
     pageMargins: [40, 60, 40, 60],
     content,
     styles: {
-      companyName: { fontSize: 13, bold: true, color: '#111827' },
-      companyInfo: { fontSize: 8, color: '#6b7280' },
-      docTitle: { fontSize: 18, bold: true, color: '#111827' },
-      docNumber: { fontSize: 9, color: '#6b7280', margin: [0, 4, 0, 0] },
+      companyName: { fontSize: 14, bold: true, color: '#111827' },
+      companyInfo: { fontSize: 9.5, color: '#000000' },
+      docTitle: { fontSize: 19, bold: true, color: '#111827' },
+      docNumber: { fontSize: 10, color: '#000000', margin: [0, 4, 0, 0] },
       tableHeader: {
-        fontSize: 8,
+        fontSize: 9.5,
         bold: true,
-        color: '#ffffff',
+        color: '#111827',
         margin: [0, 5, 0, 5],
       },
-      summaryLabel: { fontSize: 9, color: '#6b7280' },
-      summaryValue: { fontSize: 9, color: '#111827' },
-      summaryLabelBold: { fontSize: 11, bold: true, color: '#111827' },
-      summaryValueBold: { fontSize: 11, bold: true, color: '#111827' },
+      summaryLabel: { fontSize: 10, color: '#000000' },
+      summaryValue: { fontSize: 10, color: '#111827' },
+      summaryLabelBold: { fontSize: 12, bold: true, color: '#111827' },
+      summaryValueBold: { fontSize: 12, bold: true, color: '#111827' },
     },
     defaultStyle: {
       font: 'Helvetica',
+      fontSize: 9.5,
     },
   };
 }

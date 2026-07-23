@@ -32,6 +32,17 @@ function formatDate(date: Date | string | null): string {
   });
 }
 
+// Khusus kolom ED di tabel item — tahun 2 digit (27, bukan 2027), samain
+// kaya format ED di Invoice.
+function formatDateYY(date: Date | string | null | undefined): string {
+  if (!date) return '-';
+  return new Date(date).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+  });
+}
+
 export function buildSuratJalanPdf(
   so: SuratJalanData,
   company?: CompanyInfo | null,
@@ -50,16 +61,21 @@ export function buildSuratJalanPdf(
     const displayUnit =
       item.unit && item.unit.trim() !== '' ? item.unit : item.product.unit;
 
+    // Nama Item/Batch kadang wrap 2-3 baris — sel lain yang cuma 1 baris
+    // dikasih margin-top biar kelihatan center vertikal.
+    const vCenter: [number, number, number, number] = [0, 6, 0, 0];
+
     return [
-      { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell },
-      { text: item.product.code, fontSize: PDF_FONT.tableCell, alignment: 'center' },
-      { text: item.product.name, fontSize: PDF_FONT.tableCell },
-      { text: String(Number(item.quantity)), alignment: 'center', fontSize: PDF_FONT.tableCell },
-      { text: displayUnit, alignment: 'center', fontSize: PDF_FONT.tableCell },
+      { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: item.product.code, fontSize: PDF_FONT.tableCell, alignment: 'center', margin: vCenter },
+      { text: item.product.name, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: String(Number(item.quantity)), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: displayUnit, alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
       {
-        text: item.expiryDate ? formatDate(item.expiryDate) : '-',
+        text: item.expiryDate ? formatDateYY(item.expiryDate) : '-',
         alignment: 'center',
         fontSize: PDF_FONT.tableCell,
+        margin: vCenter,
       },
       {
         text: item.batchNumber || '-',
@@ -74,7 +90,7 @@ export function buildSuratJalanPdf(
     pageMargins: [40, 40, 40, 40],
 
     content: [
-      ...buildFakturHeader(info, 'SURAT JALAN', rightRows, [], -20),
+      ...buildFakturHeader(info, 'SURAT JALAN', rightRows, [], 15),
 
       {
         margin: [0, 12, 0, 0],
@@ -95,14 +111,11 @@ export function buildSuratJalanPdf(
           ],
         },
         layout: {
-          fillColor: (rowIndex: number) => {
-            if (rowIndex === 0) return '#1f2937';
-            if (rowIndex % 2 === 0) return '#f9fafb';
-            return null;
-          },
+          fillColor: (rowIndex: number) => (rowIndex === 0 ? null : rowIndex % 2 === 0 ? '#f9fafb' : null),
           hLineWidth: () => 0.5,
-          vLineWidth: () => 0,
-          hLineColor: () => '#e5e7eb',
+          vLineWidth: () => 0.5,
+          hLineColor: () => '#000000',
+          vLineColor: () => '#000000',
         },
       },
 
@@ -124,18 +137,40 @@ export function buildSuratJalanPdf(
             stack: [
               { text: 'Pengirim,', alignment: 'center', fontSize: PDF_FONT.signature },
               { text: '\n\n\n\n\n\n', fontSize: PDF_FONT.signature },
-              {
-                text: '(________________________)',
-                alignment: 'center' as const,
-                fontSize: PDF_FONT.signature,
-              },
-              {
-                text: info.companyName,
-                alignment: 'center',
-                fontSize: PDF_FONT.caption,
-                color: '#9ca3af',
-                margin: [0, 2, 0, 0],
-              },
+              ...(info.signatoryName
+                ? [
+                    {
+                      text: info.signatoryName,
+                      alignment: 'center' as const,
+                      fontSize: PDF_FONT.signature,
+                      bold: true,
+                      decoration: 'underline' as const,
+                    },
+                    ...(info.signatoryTitle
+                      ? [
+                          {
+                            text: info.signatoryTitle,
+                            alignment: 'center' as const,
+                            fontSize: PDF_FONT.caption,
+                            margin: [0, 3, 0, 0] as [number, number, number, number],
+                          },
+                        ]
+                      : []),
+                  ]
+                : [
+                    {
+                      text: '(________________________)',
+                      alignment: 'center' as const,
+                      fontSize: PDF_FONT.signature,
+                    },
+                    {
+                      text: info.companyName,
+                      alignment: 'center' as const,
+                      fontSize: PDF_FONT.caption,
+                      color: '#000000',
+                      margin: [0, 2, 0, 0] as [number, number, number, number],
+                    },
+                  ]),
             ],
           },
           { width: '30%', text: '' },
@@ -152,7 +187,7 @@ export function buildSuratJalanPdf(
                 text: 'Nama jelas, tanggal & stempel',
                 alignment: 'center',
                 fontSize: PDF_FONT.caption,
-                color: '#9ca3af',
+                color: '#000000',
                 margin: [0, 2, 0, 0],
               },
             ],
@@ -165,7 +200,7 @@ export function buildSuratJalanPdf(
       tableHeader: {
         fontSize: PDF_FONT.tableHeader,
         bold: true,
-        color: '#ffffff',
+        color: '#111827',
         margin: [0, 5, 0, 5],
       },
     },

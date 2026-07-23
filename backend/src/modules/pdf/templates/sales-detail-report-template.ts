@@ -76,18 +76,18 @@ export function buildSalesDetailReportPdf(
     const itemRows: TableCell[][] = inv.items.map((item, index) => {
       totalQuantity += item.quantity;
       return [
-        { text: String(index + 1), fontSize: 8 },
-        { text: item.product.code, fontSize: 8 },
-        { text: item.product.name, fontSize: 8 },
-        { text: String(item.quantity), fontSize: 8, alignment: 'right' },
-        { text: item.unit, fontSize: 8 },
-        { text: formatRupiah(item.price), fontSize: 8, alignment: 'right' },
+        { text: String(index + 1), fontSize: 9.5 },
+        { text: item.product.code, fontSize: 9.5 },
+        { text: item.product.name, fontSize: 9.5 },
+        { text: String(item.quantity), fontSize: 9.5, alignment: 'right' },
+        { text: item.unit, fontSize: 9.5 },
+        { text: formatRupiah(item.price), fontSize: 9.5, alignment: 'right' },
         {
           text: `${Number(item.discount)}%`,
-          fontSize: 8,
+          fontSize: 9.5,
           alignment: 'right',
         },
-        { text: formatRupiah(item.total), fontSize: 8, alignment: 'right' },
+        { text: formatRupiah(item.total), fontSize: 9.5, alignment: 'right' },
       ];
     });
 
@@ -109,8 +109,8 @@ export function buildSalesDetailReportPdf(
               { text: inv.customer.name, bold: true, fontSize: 9 },
               {
                 text: inv.customer.address ?? '-',
-                fontSize: 8,
-                color: '#6b7280',
+                fontSize: 9.5,
+                color: '#000000',
               },
             ],
           },
@@ -123,11 +123,13 @@ export function buildSalesDetailReportPdf(
           body: [itemHeaderRow, ...itemRows],
         },
         layout: {
-          fillColor: (rowIndex: number) =>
-            rowIndex === 0 ? '#1f2937' : rowIndex % 2 === 0 ? '#f9fafb' : null,
+          fillColor: (rowIndex: number) => (rowIndex % 2 === 0 ? '#f9fafb' : null),
           hLineWidth: () => 0.5,
-          vLineWidth: () => 0,
-          hLineColor: () => '#e5e7eb',
+          vLineWidth: () => 0.5,
+          hLineColor: () => '#000000',
+          vLineColor: () => '#000000',
+          paddingTop: () => 4,
+          paddingBottom: () => 4,
         },
       },
       {
@@ -140,26 +142,26 @@ export function buildSalesDetailReportPdf(
               widths: ['*', 100],
               body: [
                 [
-                  { text: 'Subtotal', fontSize: 8 },
+                  { text: 'Subtotal', fontSize: 9.5 },
                   {
                     text: formatRupiah(inv.subtotal),
-                    fontSize: 8,
+                    fontSize: 9.5,
                     alignment: 'right',
                   },
                 ],
                 [
-                  { text: 'Diskon', fontSize: 8 },
+                  { text: 'Diskon', fontSize: 9.5 },
                   {
                     text: formatRupiah(inv.discount),
-                    fontSize: 8,
+                    fontSize: 9.5,
                     alignment: 'right',
                   },
                 ],
                 [
-                  { text: 'Pajak', fontSize: 8 },
+                  { text: 'Pajak', fontSize: 9.5 },
                   {
                     text: formatRupiah(inv.tax),
-                    fontSize: 8,
+                    fontSize: 9.5,
                     alignment: 'right',
                   },
                 ],
@@ -274,23 +276,24 @@ export function buildSalesDetailReportPdf(
     pageMargins: [40, 60, 40, 60],
     content,
     styles: {
-      companyName: { fontSize: 13, bold: true, color: '#111827' },
-      companyInfo: { fontSize: 8, color: '#6b7280' },
-      docTitle: { fontSize: 16, bold: true, color: '#111827' },
-      docNumber: { fontSize: 9, color: '#6b7280', margin: [0, 4, 0, 0] },
+      companyName: { fontSize: 14, bold: true, color: '#111827' },
+      companyInfo: { fontSize: 9.5, color: '#000000' },
+      docTitle: { fontSize: 17, bold: true, color: '#111827' },
+      docNumber: { fontSize: 10, color: '#000000', margin: [0, 4, 0, 0] },
       tableHeader: {
-        fontSize: 8,
+        fontSize: 9.5,
         bold: true,
-        color: '#ffffff',
+        color: '#111827',
         margin: [0, 4, 0, 4],
       },
-      summaryLabel: { fontSize: 9, color: '#6b7280' },
-      summaryValue: { fontSize: 9, color: '#111827' },
-      summaryLabelBold: { fontSize: 11, bold: true, color: '#111827' },
-      summaryValueBold: { fontSize: 11, bold: true, color: '#111827' },
+      summaryLabel: { fontSize: 10, color: '#000000' },
+      summaryValue: { fontSize: 10, color: '#111827' },
+      summaryLabelBold: { fontSize: 12, bold: true, color: '#111827' },
+      summaryValueBold: { fontSize: 12, bold: true, color: '#111827' },
     },
     defaultStyle: {
       font: 'Helvetica',
+      fontSize: 9.5,
     },
   };
 }

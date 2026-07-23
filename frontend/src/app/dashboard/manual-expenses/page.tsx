@@ -35,11 +35,44 @@ const EXPENSE_CODE_PREFIXES = ['61', '62', '80'];
 
 // Akun non-beban yang boleh dipilih di Pengeluaran karena tetap merupakan
 // arus kas keluar riil, bukan beban P&L: Deviden (mengurangi ekuitas), PPN
-// Keluaran (pelunasan setoran pajak ke kas negara), dan Bank Transit
-// (langkah 1 dari pemindahan dana antar bank — lihat Pemasukan Manual untuk
-// langkah 2). Whitelist per kode spesifik, bukan buka seluruh prefix, supaya
-// akun sistem lain (mis. Laba Belum Dibagi) tidak ikut bisa dipilih manual.
-const EXTRA_ALLOWED_CODES = ['32020000', '22062000', '12209000'];
+// Keluaran (pelunasan setoran pajak ke kas negara), Bank Transit (langkah 1
+// dari pemindahan dana antar bank — lihat Pemasukan Manual untuk langkah 2),
+// akun piutang/uang muka/pajak-biaya dibayar dimuka, Akumulasi Penyusutan,
+// dan Utang Supplier/Uang Muka Pelanggan (Kewajiban — dikonfirmasi user
+// 2026-07-21 khusus di Pengeluaran, BUKAN di Pemasukan) atas permintaan
+// finance — tetap perlu dipilih manual di sini untuk transaksi yang bukan
+// lewat Invoice/Vendor Bill otomatis (mis. bayar uang muka ke vendor
+// sebelum PO terbentuk). Whitelist per kode spesifik, bukan buka seluruh
+// prefix, supaya akun sistem lain (mis. Laba Belum Dibagi) tidak ikut bisa
+// dipilih manual.
+//
+// Catatan: "Pembayaran Dimuka" (14000000) sengaja TIDAK dimasukkan — itu
+// akun header (bukan tempat jurnal langsung), makanya yang dipakai adalah
+// 2 akun anaknya (Uang Muka Pembelian, Uang Muka Umum).
+const EXTRA_ALLOWED_CODES = [
+  '32020000', // Deviden
+  '22062000', // PPN Keluaran
+  '12209000', // Bank Transit
+  '16040000', // Pajak Dimuka - PPN Masukan
+  '13020000', // Piutang Pegawai
+  '13010000', // Piutang Pelanggan
+  '13030000', // Piutang Hasil Investasi
+  '13090000', // Piutang Lainnya
+  '14010000', // Uang Muka Pembelian
+  '14010200', // Uang Muka Umum
+  '16010000', // Pajak Dimuka - PPh Pasal 22
+  '16020000', // Pajak Dimuka - PPh Pasal 23
+  '16030000', // Pajak Dimuka - PPh Pasal 25
+  '17010000', // Sewa Dibayar Dimuka
+  '17020000', // Asuransi Dibayar Dimuka
+  '17090000', // Biaya Dimuka Lainnya
+  '18201000', // Akm. Penys. - Gedung
+  '18202000', // Akm. Penys. - Kendaraan
+  '18203000', // Akm. Penys. - Peralatan Kantor
+  '18204000', // Akm. Penys. - Perabot Kantor
+  '21010000', // Utang Supplier
+  '21020000', // Uang Muka Pelanggan
+];
 
 export default function ManualExpensesPage() {
   const [expenses, setExpenses]   = useState<ManualExpense[]>([]);

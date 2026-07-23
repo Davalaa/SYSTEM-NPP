@@ -79,6 +79,17 @@ function formatDateShort(date: Date | string | null | undefined): string {
   });
 }
 
+// Khusus kolom ED di tabel item — tahun 2 digit (27, bukan 2027) biar muat
+// satu baris di kolom yang sempit.
+function formatDateShortYY(date: Date | string | null | undefined): string {
+  if (!date) return '-';
+  return new Date(date).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+  });
+}
+
 function labelRow(label: string, value: string, bold = false): Content {
   return {
     columns: [
@@ -119,21 +130,22 @@ export function buildInvoicePdf(
     labelRow('No. Sales Order', invoice.salesOrder.salesOrderNo),
     labelRow('Perihal', subject, true),
 
-    { text: 'Kepada Yth,', bold: true, fontSize: PDF_FONT.note, margin: [0, 10, 0, 3] },
-    { text: recipient, bold: true, fontSize: PDF_FONT.note },
+    { text: 'Kepada Yth,', bold: true, fontSize: PDF_FONT.note, lineHeight: 1.5, margin: [0, 10, 0, 3] },
+    { text: recipient, bold: true, fontSize: PDF_FONT.note, lineHeight: 1.5, margin: [0, 0, 0, 2] },
     ...(invoice.customer.address
-      ? [{ text: invoice.customer.address, fontSize: PDF_FONT.note }]
+      ? [{ text: invoice.customer.address, fontSize: PDF_FONT.note, lineHeight: 1.5 }]
       : []),
 
-    { text: 'Dengan Hormat,', fontSize: PDF_FONT.note, margin: [0, 10, 0, 3] },
+    { text: 'Dengan Hormat,', fontSize: PDF_FONT.note, lineHeight: 1.5, margin: [0, 10, 0, 3] },
     {
       text: `Bersama ini kami ${info.companyName} menyampaikan tagihan pembayaran atas pengiriman barang sesuai Sales Order No. ${invoice.salesOrder.salesOrderNo} kepada ${invoice.customer.name}. Rincian tagihan sebagaimana terlampir.`,
       alignment: 'justify',
       fontSize: PDF_FONT.note,
+      lineHeight: 1.5,
       margin: [0, 0, 0, 8],
     },
 
-    { text: 'Kondisi Pembayaran :', bold: true, fontSize: PDF_FONT.note, margin: [0, 0, 0, 3] },
+    { text: 'Kondisi Pembayaran :', bold: true, fontSize: PDF_FONT.note, lineHeight: 1.5, margin: [0, 0, 0, 3] },
     {
       ol: [
         invoice.dueDate
@@ -145,6 +157,7 @@ export function buildInvoicePdf(
         `Total tagihan: ${formatNum(Number(invoice.grandTotal))} (${terbilang(Number(invoice.grandTotal))}).`,
       ],
       fontSize: PDF_FONT.note,
+      lineHeight: 1.5,
       margin: [0, 0, 0, 8],
     },
 
@@ -152,6 +165,7 @@ export function buildInvoicePdf(
       text: 'Demikian surat pengantar tagihan ini kami sampaikan, atas perhatian dan kerjasamanya kami ucapkan terima kasih.',
       alignment: 'justify',
       fontSize: PDF_FONT.note,
+      lineHeight: 1.5,
       margin: [0, 0, 0, 14],
     },
 
@@ -180,15 +194,7 @@ export function buildInvoicePdf(
       : [{ text: '(________________________)', fontSize: PDF_FONT.note }]),
   ];
 
-  const letterPage: Content[] = [
-    {
-      columns: [
-        { width: '*', text: '' },
-        { width: 460, stack: letterBody },
-        { width: '*', text: '' },
-      ],
-    },
-  ];
+  const letterPage: Content[] = [...letterBody];
 
   // ─── Halaman 2: Lampiran (Faktur Penjualan) ────────────────────────
   const bankExtraLines: Content[] =
@@ -206,7 +212,7 @@ export function buildInvoicePdf(
   const rightRows = [
     { label: 'No Transaksi', value: invoice.invoiceNo },
     { label: 'Tanggal', value: formatDateShort(invoice.invoiceDate ?? invoice.createdAt) },
-    { label: 'Tanggal Jatuh Tempo', value: formatDateShort(invoice.dueDate) },
+    { label: 'Jatuh Tempo', value: formatDateShort(invoice.dueDate) },
     { label: 'Pelanggan', value: `${invoice.customer.code}-${invoice.customer.name}` },
     { label: 'Alamat', value: invoice.customer.address ?? '-' },
   ];
@@ -215,19 +221,25 @@ export function buildInvoicePdf(
     const displayUnit =
       item.unit && item.unit.trim() !== '' ? item.unit : item.product.unit;
 
+    // Kolom "Nama Item"/"Batch" kadang ikut wrap 2-3 baris (nama produk
+    // panjang / kode batch panjang) — sel lain yang cuma 1 baris dikasih
+    // margin-top biar kelihatan center vertikal, bukan nempel di atas baris.
+    const vCenter: [number, number, number, number] = [0, 6, 0, 0];
+
     return [
-      { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell },
-      { text: item.product.code, fontSize: PDF_FONT.tableCell, alignment: 'center' },
-      { text: item.product.name, fontSize: PDF_FONT.tableCell },
-      { text: formatNum(item.quantity), alignment: 'center', fontSize: PDF_FONT.tableCell },
-      { text: displayUnit, alignment: 'center', fontSize: PDF_FONT.tableCell },
-      { text: formatNum(item.price), alignment: 'right', fontSize: PDF_FONT.tableCell },
-      { text: formatNum(item.discount), alignment: 'center', fontSize: PDF_FONT.tableCell },
-      { text: formatNum(item.total), alignment: 'right', fontSize: PDF_FONT.tableCell },
+      { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: item.product.code, fontSize: PDF_FONT.tableCell, alignment: 'center', margin: vCenter },
+      { text: item.product.name, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatNum(item.quantity), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: displayUnit, alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatNum(item.price), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatNum(item.discount), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatNum(item.total), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
       {
-        text: item.expiryDate ? formatDateShort(item.expiryDate) : '-',
+        text: item.expiryDate ? formatDateShortYY(item.expiryDate) : '-',
         alignment: 'center',
         fontSize: PDF_FONT.tableCell,
+        margin: vCenter,
       },
       {
         text: item.batchNumber || '-',
@@ -264,13 +276,12 @@ export function buildInvoicePdf(
       pageBreak: 'before' as const,
     },
 
-    ...buildFakturHeader(info, 'FAKTUR PENJUALAN', rightRows, bankExtraLines, -15),
-
+    ...buildFakturHeader(info, 'FAKTUR PENJUALAN', rightRows, bankExtraLines, 15),
     {
       margin: [0, 12, 0, 0],
       table: {
         headerRows: 1,
-        widths: [16, 46, '*', 30, 30, 52, 28, 58, 42, 55],
+        widths: [16, 46, '*', 30, 44, 52, 26, 58, 48, 50],
         body: [
           [
             { text: 'No', style: 'tableHeader', alignment: 'center' },
@@ -278,9 +289,9 @@ export function buildInvoicePdf(
             { text: 'Nama Item', style: 'tableHeader' },
             { text: 'Jml', style: 'tableHeader', alignment: 'center' },
             { text: 'Satuan', style: 'tableHeader', alignment: 'center' },
-            { text: 'Harga', style: 'tableHeader', alignment: 'right' },
+            { text: 'Harga', style: 'tableHeader', alignment: 'center' },
             { text: 'Pot', style: 'tableHeader', alignment: 'center' },
-            { text: 'Total', style: 'tableHeader', alignment: 'right' },
+            { text: 'Total', style: 'tableHeader', alignment: 'center' },
             { text: 'ED', style: 'tableHeader', alignment: 'center' },
             { text: 'Batch', style: 'tableHeader', alignment: 'center' },
           ],
@@ -288,14 +299,11 @@ export function buildInvoicePdf(
         ],
       },
       layout: {
-        fillColor: (rowIndex: number) => {
-          if (rowIndex === 0) return '#1f2937';
-          if (rowIndex % 2 === 0) return '#f9fafb';
-          return null;
-        },
+        fillColor: (rowIndex: number) => (rowIndex === 0 ? null : rowIndex % 2 === 0 ? '#f9fafb' : null),
         hLineWidth: () => 0.5,
-        vLineWidth: () => 0,
-        hLineColor: () => '#e5e7eb',
+        vLineWidth: () => 0.5,
+        hLineColor: () => '#000000',
+        vLineColor: () => '#000000',
       },
     },
 
@@ -347,7 +355,7 @@ export function buildInvoicePdf(
                 },
               ],
               [
-                { text: `Pajak (${taxPct.toFixed(2)}%)`, style: 'summaryLabel' },
+                { text: `PPN (${taxPct.toFixed(2)}%)`, style: 'summaryLabel' },
                 { text: formatNum(taxAmount), style: 'summaryValue', alignment: 'right' },
               ],
               [
@@ -444,7 +452,7 @@ export function buildInvoicePdf(
       letterCompanyName: {
         fontSize: PDF_FONT.letterCompanyName,
         bold: true,
-        color: '#0f766e',
+        color: '#111827',
       },
       letterDocTitle: {
         fontSize: PDF_FONT.letterDocTitle,
@@ -455,12 +463,12 @@ export function buildInvoicePdf(
       tableHeader: {
         fontSize: PDF_FONT.tableHeader,
         bold: true,
-        color: '#ffffff',
+        color: '#111827',
         margin: [0, 5, 0, 5],
       },
       summaryLabel: {
         fontSize: PDF_FONT.summaryLabel,
-        color: '#6b7280',
+        color: '#000000',
       },
       summaryValue: {
         fontSize: PDF_FONT.summaryValue,

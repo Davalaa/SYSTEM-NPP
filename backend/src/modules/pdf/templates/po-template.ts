@@ -81,15 +81,18 @@ export function buildPurchaseOrderPdf(
   const itemRows: TableCell[][] = po.items.map((item, index) => {
     const displayUnit =
       item.unit && item.unit.trim() !== '' ? item.unit : item.product.unit;
+    // Nama Item kadang wrap 2-3 baris (nama produk panjang) — sel lain yang
+    // cuma 1 baris dikasih margin-top biar kelihatan center vertikal.
+    const vCenter: [number, number, number, number] = [0, 6, 0, 0];
     return [
-      { text: String(index + 1), alignment: 'center' as const, fontSize: PDF_FONT.tableCell },
-      { text: item.product.code, fontSize: PDF_FONT.tableCell, alignment: 'center' as const },
-      { text: item.product.name, fontSize: PDF_FONT.tableCell },
-      { text: formatNum(item.quantity), alignment: 'center' as const, fontSize: PDF_FONT.tableCell },
-      { text: displayUnit, alignment: 'center' as const, fontSize: PDF_FONT.tableCell },
-      { text: formatNum(item.price), alignment: 'right' as const, fontSize: PDF_FONT.tableCell },
-      { text: formatNum(item.discount), alignment: 'center' as const, fontSize: PDF_FONT.tableCell },
-      { text: formatNum(item.total), alignment: 'right' as const, fontSize: PDF_FONT.tableCell },
+      { text: String(index + 1), alignment: 'center' as const, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: item.product.code, fontSize: PDF_FONT.tableCell, alignment: 'center' as const, margin: vCenter },
+      { text: item.product.name, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatNum(item.quantity), alignment: 'center' as const, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: displayUnit, alignment: 'center' as const, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatNum(item.price), alignment: 'center' as const, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatNum(item.discount), alignment: 'center' as const, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatNum(item.total), alignment: 'center' as const, fontSize: PDF_FONT.tableCell, margin: vCenter },
     ];
   });
 
@@ -107,19 +110,19 @@ export function buildPurchaseOrderPdf(
         {
           text: `${formatDateTime(new Date())}  ${(po.createdBy?.name ?? po.buyer?.name ?? '').toUpperCase()}`,
           fontSize: PDF_FONT.footerFinePrint,
-          color: '#9ca3af',
+          color: '#000000',
         },
         {
           text: `${currentPage} / ${pageCount}`,
           fontSize: PDF_FONT.footerFinePrint,
-          color: '#9ca3af',
+          color: '#000000',
           alignment: 'right' as const,
         },
       ],
     }),
 
     content: [
-      ...buildFakturHeader(info, 'PESANAN PEMBELIAN (PO)', rightRows, [], -15),
+      ...buildFakturHeader(info, 'PESANAN PEMBELIAN (PO)', rightRows, [], 15),
 
       {
         margin: [0, 12, 0, 0],
@@ -133,19 +136,19 @@ export function buildPurchaseOrderPdf(
               { text: 'Nama Item', style: 'tableHeader' },
               { text: 'Jml', style: 'tableHeader', alignment: 'center' },
               { text: 'Satuan', style: 'tableHeader', alignment: 'center' },
-              { text: 'Harga', style: 'tableHeader', alignment: 'right' },
+              { text: 'Harga', style: 'tableHeader', alignment: 'center' },
               { text: 'Pot', style: 'tableHeader', alignment: 'center' },
-              { text: 'Total', style: 'tableHeader', alignment: 'right' },
+              { text: 'Total', style: 'tableHeader', alignment: 'center' },
             ],
             ...itemRows,
           ],
         },
         layout: {
-          fillColor: (rowIndex: number) =>
-            rowIndex === 0 ? '#1f2937' : rowIndex % 2 === 0 ? '#f9fafb' : null,
+          fillColor: (rowIndex: number) => (rowIndex % 2 === 0 ? '#f9fafb' : null),
           hLineWidth: () => 0.5,
-          vLineWidth: () => 0,
-          hLineColor: () => '#e5e7eb',
+          vLineWidth: () => 0.5,
+          hLineColor: () => '#000000',
+          vLineColor: () => '#000000',
         },
       },
 
@@ -182,7 +185,7 @@ export function buildPurchaseOrderPdf(
                   { text: formatNum(Number(po.discount)), style: 'summaryValue', alignment: 'right' },
                 ],
                 [
-                  { text: `Pajak (${taxPct.toFixed(2)}%)`, style: 'summaryLabel' },
+                  { text: `PPN (${taxPct.toFixed(2)}%)`, style: 'summaryLabel' },
                   { text: formatNum(Number(po.tax)), style: 'summaryValue', alignment: 'right' },
                 ],
                 [
@@ -261,12 +264,12 @@ export function buildPurchaseOrderPdf(
       tableHeader: {
         fontSize: PDF_FONT.tableHeader,
         bold: true,
-        color: '#ffffff',
+        color: '#111827',
         margin: [0, 5, 0, 5],
       },
       summaryLabel: {
         fontSize: PDF_FONT.summaryLabel,
-        color: '#6b7280',
+        color: '#000000',
       },
       summaryValue: {
         fontSize: PDF_FONT.summaryValue,
