@@ -53,6 +53,8 @@ const menuItems = [
       { label: 'Bagan Akun (COA)',  href: '/dashboard/accounting/coa',       icon: '🗂️', module: 'accounting' },
       { label: 'Buku Besar & Jurnal',href: '/dashboard/accounting/journals',  icon: '📒', module: 'accounting' },
       { label: 'Kas & Bank',        href: '/dashboard/accounting/cash-bank', icon: '🏦', module: 'accounting' },
+      { label: 'Penyetoran PPN',    href: '/dashboard/accounting/ppn-settlement', icon: '🧾', module: 'accounting' },
+      { label: 'Kewajiban Pajak',   href: '/dashboard/accounting/tax-liability', icon: '📋', module: 'accounting' },
       { label: 'Saldo Awal',        href: '/dashboard/opening-balance',      icon: '🏁', module: 'opening-balance' },
       { label: 'Saldo Awal Saham',  href: '/dashboard/opening-balance-share', icon: '📈', module: 'opening-balance' },
       { label: 'Payroll / Gaji',    href: '/dashboard/payroll',              icon: '💼', module: 'payroll' },

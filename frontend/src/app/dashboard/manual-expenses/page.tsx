@@ -51,8 +51,10 @@ const EXPENSE_CODE_PREFIXES = ['61', '62', '80'];
 // 2 akun anaknya (Uang Muka Pembelian, Uang Muka Umum).
 const EXTRA_ALLOWED_CODES = [
   '32020000', // Deviden
+  '22061000', // PPN Masukan (jaga-jaga transaksi luar sistem, mis. tagihan vendor manual)
   '22062000', // PPN Keluaran
   '12209000', // Bank Transit
+  '12210000', // Bank Garansi
   '16040000', // Pajak Dimuka - PPN Masukan
   '13020000', // Piutang Pegawai
   '13010000', // Piutang Pelanggan
@@ -72,6 +74,17 @@ const EXTRA_ALLOWED_CODES = [
   '18204000', // Akm. Penys. - Perabot Kantor
   '21010000', // Utang Supplier
   '21020000', // Uang Muka Pelanggan
+  // Utang Pajak PPh/PBB — dihitung manual di luar sistem (bukan otomatis
+  // dari Payroll/Vendor Bill/Invoice), jadi belum ada tahap akrual di sini.
+  // Saldo akun-akun ini bisa MINUS terus karena tidak pernah di-Kredit
+  // duluan — beda dari PPN Keluaran yang jalan dari 0 (dikonfirmasi user
+  // 2026-07-24, disengaja: yang penting ada histori bayarnya).
+  '22010000', // Utang PPh Pasal 21
+  '22020000', // Utang PPh Pasal 23
+  '22030000', // Utang PPh Pasal 4(2)
+  '22040000', // Utang PPh Pasal 25
+  '22050000', // Utang PPh Pasal 29
+  '22070000', // Utang PBB
 ];
 
 export default function ManualExpensesPage() {

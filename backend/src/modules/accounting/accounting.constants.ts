@@ -37,6 +37,7 @@ export const DEFAULT_COA: CoaEntry[] = [
   { code: '12203000', name: 'Bank OCBC - IDR (B03)', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
   { code: '12204000', name: 'Bank OCBC - IDR (B04)', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
   { code: '12205000', name: 'Bank Banten - IDR (B05)', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
+  { code: '12210000', name: 'Bank Garansi', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
   { code: '12209000', name: 'Bank Transit', type: 'ASSET', isHeader: false, isPostable: true, parentCode: '12200000', cashFlowCategory: 'EXCLUDED' },
 
   // ── 13 Piutang ────────────────────────────────────────────────────
@@ -198,6 +199,8 @@ export const DEFAULT_COA: CoaEntry[] = [
   { code: '62111000', name: 'By. Administrasi Bank', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
   { code: '62112000', name: 'By. Transportasi', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
   { code: '62113000', name: 'By. Pajak (PPh Pasal 21, Denda dan Bunga Pajak)', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62114000', name: 'By. PBB', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
+  { code: '62115000', name: 'By. PPh Pasal 23', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
   { code: '62119000', name: 'By. Umum Lainnya', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '6210000', cashFlowCategory: 'OPERATING' },
 
   // ── 622 Biaya Administrasi ────────────────────────────────────────
@@ -233,6 +236,7 @@ export const DEFAULT_COA: CoaEntry[] = [
   { code: '80200000', name: 'Rugi Penjualan Aset', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'INVESTING' },
   { code: '80300000', name: 'Selisih Pembayaran', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
   { code: '80400000', name: 'Biaya Bunga Pinjaman Bank', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'FINANCING' },
+  { code: '80500000', name: 'Beban PPh Final (Pasal 4(2))', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
   { code: '80900000', name: 'By. Lainnya', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
   { code: '80999900', name: 'Pajak Badan Kini', type: 'EXPENSE', isHeader: false, isPostable: true, parentCode: '80000000', cashFlowCategory: 'OPERATING' },
 ];
@@ -248,7 +252,14 @@ export const ACC = {
   BANK_BJB: '12202000',
   PIUTANG_PELANGGAN: '13010000',
   PERSEDIAAN_BARANG: '15010000',
-  PPN_MASUKAN: '16040000',
+  // PPN Masukan dari tagihan vendor masuk ke akun 22061000 (bukan
+  // 16040000 "Pajak Dimuka - PPN Masukan" — itu khusus buat kelebihan PPN
+  // Masukan yang belum kekompensasi setelah dinetting lawan PPN Keluaran
+  // bulanan, bukan akumulasi PPN Masukan mentah per tagihan vendor).
+  PPN_MASUKAN: '22061000',
+  PAJAK_DIMUKA_PPH22: '16010000',
+  PAJAK_DIMUKA_PPH23: '16020000',
+  PAJAK_DIMUKA_PPN_MASUKAN: '16040000',
 
   // Kewajiban
   UTANG_SUPPLIER: '21010000',
@@ -272,6 +283,7 @@ export const ACC = {
 
   // Beban Non-Operasional
   SELISIH_BAYAR_BEBAN: '80300000',
+  BEBAN_PPH_FINAL: '80500000',
 
   // Ekuitas
   LABA_BELUM_DIBAGI: '32010000', // counter-account jurnal saldo awal kas/bank

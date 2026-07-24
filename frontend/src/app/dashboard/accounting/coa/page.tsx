@@ -35,6 +35,13 @@ interface TreeNode extends CoaAccount {
   children: TreeNode[];
 }
 
+const fmt = (n: number) =>
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(n);
+
 function buildTree(accounts: CoaAccount[]): TreeNode[] {
   const byId = new Map<string, TreeNode>(
     accounts.map((a) => [a.id, { ...a, children: [] }]),
@@ -61,12 +68,14 @@ function TreeRow({
   expanded,
   toggle,
   filter,
+  balanceMap,
 }: {
   node: TreeNode;
   depth: number;
   expanded: Set<string>;
   toggle: (id: string) => void;
   filter: string;
+  balanceMap: Map<string, number>;
 }) {
   const isExpanded = expanded.has(node.id);
   const hasChildren = node.children.length > 0;
@@ -117,6 +126,14 @@ function TreeRow({
         <span className="w-24 shrink-0 text-right text-xs text-gray-400">
           {node.cashFlowCategory}
         </span>
+
+        <span
+          className={`w-36 shrink-0 text-right font-mono text-xs ${
+            node.isHeader ? 'font-bold text-gray-900' : 'text-gray-700'
+          } ${(balanceMap.get(node.code) ?? 0) < 0 ? 'text-red-600' : ''}`}
+        >
+          {fmt(balanceMap.get(node.code) ?? 0)}
+        </span>
       </div>
 
       {isExpanded &&
@@ -128,6 +145,7 @@ function TreeRow({
             expanded={expanded}
             toggle={toggle}
             filter={filter}
+            balanceMap={balanceMap}
           />
         ))}
     </>
@@ -136,6 +154,7 @@ function TreeRow({
 
 export default function ChartOfAccountsPage() {
   const [accounts, setAccounts] = useState<CoaAccount[]>([]);
+  const [balanceMap, setBalanceMap] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -143,8 +162,14 @@ export default function ChartOfAccountsPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/accounting/coa');
-      setAccounts(res.data);
+      const [coaRes, balanceRes] = await Promise.all([
+        api.get('/accounting/coa'),
+        api.get('/accounting/trial-balance'),
+      ]);
+      setAccounts(coaRes.data);
+      setBalanceMap(
+        new Map(balanceRes.data.map((a: { code: string; balance: number }) => [a.code, a.balance])),
+      );
     } finally {
       setLoading(false);
     }
@@ -211,6 +236,7 @@ export default function ChartOfAccountsPage() {
                 <span className="shrink-0">Tipe</span>
                 <span className="shrink-0">Status</span>
                 <span className="w-24 text-right">Arus Kas</span>
+                <span className="w-36 text-right">Saldo</span>
               </div>
               {tree.map((root) => (
                 <TreeRow
@@ -220,6 +246,7 @@ export default function ChartOfAccountsPage() {
                   expanded={filter ? new Set(accounts.map((a) => a.id)) : expanded}
                   toggle={toggle}
                   filter={filter}
+                  balanceMap={balanceMap}
                 />
               ))}
             </div>

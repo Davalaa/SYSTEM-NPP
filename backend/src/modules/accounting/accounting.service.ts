@@ -3,6 +3,7 @@ import { JournalRefType, AccountType, SalesOrderChannel } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ACC, DEFAULT_COA, AKUMULASI_PENYUSUTAN_BY_ASSET } from './accounting.constants';
 import { OpeningBalanceItemsService } from '../opening-balance-items/opening-balance-items.service';
+import type { TaxLiabilityType } from './dto/accrue-tax-liability.dto';
 
 // Item untuk jurnal sederhana (1 debit – 1 credit per baris)
 export interface JournalLine {
@@ -369,7 +370,7 @@ export class AccountingService implements OnModuleInit {
     // Baris PPN Masukan hanya jika ada PPN
     if (totalTax > 0) {
       lines.push({
-        // Dr PPN Masukan (16040000) / Cr Utang Supplier (21010000) = PPN
+        // Dr PPN Masukan (22061000) / Cr Utang Supplier (21010000) = PPN
         debitCode: ACC.PPN_MASUKAN,
         creditCode: ACC.UTANG_SUPPLIER,
         amount: totalTax,
@@ -623,6 +624,290 @@ export class AccountingService implements OnModuleInit {
       refId: invoiceId,
       lines,
       createdById,
+    });
+  }
+
+  /**
+   * Close Government Project — invoice proyek pemerintah yang PPN-nya
+   * dipungut dan PPh-nya dipotong langsung oleh bendahara (tidak pernah
+   * cair sebagai kas ke perusahaan, tapi liability/kreditnya tetap lunas):
+   *   Dr PPN Keluaran (22062000)                          / Cr Piutang Pelanggan (13010000)
+   *   Dr Pajak Dibayar Dimuka PPh 22/23 (16010000/16020000) / Cr Piutang Pelanggan   ← PPh 22/23 (tidak final, jadi kredit pajak/aset)
+   *   Dr Beban PPh Final (80500000)                        / Cr Piutang Pelanggan   ← PPh 4(2) (final, jadi beban)
+   * Kas riil yang diterima (DPP - PPh) dicatat terpisah lewat Payment biasa
+   * SEBELUM aksi ini dipanggil — method ini cuma menutup sisa piutang non-kas.
+   */
+  async journalCloseGovernmentProject(
+    invoiceId: string,
+    ppnWithheldAmount: number,
+    pphArticle: 'PPH22' | 'PPH23' | 'PPH4A2',
+    pphWithheldAmount: number,
+    createdById?: string,
+  ) {
+    const pphAccountCode =
+      pphArticle === 'PPH22'
+        ? ACC.PAJAK_DIMUKA_PPH22
+        : pphArticle === 'PPH23'
+          ? ACC.PAJAK_DIMUKA_PPH23
+          : ACC.BEBAN_PPH_FINAL;
+
+    const lines: JournalLine[] = [];
+    if (ppnWithheldAmount > 0) {
+      lines.push({
+        debitCode: ACC.PPN_KELUARAN,
+        creditCode: ACC.PIUTANG_PELANGGAN,
+        amount: ppnWithheldAmount,
+        description: `PPN dipungut bendahara pemerintah - Invoice #${invoiceId}`,
+      });
+    }
+    if (pphWithheldAmount > 0) {
+      lines.push({
+        debitCode: pphAccountCode,
+        creditCode: ACC.PIUTANG_PELANGGAN,
+        amount: pphWithheldAmount,
+        description: `${pphArticle} dipotong bendahara pemerintah - Invoice #${invoiceId}`,
+      });
+    }
+
+    if (lines.length === 0) return null;
+
+    return this.createJournal({
+      date: new Date(),
+      description: `Penutupan proyek pemerintah - Invoice #${invoiceId} (PPN ${ppnWithheldAmount} + ${pphArticle} ${pphWithheldAmount})`,
+      refType: 'MANUAL',
+      refId: invoiceId,
+      lines,
+      createdById,
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Penyetoran/Kompensasi PPN Bulanan — netting PPN Masukan (22061000)
+  // vs PPN Keluaran (22062000) per periode (SPT Masa PPN).
+  // ═══════════════════════════════════════════════════════════════════
+
+  /** Jumlah debit dan kredit mentah ke sebuah akun dalam rentang tanggal (atau sepanjang waktu kalau from/to kosong) — TANPA pembalikan tanda berdasar tipe akun, karena PPN Masukan (LIABILITY di COA) justru dipakai sebagai akun kontra yang bertambah lewat debit. */
+  private async rawAccountMovement(code: string, from?: Date, to?: Date) {
+    const account = await this.resolveAccount(code);
+    const dateFilter =
+      from || to
+        ? { date: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } }
+        : {};
+    const [debitAgg, creditAgg] = await Promise.all([
+      this.prisma.journalEntryLine.aggregate({
+        where: { debitAccountId: account.id, journalEntry: dateFilter },
+        _sum: { amount: true },
+      }),
+      this.prisma.journalEntryLine.aggregate({
+        where: { creditAccountId: account.id, journalEntry: dateFilter },
+        _sum: { amount: true },
+      }),
+    ]);
+    return {
+      debit: Number(debitAgg._sum.amount ?? 0),
+      credit: Number(creditAgg._sum.amount ?? 0),
+    };
+  }
+
+  /**
+   * Hitung (tanpa posting) berapa PPN kurang/lebih bayar untuk sebuah periode.
+   * - PPN Masukan periode ini dipakai duluan buat nutup PPN Keluaran.
+   * - Kalau masih kurang, dipakai dulu sisa Pajak Dibayar Dimuka dari periode
+   *   sebelumnya, baru sisanya (kalau masih ada) jadi kurang bayar kas.
+   * - Kalau PPN Masukan periode ini lebih besar dari PPN Keluaran, kelebihannya
+   *   ditambahkan ke Pajak Dibayar Dimuka (dibawa ke periode berikutnya).
+   */
+  async previewPpnSettlement(month: number, year: number) {
+    const periodStart = new Date(year, month - 1, 1);
+    const periodEnd = new Date(year, month, 0, 23, 59, 59, 999);
+    const beforePeriod = new Date(periodStart.getTime() - 1);
+
+    const [masukanMove, keluaranMove, dimukaMove] = await Promise.all([
+      this.rawAccountMovement(ACC.PPN_MASUKAN, periodStart, periodEnd),
+      this.rawAccountMovement(ACC.PPN_KELUARAN, periodStart, periodEnd),
+      this.rawAccountMovement(ACC.PAJAK_DIMUKA_PPN_MASUKAN, undefined, beforePeriod),
+    ]);
+
+    const ppnMasukanInPeriod = masukanMove.debit - masukanMove.credit;
+    const ppnKeluaranInPeriod = keluaranMove.credit - keluaranMove.debit;
+    const pajakDimukaCarriedForward = dimukaMove.debit - dimukaMove.credit;
+
+    const usedFromMasukan = Math.max(0, Math.min(ppnMasukanInPeriod, ppnKeluaranInPeriod));
+    const excessMasukan = Math.max(0, ppnMasukanInPeriod - ppnKeluaranInPeriod);
+    let remaining = Math.max(0, ppnKeluaranInPeriod - usedFromMasukan);
+
+    const usedFromDimuka = Math.max(0, Math.min(pajakDimukaCarriedForward, remaining));
+    remaining = Math.max(0, remaining - usedFromDimuka);
+
+    return {
+      month,
+      year,
+      ppnMasukanInPeriod,
+      ppnKeluaranInPeriod,
+      pajakDimukaCarriedForward,
+      usedFromMasukan,
+      usedFromDimuka,
+      kurangBayar: remaining,
+      lebihBayar: excessMasukan,
+    };
+  }
+
+  /** Posting jurnal penyetoran/kompensasi PPN — menghitung ULANG di server (tidak percaya angka dari client) supaya tidak bisa dimanipulasi/stale. */
+  async confirmPpnSettlement(
+    month: number,
+    year: number,
+    opts: { bankAccountId?: string; buktiSetorNo?: string; note?: string },
+    createdById?: string,
+  ) {
+    const preview = await this.previewPpnSettlement(month, year);
+
+    let bankAccountCode: string | undefined;
+    if (opts.bankAccountId) {
+      const bankAcc = await this.prisma.chartOfAccount.findUnique({
+        where: { id: opts.bankAccountId },
+      });
+      if (!bankAcc) {
+        throw new NotFoundException('Rekening bank tidak ditemukan');
+      }
+      bankAccountCode = bankAcc.code;
+    }
+
+    if (preview.kurangBayar > 0.01 && !bankAccountCode) {
+      throw new BadRequestException(
+        'Rekening bank wajib dipilih untuk PPN kurang bayar',
+      );
+    }
+
+    const periodLabel = `${month}/${year}`;
+    const buktiSuffix = opts.buktiSetorNo ? ` - Bukti Setor ${opts.buktiSetorNo}` : '';
+    const lines: JournalLine[] = [];
+
+    if (preview.usedFromMasukan > 0.01) {
+      lines.push({
+        debitCode: ACC.PPN_KELUARAN,
+        creditCode: ACC.PPN_MASUKAN,
+        amount: preview.usedFromMasukan,
+        description: `Netting PPN Masukan vs Keluaran - Periode ${periodLabel}`,
+      });
+    }
+    if (preview.usedFromDimuka > 0.01) {
+      lines.push({
+        debitCode: ACC.PPN_KELUARAN,
+        creditCode: ACC.PAJAK_DIMUKA_PPN_MASUKAN,
+        amount: preview.usedFromDimuka,
+        description: `Pemakaian Pajak Dibayar Dimuka PPN Masukan - Periode ${periodLabel}`,
+      });
+    }
+    if (preview.kurangBayar > 0.01) {
+      lines.push({
+        debitCode: ACC.PPN_KELUARAN,
+        creditCode: bankAccountCode!,
+        amount: preview.kurangBayar,
+        description: `Setor PPN kurang bayar - Periode ${periodLabel}${buktiSuffix}`,
+      });
+    }
+    if (preview.lebihBayar > 0.01) {
+      lines.push({
+        debitCode: ACC.PAJAK_DIMUKA_PPN_MASUKAN,
+        creditCode: ACC.PPN_MASUKAN,
+        amount: preview.lebihBayar,
+        description: `Kompensasi lebih bayar PPN ke periode berikutnya - Periode ${periodLabel}`,
+      });
+    }
+
+    if (lines.length === 0) {
+      throw new BadRequestException(
+        'Tidak ada PPN Masukan/Keluaran yang perlu di-settle untuk periode ini',
+      );
+    }
+
+    return this.createJournal({
+      date: new Date(),
+      description: `Penyetoran/Kompensasi PPN - Periode ${periodLabel}${opts.note ? ` — ${opts.note}` : ''}${buktiSuffix}`,
+      refType: 'MANUAL',
+      lines,
+      createdById,
+    });
+  }
+
+  /**
+   * Riwayat semua penyetoran/kompensasi PPN yang pernah diproses — dicari
+   * dari deskripsi jurnal (bukan refType/refId khusus, karena settlement ini
+   * periodik, bukan terikat 1 dokumen) supaya admin bisa lihat histori tanpa
+   * bongkar Buku Besar umum satu-satu.
+   */
+  async getPpnSettlementHistory() {
+    return this.prisma.journalEntry.findMany({
+      where: { description: { startsWith: 'Penyetoran/Kompensasi PPN' } },
+      orderBy: { date: 'desc' },
+      include: {
+        lines: {
+          include: {
+            debitAccount: { select: { code: true, name: true } },
+            creditAccount: { select: { code: true, name: true } },
+          },
+        },
+        createdBy: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Pengakuan Kewajiban Pajak (akrual) — PPh 4(2)/25/29 & PBB yang
+  // dihitung manual oleh finance (cek Coretax dulu) sebelum dibayar.
+  // Pembayarannya SENDIRI tetap lewat Pengeluaran Manual yang sudah ada
+  // (Dr Utang Pajak / Cr Bank) — method ini cuma bikin pengakuan awalnya
+  // (Dr Beban Pajak / Cr Utang Pajak) supaya saldo Utang Pajak tidak minus.
+  // ═══════════════════════════════════════════════════════════════════
+  private static readonly TAX_LIABILITY_ACCOUNTS: Record<
+    TaxLiabilityType,
+    { expenseCode: string; liabilityCode: string; label: string }
+  > = {
+    PPH_21: { expenseCode: '62113000', liabilityCode: '22010000', label: 'PPh Pasal 21' },
+    PPH_23: { expenseCode: '62115000', liabilityCode: '22020000', label: 'PPh Pasal 23' },
+    PPH_4A2: { expenseCode: '80500000', liabilityCode: '22030000', label: 'PPh Pasal 4(2)' },
+    PPH_25: { expenseCode: '80999900', liabilityCode: '22040000', label: 'PPh Pasal 25' },
+    PPH_29: { expenseCode: '80999900', liabilityCode: '22050000', label: 'PPh Pasal 29' },
+    PBB: { expenseCode: '62114000', liabilityCode: '22070000', label: 'PBB' },
+  };
+
+  async accrueTaxLiability(
+    taxType: TaxLiabilityType,
+    amount: number,
+    note?: string,
+    createdById?: string,
+  ) {
+    const mapping = AccountingService.TAX_LIABILITY_ACCOUNTS[taxType];
+    return this.createJournal({
+      date: new Date(),
+      description: `Pengakuan Kewajiban Pajak - ${mapping.label} - ${amount}${note ? ` — ${note}` : ''}`,
+      refType: 'MANUAL',
+      lines: [
+        {
+          debitCode: mapping.expenseCode,
+          creditCode: mapping.liabilityCode,
+          amount,
+          description: `Pengakuan kewajiban ${mapping.label}${note ? ` - ${note}` : ''}`,
+        },
+      ],
+      createdById,
+    });
+  }
+
+  /** Riwayat semua pengakuan kewajiban pajak (akrual) yang pernah dicatat. */
+  async getTaxLiabilityHistory() {
+    return this.prisma.journalEntry.findMany({
+      where: { description: { startsWith: 'Pengakuan Kewajiban Pajak' } },
+      orderBy: { date: 'desc' },
+      include: {
+        lines: {
+          include: {
+            debitAccount: { select: { code: true, name: true } },
+            creditAccount: { select: { code: true, name: true } },
+          },
+        },
+        createdBy: { select: { id: true, name: true } },
+      },
     });
   }
 

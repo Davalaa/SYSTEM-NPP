@@ -46,6 +46,7 @@ const INCOME_CODE_PREFIXES = ['7', '4'];
 // Pemasukan).
 const EXTRA_ALLOWED_CODES = [
   '12209000', // Bank Transit
+  '12210000', // Bank Garansi
   '16040000', // Pajak Dimuka - PPN Masukan
   '13020000', // Piutang Pegawai
   '13010000', // Piutang Pelanggan
@@ -59,6 +60,7 @@ const EXTRA_ALLOWED_CODES = [
   '17010000', // Sewa Dibayar Dimuka
   '17020000', // Asuransi Dibayar Dimuka
   '17090000', // Biaya Dimuka Lainnya
+  '22061000', // PPN Masukan (jaga-jaga transaksi luar sistem)
   '22062000', // PPN Keluaran
 ];
 

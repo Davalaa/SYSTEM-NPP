@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { JournalRefType } from '@prisma/client';
 import { AccountingService } from './accounting.service';
@@ -10,6 +10,10 @@ import {
 } from '../pdf/templates/report-table';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthUser } from '../auth/decorators/current-user.decorator';
+import { ConfirmPpnSettlementDto } from './dto/confirm-ppn-settlement.dto';
+import { AccrueTaxLiabilityDto } from './dto/accrue-tax-liability.dto';
 
 const MONTHS = [
   'Januari',
@@ -97,6 +101,54 @@ export class AccountingController {
       from: from ? new Date(from) : undefined,
       to: parseToDate(to),
     });
+  }
+
+  @Post('tax-liability/accrue')
+  accrueTaxLiability(
+    @Body() dto: AccrueTaxLiabilityDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.service.accrueTaxLiability(
+      dto.taxType,
+      dto.amount,
+      dto.note,
+      user.id,
+    );
+  }
+
+  @Get('tax-liability/history')
+  getTaxLiabilityHistory() {
+    return this.service.getTaxLiabilityHistory();
+  }
+
+  @Get('ppn-settlement/history')
+  getPpnSettlementHistory() {
+    return this.service.getPpnSettlementHistory();
+  }
+
+  @Get('ppn-settlement/preview')
+  previewPpnSettlement(
+    @Query('month') month: string,
+    @Query('year') year: string,
+  ) {
+    return this.service.previewPpnSettlement(Number(month), Number(year));
+  }
+
+  @Post('ppn-settlement/confirm')
+  confirmPpnSettlement(
+    @Body() dto: ConfirmPpnSettlementDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.service.confirmPpnSettlement(
+      dto.month,
+      dto.year,
+      {
+        bankAccountId: dto.bankAccountId,
+        buktiSetorNo: dto.buktiSetorNo,
+        note: dto.note,
+      },
+      user.id,
+    );
   }
 
   @Get('cashflow/summary')

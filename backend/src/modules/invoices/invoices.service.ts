@@ -454,13 +454,62 @@ export class InvoicesService {
       throw new BadRequestException('Invoice ini sudah lunas (tidak ada selisih)');
     }
 
+    // Penutupan proyek pemerintah (PPN dipungut + PPh dipotong bendahara) —
+    // kalau salah satu field-nya diisi, ketiganya wajib diisi dan totalnya
+    // harus pas sama dengan sisa tagihan.
+    const isGovernmentProject =
+      dto.pphArticle !== undefined ||
+      dto.ppnWithheldAmount !== undefined ||
+      dto.pphWithheldAmount !== undefined;
+
+    let adjustmentNote = dto.adjustmentNote;
+
+    if (isGovernmentProject) {
+      if (
+        !dto.pphArticle ||
+        dto.ppnWithheldAmount === undefined ||
+        dto.pphWithheldAmount === undefined
+      ) {
+        throw new BadRequestException(
+          'Untuk penutupan proyek pemerintah, pphArticle, ppnWithheldAmount, dan pphWithheldAmount wajib diisi semua',
+        );
+      }
+
+      const taxTotal = dto.ppnWithheldAmount + dto.pphWithheldAmount;
+      if (Math.abs(taxTotal - Math.abs(outstanding)) > 0.01) {
+        throw new BadRequestException(
+          `Total PPN dipungut + PPh dipotong (${taxTotal}) harus sama dengan sisa tagihan (${Math.abs(outstanding)})`,
+        );
+      }
+
+      const pphLabel =
+        dto.pphArticle === 'PPH22'
+          ? 'PPh Pasal 22'
+          : dto.pphArticle === 'PPH23'
+            ? 'PPh Pasal 23'
+            : 'PPh Pasal 4(2) (final)';
+      const buktiParts = [
+        dto.buktiPungutNo ? `Bukti Pungut PPN No. ${dto.buktiPungutNo}` : null,
+        dto.buktiPotongNo ? `Bukti Potong PPh No. ${dto.buktiPotongNo}` : null,
+      ]
+        .filter(Boolean)
+        .join(', ');
+      adjustmentNote = [
+        dto.adjustmentNote,
+        `[Proyek Pemerintah] PPN dipungut: ${dto.ppnWithheldAmount}, ${pphLabel} dipotong: ${dto.pphWithheldAmount}`,
+        buktiParts,
+      ]
+        .filter(Boolean)
+        .join(' — ');
+    }
+
     const updated = await this.prisma.$transaction(async (tx) => {
       // 1. Update status invoice
       const updatedInvoice = await tx.invoice.update({
         where: { id },
         data: {
           status: InvoiceStatus.CLOSED_WITH_ADJUSTMENT,
-          adjustmentNote: dto.adjustmentNote,
+          adjustmentNote,
           closedByUserId: createdById,
           closedAt: new Date(),
         },
@@ -469,12 +518,22 @@ export class InvoicesService {
         },
       });
 
-      // 2. Buat jurnal penyesuaian selisih bayar
-      await this.accounting.journalCloseWithAdjustment(
-        id,
-        outstanding,
-        createdById,
-      );
+      // 2. Buat jurnal penyesuaian
+      if (isGovernmentProject) {
+        await this.accounting.journalCloseGovernmentProject(
+          id,
+          dto.ppnWithheldAmount!,
+          dto.pphArticle!,
+          dto.pphWithheldAmount!,
+          createdById,
+        );
+      } else {
+        await this.accounting.journalCloseWithAdjustment(
+          id,
+          outstanding,
+          createdById,
+        );
+      }
 
       return updatedInvoice;
     });
