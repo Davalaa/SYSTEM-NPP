@@ -95,6 +95,12 @@ export class ProductsService {
           activeSubstance: dto.activeSubstance,
           dosageForm: dto.dosageForm,
           strength: dto.strength,
+          productType: dto.productType,
+          material: dto.material,
+          size: dto.size,
+          color: dto.color,
+          tkdnPercent: dto.tkdnPercent,
+          usageNote: dto.usageNote,
         },
       });
 
@@ -158,6 +164,12 @@ export class ProductsService {
           activeSubstance: dto.activeSubstance,
           dosageForm: dto.dosageForm,
           strength: dto.strength,
+          productType: dto.productType,
+          material: dto.material,
+          size: dto.size,
+          color: dto.color,
+          tkdnPercent: dto.tkdnPercent,
+          usageNote: dto.usageNote,
         },
       });
 

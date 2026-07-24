@@ -17,6 +17,13 @@ interface QuotationItem {
     name: string;
     code: string;
     unit: string;
+    productType: string | null;
+    material: string | null;
+    size: string | null;
+    color: string | null;
+    tkdnPercent: number | null;
+    usageNote: string | null;
+    category: { type: string } | null;
   };
   unit: string;
   quantity: number;
@@ -175,21 +182,54 @@ export function buildQuotationPdf(
   ];
 
   // ─── Halaman 2: Lampiran (tabel item) ──────────────────────────────
-  const itemRows: TableCell[][] = quotation.items.map((item, index) => {
+  // "Nama Barang" selalu 2 baris (nama + kode dipaksa newline), jadi sel
+  // lain yang cuma 1 baris dikasih margin-top biar kelihatan center
+  // vertikal, bukan nempel di atas baris.
+  const vCenter: [number, number, number, number] = [0, 6, 0, 0];
+
+  const standardItems = quotation.items.filter(
+    (item) => item.product.category?.type !== 'LINEN',
+  );
+  const linenItems = quotation.items.filter(
+    (item) => item.product.category?.type === 'LINEN',
+  );
+
+  const itemRows: TableCell[][] = standardItems.map((item, index) => {
     const displayUnit =
       item.unit && item.unit.trim() !== '' ? item.unit : item.product.unit;
     const taxRateVal = Number(item.taxRate ?? 0);
-
-    // "Nama Barang" selalu 2 baris (nama + kode dipaksa newline), jadi sel
-    // lain yang cuma 1 baris dikasih margin-top biar kelihatan center
-    // vertikal, bukan nempel di atas baris.
-    const vCenter: [number, number, number, number] = [0, 6, 0, 0];
 
     return [
       { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
       { text: `${item.product.name}\n${item.product.code}`, fontSize: PDF_FONT.tableCell, margin: vCenter },
       { text: String(Number(item.quantity)), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
       { text: displayUnit, alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: formatRupiah(Number(item.price)), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: `${Number(item.discount)}%`, alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      {
+        text: taxRateVal > 0 ? `${taxRateVal}%` : '-',
+        alignment: 'center',
+        fontSize: PDF_FONT.tableCell,
+        margin: vCenter,
+      },
+      { text: formatRupiah(Number(item.total)), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+    ];
+  });
+
+  // Item Linen ikut dihitung ke Subtotal/Grand Total dokumen (sama seperti item
+  // Obat) — tabel dicetak dengan kolom identitas produk (Tipe Produk/Material/
+  // Ukuran/Warna) plus Qty/Harga/Disc/PPN/Subtotal seperti tabel item biasa.
+  const linenItemRows: TableCell[][] = linenItems.map((item, index) => {
+    const taxRateVal = Number(item.taxRate ?? 0);
+
+    return [
+      { text: String(index + 1), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: `${item.product.name}\n${item.product.code}`, fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: item.product.productType || '-', alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: item.product.material || '-', alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: item.product.size || '-', alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: item.product.color || '-', alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
+      { text: String(Number(item.quantity)), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
       { text: formatRupiah(Number(item.price)), alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
       { text: `${Number(item.discount)}%`, alignment: 'center', fontSize: PDF_FONT.tableCell, margin: vCenter },
       {
@@ -216,6 +256,46 @@ export function buildQuotationPdf(
     { label: 'Alamat', value: quotation.customer.address ?? '-' },
     { label: 'Berlaku Hingga', value: formatDate(quotation.validUntil) },
   ];
+
+  const linenSection: Content[] =
+    linenItemRows.length > 0
+      ? [
+        {
+          text: 'Item Linen',
+          bold: true,
+          fontSize: PDF_FONT.tableHeader,
+          margin: [0, 10, 0, 4],
+        },
+        {
+          table: {
+            headerRows: 1,
+            widths: [16, '*', 42, 48, 35, 38, 22, 46, 28, 26, 50],
+            body: [
+              [
+                { text: 'No', style: 'plainTableHeader', alignment: 'center' },
+                { text: 'Nama Barang', style: 'plainTableHeader' },
+                { text: 'Tipe Produk', style: 'plainTableHeader', alignment: 'center' },
+                { text: 'Material', style: 'plainTableHeader', alignment: 'center' },
+                { text: 'Ukuran', style: 'plainTableHeader', alignment: 'center' },
+                { text: 'Warna', style: 'plainTableHeader', alignment: 'center' },
+                { text: 'Qty', style: 'plainTableHeader', alignment: 'center' },
+                { text: 'Harga', style: 'plainTableHeader', alignment: 'center' },
+                { text: 'Disc', style: 'plainTableHeader', alignment: 'center' },
+                { text: 'PPN', style: 'plainTableHeader', alignment: 'center' },
+                { text: 'Subtotal', style: 'plainTableHeader', alignment: 'center' },
+              ],
+              ...linenItemRows,
+            ],
+          },
+          layout: {
+            hLineWidth: () => 0.5,
+            vLineWidth: () => 0.5,
+            hLineColor: () => '#000000',
+            vLineColor: () => '#000000',
+          },
+        },
+      ]
+      : [];
 
   const lampiranPage: Content[] = [
     {
@@ -252,6 +332,8 @@ export function buildQuotationPdf(
         vLineColor: () => '#000000',
       },
     },
+
+    ...linenSection,
 
     {
       margin: [0, 10, 0, 0],

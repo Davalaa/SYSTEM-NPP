@@ -41,6 +41,7 @@ export default function ProductTable({
           <tr>
             <th className="px-4 py-3">Kode</th>
             <th className="px-4 py-3">Nama</th>
+            <th className="px-4 py-3">Tipe Produk</th>
             <th className="px-4 py-3">Kategori</th>
             <th className="px-4 py-3">Satuan</th>
             <th className="px-4 py-3 text-right">Harga Beli</th>
@@ -62,6 +63,7 @@ export default function ProductTable({
               <tr key={p.id} className="hover:bg-gray-50">
                 <td className="px-4 py-3 font-mono text-xs text-gray-600">{p.code}</td>
                 <td className="px-4 py-3 font-medium text-gray-900">{p.name}</td>
+                <td className="px-4 py-3 text-gray-500">{p.productType || '-'}</td>
                 <td className="px-4 py-3 text-gray-500">{p.category?.name ?? '-'}</td>
                 <td className="px-4 py-3 text-gray-500">{p.unit}</td>
                 <td className="px-4 py-3 text-right text-gray-700">

@@ -20,12 +20,15 @@ export interface Vendor {
   createdAt: string;
 }
 
+export type ProductCategoryType = 'STANDARD' | 'LINEN';
+
 export interface ProductCategory {
   id: string;
   code: string;
   name: string;
   description: string | null;
   isActive: boolean;
+  type: ProductCategoryType;
   createdAt: string;
 }
 
@@ -55,6 +58,12 @@ export interface Product {
   activeSubstance: string | null;
   dosageForm: string | null;
   strength: string | null;
+  productType: string | null;
+  material: string | null;
+  size: string | null;
+  color: string | null;
+  tkdnPercent: number | null;
+  usageNote: string | null;
   taxable: boolean;
   defaultTaxRate: number;
   createdAt: string;
@@ -198,7 +207,7 @@ export type QuotationStatus =
 export interface QuotationItem {
   id: string;
   productId: string;
-  product: Pick<Product, 'id' | 'name' | 'code' | 'unit'>;
+  product: Pick<Product, 'id' | 'name' | 'code' | 'unit' | 'category'>;
   unit: string;
   quantity: number;
   price: number;

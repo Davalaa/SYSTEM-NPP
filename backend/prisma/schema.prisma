@@ -201,8 +201,14 @@ model ProductCategory {
   code        String?  @unique
   description String?
   isActive    Boolean  @default(true)
+  type        ProductCategoryType @default(STANDARD)
 
   @@map("product_categories")
+}
+
+enum ProductCategoryType {
+  STANDARD
+  LINEN
 }
 
 enum ProductRegulatoryClass {
@@ -225,6 +231,12 @@ model Product {
   activeSubstance String? // zat aktif — dipakai di Surat Pesanan OOT/Prekursor
   dosageForm      String? // bentuk sediaan
   strength        String? // kekuatan
+  productType     String? // Tipe Produk — khusus kategori Linen (mis. "Standard", "Overlapping")
+  material        String? // Material — khusus kategori Linen (mis. "Cotton Soil Release")
+  size            String? // Ukuran — khusus kategori Linen (mis. "Free Size", "40x60 cm")
+  color           String? // Warna — khusus kategori Linen
+  tkdnPercent     Decimal? @db.Decimal(5, 2) // Nilai TKDN (%) — khusus kategori Linen
+  usageNote       String?  @db.Text // Penggunaan — khusus kategori Linen
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
 

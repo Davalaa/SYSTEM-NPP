@@ -46,6 +46,7 @@ export class QuotationsService {
       };
     });
 
+    // Item Linen ikut dijumlah ke Subtotal/Grand Total juga (sama seperti item Obat).
     const subtotal = calculatedItems.reduce((sum, item) => sum + item.total, 0);
     const totalItemTax = calculatedItems.reduce(
       (sum, item) => sum + item.taxAmount,
@@ -148,7 +149,7 @@ export class QuotationsService {
         approvedBy: true,
         items: {
           include: {
-            product: true,
+            product: { include: { category: true } },
           },
         },
       },
@@ -167,7 +168,7 @@ export class QuotationsService {
         approvedBy: true,
         items: {
           include: {
-            product: true,
+            product: { include: { category: true } },
           },
         },
       },

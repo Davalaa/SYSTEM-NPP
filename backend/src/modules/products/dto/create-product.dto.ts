@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   Min,
 } from 'class-validator';
 import { ProductRegulatoryClass } from '@prisma/client';
@@ -56,4 +57,31 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   strength?: string;
+
+  @IsOptional()
+  @IsString()
+  productType?: string;
+
+  @IsOptional()
+  @IsString()
+  material?: string;
+
+  @IsOptional()
+  @IsString()
+  size?: string;
+
+  @IsOptional()
+  @IsString()
+  color?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  tkdnPercent?: number;
+
+  @IsOptional()
+  @IsString()
+  usageNote?: string;
 }

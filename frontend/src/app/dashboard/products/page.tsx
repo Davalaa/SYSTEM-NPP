@@ -213,6 +213,7 @@ export default function ProductsPage() {
       {showForm && (
         <ProductForm
           initial={editTarget}
+          allProducts={products}
           onSubmit={handleSubmit}
           onCancel={() => {
             setShowForm(false);

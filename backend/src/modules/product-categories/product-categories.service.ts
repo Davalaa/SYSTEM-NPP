@@ -67,6 +67,7 @@ export class ProductCategoriesService {
         code: dto.code,
         name: dto.name,
         description: dto.description,
+        type: dto.type,
       },
     });
   }
@@ -104,6 +105,7 @@ export class ProductCategoriesService {
         code: dto.code,
         name: dto.name,
         description: dto.description,
+        type: dto.type,
       },
     });
   }

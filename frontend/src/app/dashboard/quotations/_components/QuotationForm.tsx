@@ -15,6 +15,8 @@ interface LineItem {
   taxRate: number;
   /** Harga per satuan dasar — dipakai sebagai acuan konversi harga */
   basePricePerUnit: number;
+  /** Cuma dipakai di UI untuk menentukan baris ini tampil di tabel mana — tidak dikirim ke backend */
+  kind: 'STANDARD' | 'LINEN';
 }
 
 interface Props {
@@ -23,7 +25,7 @@ interface Props {
   onCancel: () => void;
 }
 
-const emptyLine = (): LineItem => ({
+const emptyLine = (kind: 'STANDARD' | 'LINEN' = 'STANDARD'): LineItem => ({
   productId: '',
   unit: '',
   quantity: 1,
@@ -31,6 +33,7 @@ const emptyLine = (): LineItem => ({
   discount: 0,
   taxRate: 0,
   basePricePerUnit: 0,
+  kind,
 });
 
 function formatRupiah(value: number) {
@@ -70,6 +73,9 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
           discount: Number(it.discount),
           taxRate: Number(it.taxRate),
           basePricePerUnit: Number(it.price),
+          kind: (it.product?.category?.type === 'LINEN'
+            ? 'LINEN'
+            : 'STANDARD') as 'STANDARD' | 'LINEN',
         }))
       : [emptyLine()],
   );
@@ -98,6 +104,13 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
     label: `${p.code} — ${p.name}`,
   }));
 
+  const linenProductOptions = products
+    .filter((p) => p.category?.type === 'LINEN')
+    .map((p) => ({
+      value: p.id,
+      label: `${p.code} — ${p.name}`,
+    }));
+
   // Kalkulasi per baris
   const calcLine = (item: LineItem) => {
     const lineTotal = item.quantity * item.price * (1 - item.discount / 100);
@@ -105,6 +118,8 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
     return { lineTotal, taxAmount };
   };
 
+  // Item Linen ikut dihitung ke Subtotal/Grand Total juga (sama seperti item Obat) —
+  // lihat quotations.service.ts calculateTotals().
   const subtotal = items.reduce((sum, item) => sum + calcLine(item).lineTotal, 0);
   const totalItemTax = items.reduce((sum, item) => sum + calcLine(item).taxAmount, 0);
   const afterDiscount = subtotal - form.discount;
@@ -164,8 +179,8 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
     });
   };
 
-  const addLine = () => {
-    setItems((prev) => [...prev, emptyLine()]);
+  const addLine = (kind: 'STANDARD' | 'LINEN' = 'STANDARD') => {
+    setItems((prev) => [...prev, emptyLine(kind)]);
   };
 
   const removeLine = (index: number) => {
@@ -348,14 +363,14 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
           </div>
         </div>
 
-        {/* Line items */}
+        {/* Line items — Produk standar */}
         <div className="mb-4">
           <div className="mb-2 flex items-center justify-between">
             <h4 className="text-sm font-semibold text-gray-700">
               Item Produk
             </h4>
             <button
-              onClick={addLine}
+              onClick={() => addLine('STANDARD')}
               className="text-sm font-medium text-blue-600 hover:text-blue-700"
             >
               + Tambah Baris
@@ -380,6 +395,7 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
 
               <tbody className="divide-y divide-gray-100">
                 {items.map((item, index) => {
+                  if (item.kind !== 'STANDARD') return null;
                   const { lineTotal, taxAmount } = calcLine(item);
 
                   return (
@@ -504,6 +520,134 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
               </tbody>
             </table>
           </div>
+        </div>
+
+        {/* Line items — Linen */}
+        <div className="mb-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h4 className="text-sm font-semibold text-gray-700">
+              Item Linen
+            </h4>
+            <button
+              onClick={() => addLine('LINEN')}
+              className="text-sm font-medium text-emerald-600 hover:text-emerald-700"
+            >
+              + Tambah Item Linen
+            </button>
+          </div>
+
+          {items.some((item) => item.kind === 'LINEN') && (
+            <div className="overflow-x-auto rounded-lg border border-gray-200">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 text-xs font-semibold uppercase text-gray-500">
+                  <tr>
+                    <th className="w-44 px-3 py-2 text-left">Produk</th>
+                    <th className="w-20 px-3 py-2 text-left">Tipe Produk</th>
+                    <th className="w-20 px-3 py-2 text-left">Material</th>
+                    <th className="w-16 px-3 py-2 text-left">Ukuran</th>
+                    <th className="w-16 px-3 py-2 text-left">Warna</th>
+                    <th className="w-16 px-3 py-2 text-right">Qty</th>
+                    <th className="w-28 px-3 py-2 text-right">Harga Satuan</th>
+                    <th className="w-20 px-3 py-2 text-right">Diskon %</th>
+                    <th className="w-20 px-3 py-2 text-right">PPN %</th>
+                    <th className="w-28 px-3 py-2 text-right">Subtotal</th>
+                    <th className="w-8 px-3 py-2"></th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-gray-100">
+                  {items.map((item, index) => {
+                    if (item.kind !== 'LINEN') return null;
+                    const product = productMap[item.productId];
+                    const { lineTotal } = calcLine(item);
+
+                    return (
+                      <tr key={index}>
+                        <td className="px-3 py-2">
+                          <SearchableSelect
+                            value={item.productId}
+                            onChange={(val) =>
+                              setItem(index, 'productId', val)
+                            }
+                            placeholder="-- Pilih Produk Linen --"
+                            options={linenProductOptions}
+                          />
+                        </td>
+
+                        <td className="px-3 py-2 text-gray-600">{product?.productType || '-'}</td>
+                        <td className="px-3 py-2 text-gray-600">{product?.material || '-'}</td>
+                        <td className="px-3 py-2 text-gray-600">{product?.size || '-'}</td>
+                        <td className="px-3 py-2 text-gray-600">{product?.color || '-'}</td>
+
+                        <td className="px-3 py-2">
+                          <input
+                            type="number"
+                            min={1}
+                            value={item.quantity}
+                            onChange={(e) =>
+                              setItem(index, 'quantity', Number(e.target.value))
+                            }
+                            className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+                          />
+                        </td>
+
+                        <td className="px-3 py-2">
+                          <input
+                            type="number"
+                            min={0}
+                            value={item.price}
+                            onChange={(e) =>
+                              setItem(index, 'price', Number(e.target.value))
+                            }
+                            className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+                          />
+                        </td>
+
+                        <td className="px-3 py-2">
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={item.discount}
+                            onChange={(e) =>
+                              setItem(index, 'discount', Number(e.target.value))
+                            }
+                            className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+                          />
+                        </td>
+
+                        <td className="px-3 py-2">
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={item.taxRate}
+                            onChange={(e) =>
+                              setItem(index, 'taxRate', Number(e.target.value))
+                            }
+                            className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+                          />
+                        </td>
+
+                        <td className="px-3 py-2 text-right font-medium text-gray-800">
+                          {formatRupiah(lineTotal)}
+                        </td>
+
+                        <td className="px-3 py-2 text-center">
+                          <button
+                            onClick={() => removeLine(index)}
+                            className="text-red-400 hover:text-red-600"
+                          >
+                            ✕
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* Ringkasan */}

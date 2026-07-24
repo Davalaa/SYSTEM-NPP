@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import Select, { type StylesConfig } from 'react-select';
 
 export interface Option {
@@ -79,8 +80,10 @@ export default function SearchableSelect({
   isDisabled,
   align = 'left',
 }: Props) {
+  const instanceId = useId();
   return (
     <Select<Option, false>
+      instanceId={instanceId}
       options={options}
       value={options.find((o) => o.value === value) ?? null}
       onChange={(opt) => onChange(opt?.value ?? '')}
