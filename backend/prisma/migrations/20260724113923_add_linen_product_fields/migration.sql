@@ -1,0 +1,8 @@
+-- AlterTable
+ALTER TABLE `products`
+  ADD COLUMN `productType` VARCHAR(191) NULL,
+  ADD COLUMN `material` VARCHAR(191) NULL,
+  ADD COLUMN `size` VARCHAR(191) NULL,
+  ADD COLUMN `color` VARCHAR(191) NULL,
+  ADD COLUMN `tkdnPercent` DECIMAL(5, 2) NULL,
+  ADD COLUMN `usageNote` TEXT NULL;

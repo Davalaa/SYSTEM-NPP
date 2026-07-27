@@ -576,7 +576,15 @@ export class ReportsService {
           acc.totalQuantity + inv.items.reduce((s, it) => s + it.quantity, 0),
         subtotal: acc.subtotal + Number(inv.subtotal),
         discount: acc.discount + Number(inv.discount),
-        tax: acc.tax + Number(inv.tax),
+        // inv.tax adalah RATE (%), bukan nominal — nominal PPN diturunkan dari
+        // grandTotal (lihat InvoicesService: grandTotal = subtotal - discount
+        // + totalTax + shippingCost).
+        tax:
+          acc.tax +
+          (Number(inv.grandTotal) -
+            Number(inv.subtotal) +
+            Number(inv.discount) -
+            Number(inv.shippingCost)),
         grandTotal: acc.grandTotal + Number(inv.grandTotal),
       }),
       {
@@ -592,6 +600,57 @@ export class ReportsService {
     return {
       invoices,
       totalInvoices: invoices.length,
+      summary,
+      range: { from: range.from ?? null, to: range.to ?? null },
+    };
+  }
+
+  async getPurchaseDetailReport(range: DateRange) {
+    const dateFilter =
+      range.from || range.to
+        ? {
+            billDate: {
+              ...(range.from ? { gte: range.from } : {}),
+              ...(range.to ? { lte: range.to } : {}),
+            },
+          }
+        : {};
+
+    const bills = await this.prisma.vendorBill.findMany({
+      where: {
+        ...dateFilter,
+        status: { not: VendorBillStatus.CANCELLED },
+      },
+      include: {
+        vendor: true,
+        items: { include: { product: true } },
+      },
+      orderBy: { billDate: 'asc' },
+    });
+
+    const summary = bills.reduce(
+      (acc, bill) => ({
+        totalItems: acc.totalItems + bill.items.length,
+        totalQuantity:
+          acc.totalQuantity + bill.items.reduce((s, it) => s + it.quantity, 0),
+        subtotal: acc.subtotal + Number(bill.subtotal),
+        discount: acc.discount + Number(bill.discount),
+        tax: acc.tax + Number(bill.tax),
+        grandTotal: acc.grandTotal + Number(bill.grandTotal),
+      }),
+      {
+        totalItems: 0,
+        totalQuantity: 0,
+        subtotal: 0,
+        discount: 0,
+        tax: 0,
+        grandTotal: 0,
+      },
+    );
+
+    return {
+      bills,
+      totalBills: bills.length,
       summary,
       range: { from: range.from ?? null, to: range.to ?? null },
     };

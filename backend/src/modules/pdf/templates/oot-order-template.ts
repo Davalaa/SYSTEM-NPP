@@ -66,12 +66,12 @@ export function buildOotOrderPdf(
     : formatDate(order.letterDate);
 
   const itemRows: TableCell[][] = order.items.map((item) => [
-    { text: item.namaObat, fontSize: PDF_FONT.tableCell },
-    { text: item.zatAktif, fontSize: PDF_FONT.tableCell },
+    { text: item.namaObat, fontSize: PDF_FONT.tableCell, alignment: 'center' },
+    { text: item.zatAktif, fontSize: PDF_FONT.tableCell, alignment: 'center' },
     { text: item.bentukSediaan, fontSize: PDF_FONT.tableCell, alignment: 'center' },
     { text: item.kekuatan, fontSize: PDF_FONT.tableCell, alignment: 'center' },
     { text: String(item.jumlah), fontSize: PDF_FONT.tableCell, alignment: 'center' },
-    { text: terbilangQty(item.jumlah), fontSize: PDF_FONT.tableCell },
+    { text: terbilangQty(item.jumlah), fontSize: PDF_FONT.tableCell, alignment: 'center' },
   ]);
 
   const body: Content[] = [
@@ -98,7 +98,7 @@ export function buildOotOrderPdf(
     labelRow('Telp', order.vendor.phone ?? '-'),
 
     {
-      text: 'dengan Prekursor yang dipesan adalah :',
+      text: 'Dengan obat yang dipesan adalah :',
       fontSize: PDF_FONT.note,
       margin: [0, 14, 0, 8],
     },
@@ -108,12 +108,12 @@ export function buildOotOrderPdf(
         widths: ['*', '*', 70, 65, 45, '*'],
         body: [
           [
-            { text: 'NAMA OBAT', style: 'tableHeader' },
-            { text: 'ZAT AKTIF', style: 'tableHeader' },
+            { text: 'NAMA OBAT', style: 'tableHeader', alignment: 'center' },
+            { text: 'ZAT AKTIF', style: 'tableHeader', alignment: 'center' },
             { text: 'BENTUK SEDIAAN', style: 'tableHeader', alignment: 'center' },
             { text: 'KEKUATAN', style: 'tableHeader', alignment: 'center' },
             { text: 'JUMLAH', style: 'tableHeader', alignment: 'center' },
-            { text: 'TERBILANG', style: 'tableHeader' },
+            { text: 'TERBILANG', style: 'tableHeader', alignment: 'center' },
           ],
           ...itemRows,
         ],
@@ -139,7 +139,7 @@ export function buildOotOrderPdf(
       : []),
 
     {
-      text: 'Prekursor tersebut akan dipergunakan untuk :',
+      text: 'Pesanan tersebut akan dipergunakan untuk :',
       fontSize: PDF_FONT.note,
       margin: [0, 16, 0, 6],
     },
@@ -205,12 +205,12 @@ export function buildOotOrderPdf(
         bold: true,
         decoration: 'underline',
         color: '#111827',
+        lineHeight: 1.4,
       },
       tableHeader: {
         fontSize: PDF_FONT.tableHeader,
         bold: true,
         color: '#111827',
-        fillColor: '#f3f4f6',
         margin: [0, 4, 0, 4],
       },
     },

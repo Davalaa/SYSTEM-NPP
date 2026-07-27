@@ -80,6 +80,7 @@ const menuItems = [
       { label: 'AP Aging',            href: '/dashboard/reports/ap-aging',      icon: '📈', module: 'reports' },
       { label: 'Tracking Barang',     href: '/dashboard/reports/tracking',      icon: '🔍', module: 'reports' },
       { label: 'Sales Detail',        href: '/dashboard/reports/sales-detail',  icon: '🧾', module: 'reports' },
+      { label: 'Purchase Detail',     href: '/dashboard/reports/purchase-detail', icon: '📦', module: 'reports' },
     ],
   },
   {

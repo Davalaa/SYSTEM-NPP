@@ -60,29 +60,35 @@ ALTER TABLE `vendor_payments`
 --   BUNGA_BANK          -> 70100000 Jasa Giro
 --   REFUND_VENDOR       -> 70900000 Pendapatan Lainnya
 --   PENDAPATAN_LAINNYA  -> 70900000 Pendapatan Lainnya
-ALTER TABLE `manual_income`
-  ADD COLUMN `accountCode` VARCHAR(191) NULL,
-  ADD COLUMN `accountName` VARCHAR(191) NULL;
+-- Guarded on `category` still existing: on a fresh database replay,
+-- 20260715235959_drop_manual_income_for_recreate + 20260716000001 already
+-- (re)create `manual_income` in its final accountCode/accountName shape, so
+-- this conversion is a no-op there. On the live database `category` was
+-- still present at this point in history, so the conversion below applies.
+SET @manual_income_has_category = (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'manual_income' AND COLUMN_NAME = 'category'
+);
 
-UPDATE `manual_income` SET
-  `accountCode` = CASE `category`
-    WHEN 'PPN' THEN '70900000'
-    WHEN 'BUNGA_BANK' THEN '70100000'
-    WHEN 'REFUND_VENDOR' THEN '70900000'
-    WHEN 'PENDAPATAN_LAINNYA' THEN '70900000'
-  END,
-  `accountName` = CASE `category`
-    WHEN 'PPN' THEN 'Pendapatan Lainnya'
-    WHEN 'BUNGA_BANK' THEN 'Jasa Giro'
-    WHEN 'REFUND_VENDOR' THEN 'Pendapatan Lainnya'
-    WHEN 'PENDAPATAN_LAINNYA' THEN 'Pendapatan Lainnya'
-  END;
+SET @sql = IF(@manual_income_has_category > 0,
+  'ALTER TABLE `manual_income` ADD COLUMN `accountCode` VARCHAR(191) NULL, ADD COLUMN `accountName` VARCHAR(191) NULL',
+  'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-ALTER TABLE `manual_income`
-  MODIFY COLUMN `accountCode` VARCHAR(191) NOT NULL,
-  MODIFY COLUMN `accountName` VARCHAR(191) NOT NULL;
+SET @sql = IF(@manual_income_has_category > 0,
+  'UPDATE `manual_income` SET `accountCode` = CASE `category` WHEN ''PPN'' THEN ''70900000'' WHEN ''BUNGA_BANK'' THEN ''70100000'' WHEN ''REFUND_VENDOR'' THEN ''70900000'' WHEN ''PENDAPATAN_LAINNYA'' THEN ''70900000'' END, `accountName` = CASE `category` WHEN ''PPN'' THEN ''Pendapatan Lainnya'' WHEN ''BUNGA_BANK'' THEN ''Jasa Giro'' WHEN ''REFUND_VENDOR'' THEN ''Pendapatan Lainnya'' WHEN ''PENDAPATAN_LAINNYA'' THEN ''Pendapatan Lainnya'' END',
+  'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-ALTER TABLE `manual_income` DROP COLUMN `category`;
+SET @sql = IF(@manual_income_has_category > 0,
+  'ALTER TABLE `manual_income` MODIFY COLUMN `accountCode` VARCHAR(191) NOT NULL, MODIFY COLUMN `accountName` VARCHAR(191) NOT NULL',
+  'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(@manual_income_has_category > 0,
+  'ALTER TABLE `manual_income` DROP COLUMN `category`',
+  'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- ── manual_expenses: category enum -> GL accountCode/accountName ─────
 -- Best-effort mapping (adjust individual rows later via the UI if needed):

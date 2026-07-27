@@ -16,6 +16,8 @@ export default function VendorForm({ initial, onSubmit, onCancel }: Props) {
     email: '',
     phone: '',
     address: '',
+    city: '',
+    province: '',
     rating: 5,
   });
   const [loading, setLoading] = useState(false);
@@ -29,6 +31,8 @@ export default function VendorForm({ initial, onSubmit, onCancel }: Props) {
         email: initial.email ?? '',
         phone: initial.phone ?? '',
         address: initial.address ?? '',
+        city: initial.city ?? '',
+        province: initial.province ?? '',
         rating: initial.rating ?? 5,
       });
     }
@@ -55,8 +59,10 @@ export default function VendorForm({ initial, onSubmit, onCancel }: Props) {
     { label: 'Kode Vendor*', field: 'code', type: 'text', placeholder: 'VND-001' },
     { label: 'Nama Vendor*', field: 'name', type: 'text', placeholder: 'PT Supplier Jaya' },
     { label: 'Email (opsional)', field: 'email', type: 'email', placeholder: 'info@supplier.com' },
-    { label: 'No. Telepon', field: 'phone', type: 'text', placeholder: '021-12345678' },
+    { label: 'No. Telepon (opsional)', field: 'phone', type: 'text', placeholder: '021-12345678' },
     { label: 'Alamat', field: 'address', type: 'text', placeholder: 'Jl. Industri No. 5' },
+    { label: 'Kota', field: 'city', type: 'text', placeholder: 'Jakarta Pusat' },
+    { label: 'Provinsi', field: 'province', type: 'text', placeholder: 'DKI Jakarta' },
   ];
 
   return (

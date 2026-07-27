@@ -51,7 +51,7 @@ export class VendorsService {
         email: dto.email,
         address: dto.address,
         city: dto.city,
-        npwp: dto.npwp,
+        province: dto.province,
         rating: dto.rating,
       },
     });
@@ -81,7 +81,7 @@ export class VendorsService {
         email: dto.email,
         address: dto.address,
         city: dto.city,
-        npwp: dto.npwp,
+        province: dto.province,
         rating: dto.rating,
       },
     });

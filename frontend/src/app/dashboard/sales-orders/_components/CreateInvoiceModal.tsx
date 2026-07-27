@@ -81,7 +81,11 @@ export default function CreateInvoiceModal({ order, onDone, onCancel }: Props) {
           </div>
           <div className="mt-1 flex justify-between text-gray-600">
             <span>Pajak</span>
-            <span>{formatRupiah(order.tax)}</span>
+            <span>
+              {formatRupiah(
+                Number(order.grandTotal) - Number(order.subtotal) + Number(order.discount),
+              )}
+            </span>
           </div>
           <div className="mt-1 flex justify-between text-gray-600">
             <span>Biaya Ekspedisi</span>

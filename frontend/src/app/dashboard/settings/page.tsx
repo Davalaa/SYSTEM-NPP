@@ -361,51 +361,11 @@ export default function SettingsPage() {
                 </p>
               </div>
 
-              {/* ── Pengaturan Pajak ──────────────────────────────────── */}
-              <div className="border-t border-gray-100 pt-4">
-                <p className="mb-1 text-sm font-semibold text-gray-800">Pengaturan Pajak (PPN)</p>
-                <p className="mb-3 text-xs text-gray-500">
-                  Tarif PPN default untuk produk baru. Perubahan di sini TIDAK otomatis mengubah
-                  tarif produk lama — hanya berlaku untuk produk yang dibuat setelah perubahan ini.
-                </p>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Tarif PPN Default (%)
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        max="100"
-                        value={form.defaultVatRate}
-                        onChange={(e) => set('defaultVatRate', e.target.value)}
-                        className={`${inputCls} w-32`}
-                        placeholder="11"
-                      />
-                      <span className="text-sm text-gray-500">%</span>
-                    </div>
-                    <p className="mt-1 text-xs text-gray-400">
-                      Standar saat ini: 11% (PMK No.116/PMK.010/2022)
-                    </p>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Berlaku Sejak (opsional)
-                    </label>
-                    <input
-                      type="date"
-                      value={form.vatEffectiveDate}
-                      onChange={(e) => set('vatEffectiveDate', e.target.value)}
-                      className={inputCls}
-                    />
-                    <p className="mt-1 text-xs text-gray-400">
-                      Audit trail — sejak kapan tarif ini berlaku
-                    </p>
-                  </div>
-                </div>
-              </div>
+              {/* Pengaturan Pajak (PPN) disembunyikan: defaultVatRate/vatEffectiveDate
+                  belum disambungkan ke logic manapun (produk, quotation, SO, invoice
+                  masih pakai taxRate per baris manual), jadi mengubahnya di sini tidak
+                  berefek apa-apa ke transaksi. Field form/DB tetap ada, tinggal
+                  dimunculkan lagi kalau fiturnya sudah benar-benar diimplementasikan. */}
 
               <div className="flex justify-end">
                 <button

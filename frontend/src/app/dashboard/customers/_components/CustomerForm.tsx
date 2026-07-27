@@ -16,6 +16,8 @@ export default function CustomerForm({ initial, onSubmit, onCancel }: Props) {
     email: '',
     phone: '',
     address: '',
+    city: '',
+    province: '',
     creditLimit: 0,
   });
   const [loading, setLoading] = useState(false);
@@ -29,6 +31,8 @@ export default function CustomerForm({ initial, onSubmit, onCancel }: Props) {
         email: initial.email ?? '',
         phone: initial.phone ?? '',
         address: initial.address ?? '',
+        city: initial.city ?? '',
+        province: initial.province ?? '',
         creditLimit: initial.creditLimit ?? 0,
       });
     }
@@ -55,8 +59,10 @@ export default function CustomerForm({ initial, onSubmit, onCancel }: Props) {
     { label: 'Kode Customer*', field: 'code', type: 'text', placeholder: 'CUST-001' },
     { label: 'Nama Customer*', field: 'name', type: 'text', placeholder: 'PT Maju Jaya' },
     { label: 'Email (opsional)', field: 'email', type: 'email', placeholder: 'info@majujaya.com' },
-    { label: 'No. Telepon', field: 'phone', type: 'text', placeholder: '021-12345678' },
+    { label: 'No. Telepon (opsional)', field: 'phone', type: 'text', placeholder: '021-12345678' },
     { label: 'Alamat', field: 'address', type: 'text', placeholder: 'Jl. Sudirman No. 1' },
+    { label: 'Kota', field: 'city', type: 'text', placeholder: 'Jakarta Selatan' },
+    { label: 'Provinsi', field: 'province', type: 'text', placeholder: 'DKI Jakarta' },
   ];
 
   return (

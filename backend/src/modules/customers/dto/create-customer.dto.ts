@@ -27,7 +27,7 @@ export class CreateCustomerDto {
 
   @IsOptional()
   @IsString()
-  npwp?: string;
+  province?: string;
 
   @IsOptional()
   @IsNumber()

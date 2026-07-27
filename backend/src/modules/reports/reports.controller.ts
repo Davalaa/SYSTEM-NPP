@@ -9,6 +9,7 @@ import {
   type ReportColumn,
 } from '../pdf/templates/report-table';
 import { buildSalesDetailReportPdf } from '../pdf/templates/sales-detail-report-template';
+import { buildPurchaseDetailReportPdf } from '../pdf/templates/purchase-detail-report-template';
 import { buildExcelBuffer, type ExcelColumn } from '../../common/excel.helper';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
 
@@ -538,6 +539,101 @@ export class ReportsController {
       'Content-Type':
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="laporan-penjualan-detail.xlsx"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('purchase-detail')
+  async getPurchaseDetail(@Query('from') from?: string, @Query('to') to?: string) {
+    const { totalBills, summary, range } =
+      await this.reportsService.getPurchaseDetailReport({
+        from: from ? new Date(from) : undefined,
+        to: parseToDate(to),
+      });
+
+    return { totalBills, summary, range };
+  }
+
+  @Get('purchase-detail/pdf')
+  async downloadPurchaseDetailPdf(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { bills } = await this.reportsService.getPurchaseDetailReport({
+      from: from ? new Date(from) : undefined,
+      to: parseToDate(to),
+    });
+    const company = await this.companySettings.get();
+
+    const docDefinition = buildPurchaseDetailReportPdf(
+      company,
+      bills as any,
+      formatPeriod(from, to),
+    );
+
+    const buffer = await this.pdfService.generate(docDefinition);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="laporan-pembelian-detail.pdf"`,
+      'Content-Length': buffer.length,
+    });
+    res.end(buffer);
+  }
+
+  @Get('purchase-detail/excel')
+  async downloadPurchaseDetailExcel(
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { bills } = await this.reportsService.getPurchaseDetailReport({
+      from: from ? new Date(from) : undefined,
+      to: parseToDate(to),
+    });
+
+    const rows = bills.flatMap((bill) =>
+      bill.items.map((item) => ({
+        vendorBillNo: bill.vendorBillNo,
+        date: formatDate(bill.billDate),
+        vendorCode: bill.vendor.code,
+        vendorName: bill.vendor.name,
+        productCode: item.product.code,
+        productName: item.product.name,
+        quantity: item.quantity,
+        unit: item.unit,
+        price: formatRupiah(Number(item.price)),
+        discount: `${Number(item.discount)}%`,
+        taxRate: `${Number(item.taxRate)}%`,
+        batchNumber: item.batchNumber ?? '-',
+        expiryDate: formatDate(item.expiryDate),
+        total: formatRupiah(Number(item.total)),
+      })),
+    );
+
+    const columns: ExcelColumn[] = [
+      { header: 'No. Faktur', key: 'vendorBillNo' },
+      { header: 'Tanggal', key: 'date' },
+      { header: 'Kode Vendor', key: 'vendorCode' },
+      { header: 'Nama Vendor', key: 'vendorName' },
+      { header: 'Kd. Item', key: 'productCode' },
+      { header: 'Nama Item', key: 'productName' },
+      { header: 'Jumlah', key: 'quantity' },
+      { header: 'Satuan', key: 'unit' },
+      { header: 'Harga', key: 'price' },
+      { header: 'Disc %', key: 'discount' },
+      { header: 'PPN %', key: 'taxRate' },
+      { header: 'Batch', key: 'batchNumber' },
+      { header: 'ED', key: 'expiryDate' },
+      { header: 'Total', key: 'total' },
+    ];
+
+    const buffer = buildExcelBuffer('Pembelian Detail', columns, rows);
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="laporan-pembelian-detail.xlsx"`,
       'Content-Length': buffer.length,
     });
     res.end(buffer);

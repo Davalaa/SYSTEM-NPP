@@ -88,8 +88,20 @@ export function buildCompanyHeader(
     infoLines.push({ text: contact, style: 'companyInfo' });
   }
 
-  if (info.npwp) {
-    infoLines.push({ text: `NPWP: ${info.npwp}`, style: 'companyInfo' });
+  if (info.idak) {
+    infoLines.push({
+      text: `IDAK : ${info.idak}`,
+      style: 'companyInfo',
+      margin: [0, 3, 0, 0],
+    });
+  }
+
+  if (info.cdob) {
+    infoLines.push({
+      text: `CDOB : ${info.cdob}`,
+      style: 'companyInfo',
+      margin: [0, 2, 0, 0],
+    });
   }
 
   if (info.licenseNumbers) {

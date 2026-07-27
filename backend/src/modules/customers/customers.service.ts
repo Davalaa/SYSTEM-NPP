@@ -51,7 +51,7 @@ export class CustomersService {
         email: dto.email,
         address: dto.address,
         city: dto.city,
-        npwp: dto.npwp,
+        province: dto.province,
         creditLimit: dto.creditLimit,
       },
     });
@@ -81,7 +81,7 @@ export class CustomersService {
         email: dto.email,
         address: dto.address,
         city: dto.city,
-        npwp: dto.npwp,
+        province: dto.province,
         creditLimit: dto.creditLimit,
       },
     });

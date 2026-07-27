@@ -5,6 +5,8 @@ export interface Customer {
   email: string | null;
   phone: string | null;
   address: string | null;
+  city: string | null;
+  province: string | null;
   creditLimit: number;
   createdAt: string;
 }
@@ -16,6 +18,8 @@ export interface Vendor {
   email: string | null;
   phone: string | null;
   address: string | null;
+  city: string | null;
+  province: string | null;
   rating: number;
   createdAt: string;
 }

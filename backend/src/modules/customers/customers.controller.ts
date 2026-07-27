@@ -43,10 +43,9 @@ export class CustomersController {
       code: c.code,
       name: c.name,
       phone: c.phone ?? '-',
-      email: c.email ?? '-',
-      city: c.city ?? '-',
       address: c.address ?? '-',
-      npwp: c.npwp ?? '-',
+      city: c.city ?? '-',
+      province: c.province ?? '-',
     }));
   }
 
@@ -58,10 +57,10 @@ export class CustomersController {
     const columns: ReportColumn[] = [
       { header: 'Kode', key: 'code', width: 55 },
       { header: 'Nama', key: 'name', width: '*' },
-      { header: 'Telepon', key: 'phone', width: 80 },
-      { header: 'Email', key: 'email', width: 110 },
+      { header: 'Alamat', key: 'address', width: 130 },
       { header: 'Kota', key: 'city', width: 70 },
-      { header: 'NPWP', key: 'npwp', width: 90 },
+      { header: 'Provinsi', key: 'province', width: 70 },
+      { header: 'Telepon', key: 'phone', width: 80 },
     ];
 
     const docDefinition = buildReportPdf(company, {
@@ -87,11 +86,10 @@ export class CustomersController {
     const columns: ExcelColumn[] = [
       { header: 'Kode', key: 'code' },
       { header: 'Nama', key: 'name' },
-      { header: 'Telepon', key: 'phone' },
-      { header: 'Email', key: 'email' },
-      { header: 'Kota', key: 'city' },
       { header: 'Alamat', key: 'address' },
-      { header: 'NPWP', key: 'npwp' },
+      { header: 'Kota', key: 'city' },
+      { header: 'Provinsi', key: 'province' },
+      { header: 'Telepon', key: 'phone' },
     ];
 
     const buffer = buildExcelBuffer('Customer', columns, rows);

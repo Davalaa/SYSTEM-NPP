@@ -50,16 +50,19 @@ function formatRupiah(value: number) {
 }
 
 // Hitung DPP (Dasar Pengenaan Pajak) dari items invoice
+// item.total sudah harga sebelum PPN (lihat sales-orders.service.ts: lineTotal
+// dihitung dulu, baru taxAmount = lineTotal * taxRate% — taxAmount TIDAK
+// termasuk di dalam item.total), jadi jangan dikurangi taxAmount lagi di sini.
 function calcDpp(inv: Invoice): number {
   if (inv.items && inv.items.length > 0) {
-    return inv.items.reduce(
-      (sum, item) => sum + (Number(item.total) - Number(item.taxAmount ?? 0)),
-      0,
-    );
+    return inv.items.reduce((sum, item) => sum + Number(item.total), 0);
   }
-  return Number(inv.grandTotal) - Number(inv.tax ?? 0) - Number(inv.shippingCost ?? 0);
+  return Number(inv.subtotal);
 }
 
+// inv.tax adalah RATE (%), bukan nominal — jangan dipakai langsung sebagai
+// nominal PPN. Kalau items tidak ke-load, turunkan dari grandTotal (lihat
+// InvoicesService: grandTotal = subtotal - discount + totalTax + shippingCost).
 function calcPpn(inv: Invoice): number {
   if (inv.items && inv.items.length > 0) {
     return inv.items.reduce(
@@ -67,7 +70,12 @@ function calcPpn(inv: Invoice): number {
       0,
     );
   }
-  return Number(inv.tax ?? 0);
+  return (
+    Number(inv.grandTotal) -
+    Number(inv.subtotal) +
+    Number(inv.discount) -
+    Number(inv.shippingCost ?? 0)
+  );
 }
 
 export default function InvoiceTable({
