@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import api from '@/lib/api';
+import CurrencyInput from '@/components/CurrencyInput';
 import type { OpeningBalanceItem } from '@/lib/types';
 
 interface Props {
@@ -72,10 +73,9 @@ export default function SettlementModal({ item, onDone, onCancel }: Props) {
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Jumlah *
             </label>
-            <input
-              type="number"
+            <CurrencyInput
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(v) => setAmount(v)}
               className={inputCls}
             />
           </div>

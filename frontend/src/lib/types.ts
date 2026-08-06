@@ -7,7 +7,6 @@ export interface Customer {
   address: string | null;
   city: string | null;
   province: string | null;
-  creditLimit: number;
   createdAt: string;
 }
 
@@ -20,7 +19,6 @@ export interface Vendor {
   address: string | null;
   city: string | null;
   province: string | null;
-  rating: number;
   createdAt: string;
 }
 

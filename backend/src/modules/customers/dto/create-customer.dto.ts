@@ -1,4 +1,4 @@
-import { IsEmail, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsEmail, IsOptional, IsString } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class CreateCustomerDto {
@@ -28,8 +28,4 @@ export class CreateCustomerDto {
   @IsOptional()
   @IsString()
   province?: string;
-
-  @IsOptional()
-  @IsNumber()
-  creditLimit?: number;
 }

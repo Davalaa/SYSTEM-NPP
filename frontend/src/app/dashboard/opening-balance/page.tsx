@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import api from '@/lib/api';
+import CurrencyInput from '@/components/CurrencyInput';
 import type { OpeningBalanceItem } from '@/lib/types';
 import OpeningBalanceItemModal from './_components/OpeningBalanceItemModal';
 import SettlementModal from './_components/SettlementModal';
@@ -267,10 +268,9 @@ export default function OpeningBalancePage() {
                           <span className="font-mono text-xs text-gray-400">{acc.code}</span>{' '}
                           {acc.name}
                         </div>
-                        <input
-                          type="number"
+                        <CurrencyInput
                           value={cashAmounts[acc.code] ?? '0'}
-                          onChange={(e) => setCashAmount(acc.code, e.target.value)}
+                          onChange={(v) => setCashAmount(acc.code, v)}
                           placeholder="0"
                           className={inputCls}
                         />

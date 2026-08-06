@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import SearchableSelect from '@/components/SearchableSelect';
+import CurrencyInput from '@/components/CurrencyInput';
 import type { Customer, Vendor, OpeningBalanceItemType } from '@/lib/types';
 
 interface Props {
@@ -126,10 +127,9 @@ export default function OpeningBalanceItemModal({ type, onDone, onCancel }: Prop
               <label className="mb-1 block text-sm font-medium text-gray-700">
                 Nominal *
               </label>
-              <input
-                type="number"
+              <CurrencyInput
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(v) => setAmount(v)}
                 placeholder="0"
                 className={inputCls}
               />

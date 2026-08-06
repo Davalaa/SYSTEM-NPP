@@ -677,10 +677,11 @@ export class ReportsService {
     // 20=Kewajiban, 30=Ekuitas, 40=Pendapatan, 50=HPP, 60=Beban Usaha,
     // 70=Pendapatan Non-Op, 80=Beban Non-Op, tidak ada tabrakan prefix).
     // Dipakai buat breakdown yang sebelumnya cuma stub `{}`/hardcode 0.
-    const byPrefix = (prefix: string): Record<string, number> => {
+    const byPrefix = (prefix: string, excludeCodes: string[] = []): Record<string, number> => {
       const out: Record<string, number> = {};
       for (const acc of trialBalance) {
         if (acc.isHeader || !acc.code.startsWith(prefix) || acc.balance === 0) continue;
+        if (excludeCodes.includes(acc.code)) continue;
         out[`${acc.code} - ${acc.name}`] = acc.balance;
       }
       return out;
@@ -725,14 +726,21 @@ export class ReportsService {
     const labaUsaha = labaKotor - bebanUsaha;
 
     // ── IV. PENDAPATAN & BEBAN NON-OPERASIONAL ─────────────────────────
+    // 80999900 (Pajak Badan Kini) SENGAJA dikeluarkan dari "Beban Lain-lain"
+    // di sini — itu bukan beban non-operasional biasa, tapi Pajak Kini yang
+    // ditampilkan terpisah di bagian V agar tidak dipotong dua kali dari
+    // labaSebelumPajak.
     const pendapatanLain = getBal('70000000');
-    const bebanLain = getBal('80000000');
+    const pajakKiniBalance = getBal('80999900');
+    const bebanLain = getBal('80000000') - pajakKiniBalance;
     const netPendapatanBebanLain = pendapatanLain - bebanLain;
 
     const labaSebelumPajak = labaUsaha + netPendapatanBebanLain;
 
     // ── V. PAJAK PENGHASILAN ─────────────────────────────────────────────
-    const pajakKini = 0; // TODO: PPh Badan
+    // Diisi dari Settlement Tahunan PPh Badan (lihat AccountingService.
+    // confirmAnnualTaxSettlement) — bukan hardcode 0 lagi.
+    const pajakKini = pajakKiniBalance;
     const pajakTangguhan = 0;
     const totalPajakPenghasilan = pajakKini + pajakTangguhan;
 
@@ -766,7 +774,7 @@ export class ReportsService {
           total: pendapatanLain,
         },
         bebanLain: {
-          byAccount: byPrefix('80'),
+          byAccount: byPrefix('80', ['80999900']),
           total: bebanLain,
         },
         net: netPendapatanBebanLain,

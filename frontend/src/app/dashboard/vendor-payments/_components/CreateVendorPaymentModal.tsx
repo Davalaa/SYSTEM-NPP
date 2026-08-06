@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
+import CurrencyInput from '@/components/CurrencyInput';
 import type { VendorBill, VendorPaymentMethod } from '@/lib/types';
 
 interface Props {
@@ -117,12 +118,9 @@ export default function CreateVendorPaymentModal({ bill, onDone, onCancel }: Pro
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Jumlah Pembayaran
             </label>
-            <input
-              type="number"
-              min={0}
-              max={outstanding}
+            <CurrencyInput
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(v) => setAmount(v)}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
             <p className="mt-1 text-xs text-gray-400">

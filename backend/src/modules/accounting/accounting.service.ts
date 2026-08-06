@@ -866,8 +866,6 @@ export class AccountingService implements OnModuleInit {
     PPH_21: { expenseCode: '62113000', liabilityCode: '22010000', label: 'PPh Pasal 21' },
     PPH_23: { expenseCode: '62115000', liabilityCode: '22020000', label: 'PPh Pasal 23' },
     PPH_4A2: { expenseCode: '80500000', liabilityCode: '22030000', label: 'PPh Pasal 4(2)' },
-    PPH_25: { expenseCode: '80999900', liabilityCode: '22040000', label: 'PPh Pasal 25' },
-    PPH_29: { expenseCode: '80999900', liabilityCode: '22050000', label: 'PPh Pasal 29' },
     PBB: { expenseCode: '62114000', liabilityCode: '22070000', label: 'PBB' },
   };
 
@@ -898,6 +896,140 @@ export class AccountingService implements OnModuleInit {
   async getTaxLiabilityHistory() {
     return this.prisma.journalEntry.findMany({
       where: { description: { startsWith: 'Pengakuan Kewajiban Pajak' } },
+      orderBy: { date: 'desc' },
+      include: {
+        lines: {
+          include: {
+            debitAccount: { select: { code: true, name: true } },
+            creditAccount: { select: { code: true, name: true } },
+          },
+        },
+        createdBy: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Settlement Tahunan PPh Badan — Pajak Kini (dihitung finance di luar
+  // sistem, sesuai SPT Tahunan) dikurangi kredit Pajak Dimuka PPh 22/23/25
+  // sampai nol; sisanya (kalau masih ada) jadi PPh 29 kurang bayar di Utang
+  // Pajak Pasal 29 — dibayar lewat tombol Bayar (Pengeluaran Manual) yang
+  // sudah ada. Pola ini meniru confirmPpnSettlement, bedanya di sini "Pajak
+  // Kini" adalah input manual (bukan hasil hitung otomatis dari laba),
+  // karena pajak final yang disetor ke DJP mengikuti koreksi fiskal yang
+  // tidak bisa didekati akurat cuma dari laba akuntansi.
+  // ═══════════════════════════════════════════════════════════════════
+
+  async previewAnnualTaxSettlement(year: number, pajakKini: number) {
+    const yearEnd = new Date(year, 11, 31, 23, 59, 59, 999);
+    const trialBalance = await this.getTrialBalance({ to: yearEnd });
+    const getBal = (code: string) =>
+      Math.max(0, trialBalance.find((a) => a.code === code)?.balance || 0);
+
+    const creditPph22 = getBal(ACC.PAJAK_DIMUKA_PPH22);
+    const creditPph23 = getBal(ACC.PAJAK_DIMUKA_PPH23);
+    const creditPph25 = getBal('16030000');
+
+    let remaining = Math.max(0, pajakKini);
+    const usedPph22 = Math.min(creditPph22, remaining);
+    remaining -= usedPph22;
+    const usedPph23 = Math.min(creditPph23, remaining);
+    remaining -= usedPph23;
+    const usedPph25 = Math.min(creditPph25, remaining);
+    remaining -= usedPph25;
+
+    const totalUsed = usedPph22 + usedPph23 + usedPph25;
+    const kurangBayar = remaining;
+    const sisaKreditTidakTerpakai = creditPph22 + creditPph23 + creditPph25 - totalUsed;
+
+    return {
+      year,
+      pajakKini,
+      creditPph22,
+      creditPph23,
+      creditPph25,
+      usedPph22,
+      usedPph23,
+      usedPph25,
+      totalUsed,
+      kurangBayar,
+      sisaKreditTidakTerpakai,
+    };
+  }
+
+  async confirmAnnualTaxSettlement(
+    year: number,
+    pajakKini: number,
+    note?: string,
+    createdById?: string,
+  ) {
+    if (pajakKini <= 0) {
+      throw new BadRequestException('Pajak Kini harus lebih besar dari 0');
+    }
+
+    const existing = await this.prisma.journalEntry.findFirst({
+      where: { description: { startsWith: `Settlement PPh Badan Tahunan - Tahun ${year}` } },
+    });
+    if (existing) {
+      throw new BadRequestException(`Settlement PPh Badan untuk tahun ${year} sudah pernah diproses`);
+    }
+
+    const preview = await this.previewAnnualTaxSettlement(year, pajakKini);
+    const yearLabel = `Tahun ${year}`;
+    const lines: JournalLine[] = [
+      {
+        debitCode: '80999900',
+        creditCode: '22080000',
+        amount: pajakKini,
+        description: `Pengakuan Pajak Kini - ${yearLabel}`,
+      },
+    ];
+
+    if (preview.usedPph22 > 0.01) {
+      lines.push({
+        debitCode: '22080000',
+        creditCode: ACC.PAJAK_DIMUKA_PPH22,
+        amount: preview.usedPph22,
+        description: `Pemakaian Pajak Dimuka PPh 22 - ${yearLabel}`,
+      });
+    }
+    if (preview.usedPph23 > 0.01) {
+      lines.push({
+        debitCode: '22080000',
+        creditCode: ACC.PAJAK_DIMUKA_PPH23,
+        amount: preview.usedPph23,
+        description: `Pemakaian Pajak Dimuka PPh 23 - ${yearLabel}`,
+      });
+    }
+    if (preview.usedPph25 > 0.01) {
+      lines.push({
+        debitCode: '22080000',
+        creditCode: '16030000',
+        amount: preview.usedPph25,
+        description: `Pemakaian Pajak Dimuka PPh 25 - ${yearLabel}`,
+      });
+    }
+    if (preview.kurangBayar > 0.01) {
+      lines.push({
+        debitCode: '22080000',
+        creditCode: '22050000',
+        amount: preview.kurangBayar,
+        description: `PPh 29 kurang bayar - ${yearLabel}`,
+      });
+    }
+
+    return this.createJournal({
+      date: new Date(year, 11, 31),
+      description: `Settlement PPh Badan Tahunan - ${yearLabel}${note ? ` — ${note}` : ''}`,
+      refType: 'MANUAL',
+      lines,
+      createdById,
+    });
+  }
+
+  async getAnnualTaxSettlementHistory() {
+    return this.prisma.journalEntry.findMany({
+      where: { description: { startsWith: 'Settlement PPh Badan Tahunan' } },
       orderBy: { date: 'desc' },
       include: {
         lines: {

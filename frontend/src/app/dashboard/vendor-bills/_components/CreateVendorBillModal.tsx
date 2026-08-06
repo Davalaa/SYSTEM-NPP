@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import SearchableSelect from '@/components/SearchableSelect';
+import CurrencyInput from '@/components/CurrencyInput';
 import type { PurchaseOrder, POReceivingProgress, Warehouse } from '@/lib/types';
 import { convertPrice, convertQuantity, getUnitOptions } from '@/lib/unitConversion';
 
@@ -313,12 +314,10 @@ export default function CreateVendorBillModal({ po, onDone, onCancel }: Props) {
                       />
                     </td>
                     <td className="px-2 py-2">
-                      <input
-                        type="number"
+                      <CurrencyInput
                         title="Harga"
-                        min={0}
                         value={r.price}
-                        onChange={(e) => setRow(index, { price: e.target.value })}
+                        onChange={(v) => setRow(index, { price: v })}
                         className={inputCls}
                       />
                     </td>

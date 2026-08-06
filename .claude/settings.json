@@ -36,7 +36,15 @@
       "Bash(curl -s -X POST http://localhost:5000/vendor-bills -H 'Authorization: Bearer __TRACKED_VAR__' -H 'Content-Type: application/json' -d '{\"vendorId\":\"431da1a5-a0c2-45df-ae54-655802f53e9b\",\"warehouseId\":\"d96b3a97-f0f5-4d19-b49e-6f9309cf4525\",\"note\":\"[TEST] verifikasi PPN settlement\",\"items\":[{\"productId\":\"4295813a-4e0a-442a-862a-38ad0ed88ea2\",\"quantity\":10,\"price\":2000,\"taxRate\":11}]}' -o vb_test_create.json -w 'status: %{http_code}\\\\n')",
       "Bash(curl -s http://localhost:5000/accounting/journals?refId=d3f4431c-76db-48ca-983c-4fb97d54ed53 -H 'Authorization: Bearer __TRACKED_VAR__' -o vb_journal.json)",
       "Bash(curl -s 'http://localhost:5000/accounting/ppn-settlement/preview?month=7&year=2026' -H 'Authorization: Bearer __TRACKED_VAR__')",
-      "Bash(curl -s -X POST http://localhost:5000/accounting/ppn-settlement/confirm -H 'Authorization: Bearer __TRACKED_VAR__' -H 'Content-Type: application/json' -d '{\"month\":7,\"year\":2026,\"bankAccountId\":\"a473aaf5-9cfc-44d5-921b-346fe5721e81\",\"buktiSetorNo\":\"SSP-TEST-001\",\"note\":\"[TEST] verifikasi fitur netting PPN\"}' -o ppn_confirm.json -w 'status: %{http_code}\\\\n')"
+      "Bash(curl -s -X POST http://localhost:5000/accounting/ppn-settlement/confirm -H 'Authorization: Bearer __TRACKED_VAR__' -H 'Content-Type: application/json' -d '{\"month\":7,\"year\":2026,\"bankAccountId\":\"a473aaf5-9cfc-44d5-921b-346fe5721e81\",\"buktiSetorNo\":\"SSP-TEST-001\",\"note\":\"[TEST] verifikasi fitur netting PPN\"}' -o ppn_confirm.json -w 'status: %{http_code}\\\\n')",
+      "Bash(chromium-cli --help)",
+      "Bash(echo \"exit:$?\")",
+      "Bash(npx --yes playwright --version)",
+      "Bash(npm ls *)",
+      "Bash(npx --yes playwright install chromium)",
+      "Bash(npm init *)",
+      "Bash(node test-currency-input.js)",
+      "Bash(powershell -Command \"Get-NetTCPConnection -LocalPort 3000,5001 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique\")"
     ],
     "additionalDirectories": [
       "c:\\Users\\athal\\.claude\\projects\\c--Users-athal-OneDrive-Documents-npp-ai-business-system\\memory"

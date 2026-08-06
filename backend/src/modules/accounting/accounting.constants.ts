@@ -104,6 +104,11 @@ export const DEFAULT_COA: CoaEntry[] = [
   { code: '22061000', name: 'PPN Masukan', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
   { code: '22062000', name: 'PPN Keluaran', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
   { code: '22070000', name: 'Utang Pajak PBB', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
+  // Akun kliring sementara buat Settlement Tahunan PPh Badan: menampung Pajak
+  // Kini penuh (Dr 80999900/Cr akun ini), lalu di jurnal yang sama langsung
+  // dinetting habis lawan Pajak Dimuka PPh 22/23/25 + sisa PPh 29 — saldo
+  // akun ini akan selalu nol di luar detik proses settlement itu sendiri.
+  { code: '22080000', name: 'Utang PPh Badan (Pajak Kini)', type: 'LIABILITY', isHeader: false, isPostable: true, parentCode: '22000000', cashFlowCategory: 'OPERATING' },
 
   // ── 24 Biaya Yang Masih Harus Dibayar ─────────────────────────────
   { code: '24000000', name: 'Biaya Yang Masih Harus Dibayar', type: 'LIABILITY', isHeader: true, isPostable: false, parentCode: '20000000', cashFlowCategory: 'OPERATING' },

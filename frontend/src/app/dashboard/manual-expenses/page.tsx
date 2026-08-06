@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
+import CurrencyInput from '@/components/CurrencyInput';
 
 interface ManualExpense {
   id: string;
@@ -324,8 +325,8 @@ export default function ManualExpensesPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Nominal (Rp) *</label>
-                <input type="number" required min={1} value={form.amount}
-                  onChange={(e) => setForm(p => ({ ...p, amount: e.target.value }))}
+                <CurrencyInput required value={form.amount}
+                  onChange={(v) => setForm(p => ({ ...p, amount: v }))}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
               </div>
 

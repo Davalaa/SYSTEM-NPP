@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import SearchableSelect from '@/components/SearchableSelect';
+import CurrencyInput from '@/components/CurrencyInput';
 import type { Product } from '@/lib/types';
 import { convertPrice, convertQuantity, getUnitOptions } from '@/lib/unitConversion';
 
@@ -201,12 +202,10 @@ export default function ItemLinesEditor({
                 </select>
               </td>
               <td className="px-2 py-2">
-                <input
-                  type="number"
+                <CurrencyInput
                   title="Harga"
-                  min={0}
                   value={item.price}
-                  onChange={(e) => setItem(index, { price: e.target.value })}
+                  onChange={(v) => setItem(index, { price: v })}
                   className={inputCls}
                 />
               </td>

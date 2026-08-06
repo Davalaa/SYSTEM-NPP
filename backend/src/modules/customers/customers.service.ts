@@ -52,7 +52,6 @@ export class CustomersService {
         address: dto.address,
         city: dto.city,
         province: dto.province,
-        creditLimit: dto.creditLimit,
       },
     });
   }
@@ -82,7 +81,6 @@ export class CustomersService {
         address: dto.address,
         city: dto.city,
         province: dto.province,
-        creditLimit: dto.creditLimit,
       },
     });
   }

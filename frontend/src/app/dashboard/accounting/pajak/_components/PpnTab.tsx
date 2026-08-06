@@ -51,7 +51,7 @@ const fmt = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-export default function PpnSettlementPage() {
+export default function PpnTab() {
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
@@ -146,10 +146,9 @@ export default function PpnSettlementPage() {
   };
 
   return (
-    <div className="p-6">
+    <div>
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-gray-900">Penyetoran / Kompensasi PPN</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="text-sm text-gray-500">
           Netting PPN Masukan vs PPN Keluaran per periode (SPT Masa PPN). Kelebihan PPN Masukan
           dibawa ke Pajak Dibayar Dimuka untuk periode berikutnya; kekurangan harus disetor kas.
         </p>

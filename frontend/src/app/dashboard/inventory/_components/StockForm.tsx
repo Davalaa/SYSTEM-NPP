@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import type { Product, Warehouse } from '@/lib/types';
+import CurrencyInput from '@/components/CurrencyInput';
 
 interface Props {
   type: 'IN' | 'OUT' | 'ADJUSTMENT';
@@ -248,11 +249,9 @@ export default function StockForm({ type, onSubmit, onCancel }: Props) {
                 <label className="mb-1 block text-sm font-medium text-gray-700">
                   Harga
                 </label>
-                <input
-                  type="number"
-                  min={0}
+                <CurrencyInput
                   value={form.price}
-                  onChange={(e) => set('price', e.target.value)}
+                  onChange={(v) => set('price', v)}
                   placeholder="Harga beli per satuan"
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
                 />

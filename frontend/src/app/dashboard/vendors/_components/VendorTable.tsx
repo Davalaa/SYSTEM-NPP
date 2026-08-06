@@ -8,21 +8,6 @@ interface Props {
   onDelete: (vendor: Vendor) => void;
 }
 
-function RatingBadge({ rating }: { rating: number }) {
-  const color =
-    rating >= 8
-      ? 'bg-green-100 text-green-700'
-      : rating >= 5
-      ? 'bg-yellow-100 text-yellow-700'
-      : 'bg-red-100 text-red-700';
-
-  return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${color}`}>
-      ⭐ {rating}/10
-    </span>
-  );
-}
-
 export default function VendorTable({ vendors, onEdit, onDelete }: Props) {
   if (vendors.length === 0) {
     return (
@@ -44,7 +29,7 @@ export default function VendorTable({ vendors, onEdit, onDelete }: Props) {
             <th className="px-4 py-3">Nama</th>
             <th className="px-4 py-3">Email</th>
             <th className="px-4 py-3">Telepon</th>
-            <th className="px-4 py-3">Rating</th>
+            <th className="px-4 py-3">Alamat</th>
             <th className="px-4 py-3"></th>
           </tr>
         </thead>
@@ -55,9 +40,7 @@ export default function VendorTable({ vendors, onEdit, onDelete }: Props) {
               <td className="px-4 py-3 font-medium text-gray-900">{v.name}</td>
               <td className="px-4 py-3 text-gray-500">{v.email ?? '-'}</td>
               <td className="px-4 py-3 text-gray-500">{v.phone ?? '-'}</td>
-              <td className="px-4 py-3">
-                <RatingBadge rating={v.rating} />
-              </td>
+              <td className="px-4 py-3 text-gray-500 max-w-[220px] truncate">{v.address ?? '-'}</td>
               <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-2">
                   <button

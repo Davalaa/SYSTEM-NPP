@@ -14,6 +14,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthUser } from '../auth/decorators/current-user.decorator';
 import { ConfirmPpnSettlementDto } from './dto/confirm-ppn-settlement.dto';
 import { AccrueTaxLiabilityDto } from './dto/accrue-tax-liability.dto';
+import { ConfirmAnnualTaxSettlementDto } from './dto/confirm-annual-tax-settlement.dto';
 
 const MONTHS = [
   'Januari',
@@ -149,6 +150,32 @@ export class AccountingController {
       },
       user.id,
     );
+  }
+
+  @Get('pph-badan-settlement/preview')
+  previewAnnualTaxSettlement(
+    @Query('year') year: string,
+    @Query('pajakKini') pajakKini: string,
+  ) {
+    return this.service.previewAnnualTaxSettlement(Number(year), Number(pajakKini));
+  }
+
+  @Post('pph-badan-settlement/confirm')
+  confirmAnnualTaxSettlement(
+    @Body() dto: ConfirmAnnualTaxSettlementDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.service.confirmAnnualTaxSettlement(
+      dto.year,
+      dto.pajakKini,
+      dto.note,
+      user.id,
+    );
+  }
+
+  @Get('pph-badan-settlement/history')
+  getAnnualTaxSettlementHistory() {
+    return this.service.getAnnualTaxSettlementHistory();
   }
 
   @Get('cashflow/summary')

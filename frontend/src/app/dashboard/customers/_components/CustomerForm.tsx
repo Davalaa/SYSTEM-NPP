@@ -18,7 +18,6 @@ export default function CustomerForm({ initial, onSubmit, onCancel }: Props) {
     address: '',
     city: '',
     province: '',
-    creditLimit: 0,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -33,7 +32,6 @@ export default function CustomerForm({ initial, onSubmit, onCancel }: Props) {
         address: initial.address ?? '',
         city: initial.city ?? '',
         province: initial.province ?? '',
-        creditLimit: initial.creditLimit ?? 0,
       });
     }
   }, [initial]);
@@ -93,18 +91,6 @@ export default function CustomerForm({ initial, onSubmit, onCancel }: Props) {
               />
             </div>
           ))}
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
-              Credit Limit (Rp)
-            </label>
-            <input
-              type="number"
-              value={form.creditLimit}
-              onChange={(e) => set('creditLimit', Number(e.target.value))}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
-            />
-          </div>
         </div>
 
         <div className="mt-6 flex justify-end gap-3">

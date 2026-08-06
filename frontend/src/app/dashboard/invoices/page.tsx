@@ -8,6 +8,7 @@ import api from '@/lib/api';
 import type { Invoice } from '@/lib/types';
 import CreatePaymentModal from '../payments/_components/CreatePaymentModal';
 import JournalModal from '@/components/JournalModal';
+import CurrencyInput from '@/components/CurrencyInput';
 import { getUser, canAccessModule } from '@/lib/auth';
 
 export default function InvoicesPage() {
@@ -396,10 +397,9 @@ export default function InvoicesPage() {
                     <label className="block text-xs font-medium text-gray-600">
                       PPN Dipungut
                     </label>
-                    <input
-                      type="number"
+                    <CurrencyInput
                       value={ppnWithheldAmount}
-                      onChange={(e) => setPpnWithheldAmount(e.target.value)}
+                      onChange={(v) => setPpnWithheldAmount(v)}
                       className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none"
                       placeholder="0"
                     />
@@ -408,10 +408,9 @@ export default function InvoicesPage() {
                     <label className="block text-xs font-medium text-gray-600">
                       PPh Dipotong
                     </label>
-                    <input
-                      type="number"
+                    <CurrencyInput
                       value={pphWithheldAmount}
-                      onChange={(e) => setPphWithheldAmount(e.target.value)}
+                      onChange={(v) => setPphWithheldAmount(v)}
                       className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none"
                       placeholder="0"
                     />

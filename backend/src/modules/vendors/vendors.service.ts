@@ -52,7 +52,6 @@ export class VendorsService {
         address: dto.address,
         city: dto.city,
         province: dto.province,
-        rating: dto.rating,
       },
     });
   }
@@ -82,7 +81,6 @@ export class VendorsService {
         address: dto.address,
         city: dto.city,
         province: dto.province,
-        rating: dto.rating,
       },
     });
   }

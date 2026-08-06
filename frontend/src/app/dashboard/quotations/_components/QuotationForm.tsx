@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import type { Customer, Product, Quotation } from '@/lib/types';
 import SearchableSelect from '@/components/SearchableSelect';
+import CurrencyInput from '@/components/CurrencyInput';
 import { getUnitOptions, convertPrice } from '@/lib/unitConversion';
 
 interface LineItem {
@@ -353,11 +354,9 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Diskon Global (Rp)
             </label>
-            <input
-              type="number"
-              min={0}
+            <CurrencyInput
               value={form.discount}
-              onChange={(e) => setForm_('discount', Number(e.target.value))}
+              onChange={(v) => setForm_('discount', Number(v))}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
@@ -460,12 +459,10 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
                       </td>
 
                       <td className="px-3 py-2">
-                        <input
-                          type="number"
-                          min={0}
+                        <CurrencyInput
                           value={item.price}
-                          onChange={(e) =>
-                            setItem(index, 'price', Number(e.target.value))
+                          onChange={(v) =>
+                            setItem(index, 'price', Number(v))
                           }
                           className="w-full rounded border border-gray-300 px-2 py-1 text-right text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
                         />

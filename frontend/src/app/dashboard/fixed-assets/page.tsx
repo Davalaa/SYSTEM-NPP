@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
+import CurrencyInput from '@/components/CurrencyInput';
 
 interface FixedAsset {
   id: string;
@@ -310,12 +311,10 @@ export default function FixedAssetsPage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">Harga Perolehan (Rp) *</label>
-                <input
-                  type="number"
+                <CurrencyInput
                   required
-                  min={1}
                   value={form.acquisitionCost}
-                  onChange={(e) => setForm((p) => ({ ...p, acquisitionCost: e.target.value }))}
+                  onChange={(v) => setForm((p) => ({ ...p, acquisitionCost: v }))}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
                 />
               </div>
@@ -341,12 +340,10 @@ export default function FixedAssetsPage() {
                   <label className="mb-1 block text-sm font-medium text-gray-700">
                     Akumulasi Penyusutan s/d Saat Ini
                   </label>
-                  <input
-                    type="number"
-                    min={0}
+                  <CurrencyInput
                     value={form.initialAccumulatedDepreciation}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, initialAccumulatedDepreciation: e.target.value }))
+                    onChange={(v) =>
+                      setForm((p) => ({ ...p, initialAccumulatedDepreciation: v }))
                     }
                     placeholder="0 kalau belum tahu / belum pernah disusutkan"
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"

@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
 import type { Payroll } from '@/lib/types';
+import CurrencyInput from '@/components/CurrencyInput';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
@@ -196,14 +197,24 @@ export default function PayrollPage() {
               ].map((f) => (
                 <div key={f.key}>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{f.label}</label>
-                  <input
-                    type={f.type}
-                    required={f.required}
-                    placeholder={f.placeholder}
-                    value={(form as any)[f.key]}
-                    onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
+                  {f.key === 'amount' ? (
+                    <CurrencyInput
+                      required={f.required}
+                      placeholder={f.placeholder}
+                      value={(form as any)[f.key]}
+                      onChange={(v) => setForm((prev) => ({ ...prev, [f.key]: v }))}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    />
+                  ) : (
+                    <input
+                      type={f.type}
+                      required={f.required}
+                      placeholder={f.placeholder}
+                      value={(form as any)[f.key]}
+                      onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    />
+                  )}
                 </div>
               ))}
 

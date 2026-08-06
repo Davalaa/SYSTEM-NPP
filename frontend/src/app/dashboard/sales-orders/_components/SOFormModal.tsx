@@ -11,6 +11,7 @@ import ItemLinesEditor, {
   type StockBatchOption,
 } from '@/components/ItemLinesEditor';
 import type { Customer, Product, SalesOrder, Warehouse } from '@/lib/types';
+import CurrencyInput from '@/components/CurrencyInput';
 
 interface Props {
   order?: SalesOrder | null; // isi = edit draft, kosong = buat baru
@@ -245,11 +246,9 @@ export default function SOFormModal({ order, onDone, onCancel }: Props) {
               <label className="mb-1 block text-sm font-medium text-gray-700">
                 Diskon Global
               </label>
-              <input
-                type="number"
-                min={0}
+              <CurrencyInput
                 value={discount}
-                onChange={(e) => setDiscount(Number(e.target.value))}
+                onChange={(v) => setDiscount(Number(v))}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
               />
             </div>

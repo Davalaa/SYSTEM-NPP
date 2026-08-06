@@ -29,7 +29,7 @@ export default function CustomerTable({ customers, onEdit, onDelete }: Props) {
             <th className="px-4 py-3">Nama</th>
             <th className="px-4 py-3">Email</th>
             <th className="px-4 py-3">Telepon</th>
-            <th className="px-4 py-3 text-right">Credit Limit</th>
+            <th className="px-4 py-3">Alamat</th>
             <th className="px-4 py-3"></th>
           </tr>
         </thead>
@@ -40,13 +40,7 @@ export default function CustomerTable({ customers, onEdit, onDelete }: Props) {
               <td className="px-4 py-3 font-medium text-gray-900">{c.name}</td>
               <td className="px-4 py-3 text-gray-500">{c.email ?? '-'}</td>
               <td className="px-4 py-3 text-gray-500">{c.phone ?? '-'}</td>
-              <td className="px-4 py-3 text-right text-gray-700">
-                {c.creditLimit.toLocaleString('id-ID', {
-                  style: 'currency',
-                  currency: 'IDR',
-                  maximumFractionDigits: 0,
-                })}
-              </td>
+              <td className="px-4 py-3 text-gray-500 max-w-[220px] truncate">{c.address ?? '-'}</td>
               <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-2">
                   <button

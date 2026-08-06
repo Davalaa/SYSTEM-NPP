@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import api from '@/lib/api';
+import CurrencyInput from '@/components/CurrencyInput';
 
 const fmt = (n: number) =>
   n.toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
@@ -129,10 +130,9 @@ export default function OpeningBalanceSharePage() {
                         <span className="font-mono text-xs text-gray-400">{acc.code}</span>{' '}
                         {acc.name}
                       </div>
-                      <input
-                        type="number"
+                      <CurrencyInput
                         value={amounts[acc.code] ?? '0'}
-                        onChange={(e) => setAmount(acc.code, e.target.value)}
+                        onChange={(v) => setAmount(acc.code, v)}
                         placeholder="0"
                         className={inputCls}
                       />

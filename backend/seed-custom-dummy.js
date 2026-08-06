@@ -46,16 +46,16 @@ async function main() {
 
   // 3. Customers (Total 10)
   const customersData = [
-    { code: 'CUST-001', name: 'RS Siloam Hospitals Semanggi', phone: '021-25528888', email: 'procurement@siloamhospitals.com', address: 'Jl. Garnisun Dalam No. 2-3, Karet Semanggi, Jakarta Selatan', city: 'Jakarta Selatan', province: 'DKI Jakarta', creditLimit: 500000000 },
-    { code: 'CUST-002', name: 'Apotek K-24 Salemba', phone: '021-3912345', email: 'salemba@k24.co.id', address: 'Jl. Salemba Raya No. 45, Senen, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta', creditLimit: 150000000 },
-    { code: 'CUST-003', name: 'RS Hermina Kemayoran', phone: '021-22608888', email: 'logistik.kmy@herminahospitals.com', address: 'Jl. Selangit B-10, Kemayoran, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta', creditLimit: 350000000 },
-    { code: 'CUST-004', name: 'PT Kimia Farma Apotek Cabang Bandung', phone: '022-4201234', email: 'cabang.bandung@kimiafarma.co.id', address: 'Jl. Ir. H. Juanda No. 69, Dago, Bandung', city: 'Bandung', province: 'Jawa Barat', creditLimit: 750000000 },
-    { code: 'CUST-005', name: 'RS Mayapada Lebak Bulus', phone: '021-29217777', email: 'purchasing@mayapadahospital.com', address: 'Jl. Honoris Raya No. 6, Lebak Bulus, Jakarta Selatan', city: 'Jakarta Selatan', province: 'DKI Jakarta', creditLimit: 400000000 },
-    { code: 'CUST-006', name: 'Apotek Century Healthcare Kelapa Gading', phone: '021-45851234', email: 'mkg@century-healthcare.com', address: 'Mall Kelapa Gading 3 Lt. Dasar, Jakarta Utara', city: 'Jakarta Utara', province: 'DKI Jakarta', creditLimit: 100000000 },
-    { code: 'CUST-007', name: 'RS Mitra Keluarga Kelapa Gading', phone: '021-45852700', email: 'logistik.mkg@mitrakeluarga.com', address: 'Jl. Bukit Gading Raya Kav. 2, Kelapa Gading, Jakarta Utara', city: 'Jakarta Utara', province: 'DKI Jakarta', creditLimit: 450000000 },
-    { code: 'CUST-008', name: 'PT Bunda Medik Healthcare System', phone: '021-31922005', email: 'procurement@bmhs.co.id', address: 'Jl. Teuku Cik Ditiro No. 28, Menteng, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta', creditLimit: 600000000 },
-    { code: 'CUST-009', name: 'Apotek Guardian Grand Indonesia', phone: '021-23580000', email: 'gi@guardian.co.id', address: 'Grand Indonesia West Mall Lt. LG, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta', creditLimit: 120000000 },
-    { code: 'CUST-010', name: 'RS Pondok Indah Puri Indah', phone: '021-25695200', email: 'procurement.puri@rspondokindah.co.id', address: 'Jl. Puri Indah Raya Blok S-2, Kembangan, Jakarta Barat', city: 'Jakarta Barat', province: 'DKI Jakarta', creditLimit: 550000000 },
+    { code: 'CUST-001', name: 'RS Siloam Hospitals Semanggi', phone: '021-25528888', email: 'procurement@siloamhospitals.com', address: 'Jl. Garnisun Dalam No. 2-3, Karet Semanggi, Jakarta Selatan', city: 'Jakarta Selatan', province: 'DKI Jakarta' },
+    { code: 'CUST-002', name: 'Apotek K-24 Salemba', phone: '021-3912345', email: 'salemba@k24.co.id', address: 'Jl. Salemba Raya No. 45, Senen, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta' },
+    { code: 'CUST-003', name: 'RS Hermina Kemayoran', phone: '021-22608888', email: 'logistik.kmy@herminahospitals.com', address: 'Jl. Selangit B-10, Kemayoran, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta' },
+    { code: 'CUST-004', name: 'PT Kimia Farma Apotek Cabang Bandung', phone: '022-4201234', email: 'cabang.bandung@kimiafarma.co.id', address: 'Jl. Ir. H. Juanda No. 69, Dago, Bandung', city: 'Bandung', province: 'Jawa Barat' },
+    { code: 'CUST-005', name: 'RS Mayapada Lebak Bulus', phone: '021-29217777', email: 'purchasing@mayapadahospital.com', address: 'Jl. Honoris Raya No. 6, Lebak Bulus, Jakarta Selatan', city: 'Jakarta Selatan', province: 'DKI Jakarta' },
+    { code: 'CUST-006', name: 'Apotek Century Healthcare Kelapa Gading', phone: '021-45851234', email: 'mkg@century-healthcare.com', address: 'Mall Kelapa Gading 3 Lt. Dasar, Jakarta Utara', city: 'Jakarta Utara', province: 'DKI Jakarta' },
+    { code: 'CUST-007', name: 'RS Mitra Keluarga Kelapa Gading', phone: '021-45852700', email: 'logistik.mkg@mitrakeluarga.com', address: 'Jl. Bukit Gading Raya Kav. 2, Kelapa Gading, Jakarta Utara', city: 'Jakarta Utara', province: 'DKI Jakarta' },
+    { code: 'CUST-008', name: 'PT Bunda Medik Healthcare System', phone: '021-31922005', email: 'procurement@bmhs.co.id', address: 'Jl. Teuku Cik Ditiro No. 28, Menteng, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta' },
+    { code: 'CUST-009', name: 'Apotek Guardian Grand Indonesia', phone: '021-23580000', email: 'gi@guardian.co.id', address: 'Grand Indonesia West Mall Lt. LG, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta' },
+    { code: 'CUST-010', name: 'RS Pondok Indah Puri Indah', phone: '021-25695200', email: 'procurement.puri@rspondokindah.co.id', address: 'Jl. Puri Indah Raya Blok S-2, Kembangan, Jakarta Barat', city: 'Jakarta Barat', province: 'DKI Jakarta' },
   ];
 
   let custCount = 0;
@@ -70,16 +70,16 @@ async function main() {
 
   // 4. Vendors (Total 10)
   const vendorsData = [
-    { code: 'VEND-001', name: 'PT Kalbe Farma Tbk', phone: '021-42873888', email: 'orders@kalbe.co.id', address: 'Jl. Letjen Suprapto Kav. 4, Cempaka Putih, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta', rating: 4.9 },
-    { code: 'VEND-002', name: 'PT Sanbe Farma', phone: '022-6030222', email: 'cs@sanbe-farma.com', address: 'Jl. Taman Sari No. 10, Bandung', city: 'Bandung', province: 'Jawa Barat', rating: 4.8 },
-    { code: 'VEND-003', name: 'PT Dexa Medica', phone: '021-7454111', email: 'customercare@dexa-medica.com', address: 'Titan Center Kav. 9, Bintaro Jaya, Tangerang Selatan', city: 'Tangerang Selatan', province: 'Banten', rating: 4.9 },
-    { code: 'VEND-004', name: 'PT Tempo Scan Pacific Tbk', phone: '021-29208888', email: 'info@temposcan.com', address: 'Tempo Scan Tower Lt. 16, Jl. H.R. Rasuna Said, Jakarta Selatan', city: 'Jakarta Selatan', province: 'DKI Jakarta', rating: 4.7 },
-    { code: 'VEND-005', name: 'PT Kimia Farma Tbk (Manufaktur)', phone: '021-3847709', email: 'sales@kimiafarma.co.id', address: 'Jl. Veteran No. 9, Gambir, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta', rating: 4.8 },
-    { code: 'VEND-006', name: 'PT Novell Pharmaceutical Laboratories', phone: '021-5360888', email: 'marketing@novellpharm.com', address: 'Jl. Pos Pengumben Raya No. 8, Kebon Jeruk, Jakarta Barat', city: 'Jakarta Barat', province: 'DKI Jakarta', rating: 4.6 },
-    { code: 'VEND-007', name: 'PT Phapros Tbk', phone: '024-8414068', email: 'marketing@phapros.co.id', address: 'Jl. Simongan No. 131, Semarang', city: 'Semarang', province: 'Jawa Tengah', rating: 4.7 },
-    { code: 'VEND-008', name: 'PT Lapi Laboratories', phone: '021-5828888', email: 'sales@lapilaboratories.com', address: 'Gedung Lapi Lt. 4, Jl. Meruya Ilir Raya, Jakarta Barat', city: 'Jakarta Barat', province: 'DKI Jakarta', rating: 4.7 },
-    { code: 'VEND-009', name: 'PT Fahrenheit (Pratapa Nirmala)', phone: '021-5512345', email: 'order@fahrenheit.co.id', address: 'Jl. Pembangunan III No. 36, Batu Ceper, Tangerang', city: 'Tangerang', province: 'Banten', rating: 4.8 },
-    { code: 'VEND-010', name: 'PT Combiphar', phone: '021-7207888', email: 'cs@combiphar.com', address: 'Office 8 Building Lt. 26, SCBD Lot 28, Jakarta Selatan', city: 'Jakarta Selatan', province: 'DKI Jakarta', rating: 4.8 },
+    { code: 'VEND-001', name: 'PT Kalbe Farma Tbk', phone: '021-42873888', email: 'orders@kalbe.co.id', address: 'Jl. Letjen Suprapto Kav. 4, Cempaka Putih, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta' },
+    { code: 'VEND-002', name: 'PT Sanbe Farma', phone: '022-6030222', email: 'cs@sanbe-farma.com', address: 'Jl. Taman Sari No. 10, Bandung', city: 'Bandung', province: 'Jawa Barat' },
+    { code: 'VEND-003', name: 'PT Dexa Medica', phone: '021-7454111', email: 'customercare@dexa-medica.com', address: 'Titan Center Kav. 9, Bintaro Jaya, Tangerang Selatan', city: 'Tangerang Selatan', province: 'Banten' },
+    { code: 'VEND-004', name: 'PT Tempo Scan Pacific Tbk', phone: '021-29208888', email: 'info@temposcan.com', address: 'Tempo Scan Tower Lt. 16, Jl. H.R. Rasuna Said, Jakarta Selatan', city: 'Jakarta Selatan', province: 'DKI Jakarta' },
+    { code: 'VEND-005', name: 'PT Kimia Farma Tbk (Manufaktur)', phone: '021-3847709', email: 'sales@kimiafarma.co.id', address: 'Jl. Veteran No. 9, Gambir, Jakarta Pusat', city: 'Jakarta Pusat', province: 'DKI Jakarta' },
+    { code: 'VEND-006', name: 'PT Novell Pharmaceutical Laboratories', phone: '021-5360888', email: 'marketing@novellpharm.com', address: 'Jl. Pos Pengumben Raya No. 8, Kebon Jeruk, Jakarta Barat', city: 'Jakarta Barat', province: 'DKI Jakarta' },
+    { code: 'VEND-007', name: 'PT Phapros Tbk', phone: '024-8414068', email: 'marketing@phapros.co.id', address: 'Jl. Simongan No. 131, Semarang', city: 'Semarang', province: 'Jawa Tengah' },
+    { code: 'VEND-008', name: 'PT Lapi Laboratories', phone: '021-5828888', email: 'sales@lapilaboratories.com', address: 'Gedung Lapi Lt. 4, Jl. Meruya Ilir Raya, Jakarta Barat', city: 'Jakarta Barat', province: 'DKI Jakarta' },
+    { code: 'VEND-009', name: 'PT Fahrenheit (Pratapa Nirmala)', phone: '021-5512345', email: 'order@fahrenheit.co.id', address: 'Jl. Pembangunan III No. 36, Batu Ceper, Tangerang', city: 'Tangerang', province: 'Banten' },
+    { code: 'VEND-010', name: 'PT Combiphar', phone: '021-7207888', email: 'cs@combiphar.com', address: 'Office 8 Building Lt. 26, SCBD Lot 28, Jakarta Selatan', city: 'Jakarta Selatan', province: 'DKI Jakarta' },
   ];
 
   let vendCount = 0;
