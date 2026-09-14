@@ -31,7 +31,9 @@ export class CompanySettingsController {
   }
 
   @Post('logo')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }), // service sendiri masih menegakkan batas 1 MB — ini cuma jaga-jaga di level multer biar upload raksasa gak sempat kebuffer penuh ke RAM
+  )
   uploadLogo(@UploadedFile() file: Express.Multer.File) {
     return this.service.uploadLogo(file);
   }

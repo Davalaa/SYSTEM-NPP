@@ -1,5 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
-import { JournalRefType, AccountType, SalesOrderChannel } from '@prisma/client';
+import { JournalRefType, AccountType, SalesOrderChannel, Prisma } from '@prisma/client';
+
+// Koneksi database yang dipakai satu operasi jurnal — bisa PrismaService
+// biasa (autocommit) atau `tx` dari `$transaction` pemanggil supaya
+// jurnalnya benar-benar ikut atomic sama dokumen sumbernya (invoice,
+// payment, dst). Lihat createJournal/resolveAccount di bawah.
+type Db = PrismaService | Prisma.TransactionClient;
 import { PrismaService } from '../../prisma/prisma.service';
 import { ACC, DEFAULT_COA, AKUMULASI_PENYUSUTAN_BY_ASSET } from './accounting.constants';
 import { OpeningBalanceItemsService } from '../opening-balance-items/opening-balance-items.service';
@@ -104,8 +110,8 @@ export class AccountingService implements OnModuleInit {
     });
   }
 
-  private async resolveAccount(code: string) {
-    const acc = await this.prisma.chartOfAccount.findUnique({
+  private async resolveAccount(code: string, db: Db = this.prisma) {
+    const acc = await db.chartOfAccount.findUnique({
       where: { code },
     });
     if (!acc)
@@ -126,8 +132,15 @@ export class AccountingService implements OnModuleInit {
     refId?: string;
     lines: JournalLine[];
     createdById?: string;
+    // Kalau diisi (dari `$transaction(async (tx) => ...)` pemanggil), jurnal
+    // ini ikut nempel di transaksi yang sama — jadi kalau ada langkah lain
+    // di transaksi itu gagal/rollback, jurnalnya ikut rollback juga (gak ada
+    // lagi "invoice tersimpan tapi jurnalnya ketinggalan"). Default: tulis
+    // langsung (autocommit) seperti sebelumnya.
+    tx?: Prisma.TransactionClient;
   }) {
-    const { date, description, refType, refId, lines, createdById } = params;
+    const { date, description, refType, refId, lines, createdById, tx } = params;
+    const db: Db = tx ?? this.prisma;
 
     if (lines.length === 0) {
       throw new Error('Journal harus memiliki minimal 1 baris');
@@ -154,8 +167,8 @@ export class AccountingService implements OnModuleInit {
 
     const resolvedLines = await Promise.all(
       lines.map(async (line) => {
-        const debit = await this.resolveAccount(line.debitCode);
-        const credit = await this.resolveAccount(line.creditCode);
+        const debit = await this.resolveAccount(line.debitCode, db);
+        const credit = await this.resolveAccount(line.creditCode, db);
 
         // ── Guard 3: isPostable Check ──────────────────────────
         if (!debit.isPostable) {
@@ -180,7 +193,7 @@ export class AccountingService implements OnModuleInit {
       }),
     );
 
-    return this.prisma.journalEntry.create({
+    return db.journalEntry.create({
       data: {
         date,
         description,
@@ -223,6 +236,7 @@ export class AccountingService implements OnModuleInit {
       discount?: number;
       globalTax?: number;
       createdById?: string;
+      tx?: Prisma.TransactionClient;
     },
   ) {
     const dpp = items.reduce((sum, item) => sum + item.subtotal, 0);
@@ -285,6 +299,7 @@ export class AccountingService implements OnModuleInit {
       refId: invoiceId,
       lines,
       createdById: options?.createdById,
+      tx: options?.tx,
     });
   }
 
@@ -293,6 +308,7 @@ export class AccountingService implements OnModuleInit {
     invoiceId: string,
     amount: number,
     createdById?: string,
+    tx?: Prisma.TransactionClient,
   ) {
     if (amount <= 0) return null;
 
@@ -304,29 +320,53 @@ export class AccountingService implements OnModuleInit {
       // Dr HPP (59000000) / Cr Persediaan Barang Dagang (15010000)
       lines: [{ debitCode: ACC.HPP, creditCode: ACC.PERSEDIAAN_BARANG, amount }],
       createdById,
+      tx,
     });
   }
 
   /**
    * Customer bayar invoice → Kas/Bank spesifik (D) vs Piutang Pelanggan (K)
    * cashBankAccountCode: kode akun bank spesifik (12101000, 12201000, dll)
+   *
+   * pphWithheld: kalau customer motong PPh 22/23 langsung dari pembayaran
+   * (mis. proyek pemerintah), selisihnya dijurnal juga sebagai
+   * Dr Pajak Dimuka PPh 22/23 / Cr Piutang Pelanggan — supaya piutangnya
+   * lunas penuh walau kas yang masuk lebih sedikit dari total tagihan.
    */
   async journalPaymentReceived(
     paymentId: string,
     amount: number,
     cashBankAccountCode?: string,
     createdById?: string,
+    tx?: Prisma.TransactionClient,
+    pphWithheld?: { type: 'PPH_22' | 'PPH_23'; amount: number },
   ) {
     const bankCode = cashBankAccountCode || ACC.BANK_BNI;
+
+    const lines: JournalLine[] = [];
+    if (amount > 0) {
+      // Dr Bank Spesifik / Cr Piutang Pelanggan
+      lines.push({ debitCode: bankCode, creditCode: ACC.PIUTANG_PELANGGAN, amount });
+    }
+    if (pphWithheld && pphWithheld.amount > 0) {
+      const dimukaCode =
+        pphWithheld.type === 'PPH_22' ? ACC.PAJAK_DIMUKA_PPH22 : ACC.PAJAK_DIMUKA_PPH23;
+      lines.push({
+        debitCode: dimukaCode,
+        creditCode: ACC.PIUTANG_PELANGGAN,
+        amount: pphWithheld.amount,
+        description: `Dipotong ${pphWithheld.type.replace('_', ' ')} - Payment #${paymentId}`,
+      });
+    }
 
     return this.createJournal({
       date: new Date(),
       description: `Pembayaran diterima - Payment #${paymentId}`,
       refType: 'PAYMENT',
       refId: paymentId,
-      // Dr Bank Spesifik / Cr Piutang Pelanggan
-      lines: [{ debitCode: bankCode, creditCode: ACC.PIUTANG_PELANGGAN, amount }],
+      lines,
       createdById,
+      tx,
     });
   }
 
@@ -342,6 +382,7 @@ export class AccountingService implements OnModuleInit {
     options?: {
       discount?: number;
       createdById?: string;
+      tx?: Prisma.TransactionClient;
     },
   ) {
     const dpp = items.reduce((sum, item) => sum + item.subtotal, 0);
@@ -385,6 +426,7 @@ export class AccountingService implements OnModuleInit {
       refId: billId,
       lines,
       createdById: options?.createdById,
+      tx: options?.tx,
     });
   }
 
@@ -397,6 +439,7 @@ export class AccountingService implements OnModuleInit {
     amount: number,
     cashBankAccountCode?: string,
     createdById?: string,
+    tx?: Prisma.TransactionClient,
   ) {
     const bankCode = cashBankAccountCode || ACC.BANK_BNI;
 
@@ -408,7 +451,71 @@ export class AccountingService implements OnModuleInit {
       // Dr Utang Supplier (21010000) / Cr Bank Spesifik
       lines: [{ debitCode: ACC.UTANG_SUPPLIER, creditCode: bankCode, amount }],
       createdById,
+      tx,
     });
+  }
+
+  /**
+   * Bikin jurnal PEMBALIK untuk semua JournalEntry yang match refType+refId
+   * tertentu — dipakai saat dokumen sumbernya dibatalkan (mis. Invoice/
+   * Vendor Bill di-cancel setelah sempat terbit & terjurnal).
+   *
+   * Journal ASLI tidak diedit/dihapus (append-only, standar double-entry
+   * bookkeeping — biar riwayatnya tetap utuh buat audit) — sebagai ganti,
+   * dibuat entry BARU per baris dengan Dr/Cr ditukar persis, nominal sama.
+   *
+   * Idempotent: kalau sudah pernah dibalik sebelumnya untuk refType+refId
+   * yang sama, tidak dibalik dua kali (dideteksi dari prefix deskripsi
+   * "Pembalikan -").
+   */
+  async reverseJournalsByRef(
+    refType: JournalRefType,
+    refId: string,
+    reason: string,
+    createdById?: string,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const db: Db = tx ?? this.prisma;
+    const [originals, alreadyReversed] = await Promise.all([
+      db.journalEntry.findMany({
+        where: {
+          refType,
+          refId,
+          NOT: { description: { startsWith: 'Pembalikan -' } },
+        },
+        include: {
+          lines: { include: { debitAccount: true, creditAccount: true } },
+        },
+      }),
+      db.journalEntry.findFirst({
+        where: { refType, refId, description: { startsWith: 'Pembalikan -' } },
+      }),
+    ]);
+
+    if (originals.length === 0 || alreadyReversed) return [];
+
+    const results: Awaited<ReturnType<typeof this.createJournal>>[] = [];
+    for (const original of originals) {
+      const lines: JournalLine[] = original.lines.map((l) => ({
+        debitCode: l.creditAccount.code, // sengaja ditukar — ini pembalik
+        creditCode: l.debitAccount.code,
+        amount: Number(l.amount),
+        description: l.description ? `Pembalikan - ${l.description}` : undefined,
+      }));
+
+      results.push(
+        await this.createJournal({
+          date: new Date(),
+          description: `Pembalikan - ${original.description} (${reason})`,
+          refType,
+          refId,
+          lines,
+          createdById,
+          tx,
+        }),
+      );
+    }
+    return results;
   }
 
   /**
@@ -429,33 +536,47 @@ export class AccountingService implements OnModuleInit {
     amount: number,
     asOfDate: Date,
     createdById?: string,
+    tx?: Prisma.TransactionClient,
   ) {
-    const bankAccount = await this.resolveAccount(bankAccountCode);
+    // Hapus-lalu-bikin-ulang ini WAJIB atomic satu sama lain — kalau
+    // createJournal gagal setelah delete berhasil (kode akun salah, guard
+    // isPostable, dll), saldo awal lama sudah lenyap tanpa penggantinya
+    // (understate kas/ekuitas secara diam-diam). Kalau caller kasih `tx`
+    // (mis. dari loop setCashAccounts), delete+create ini ikut jadi bagian
+    // dari transaksi yang lebih besar itu — kalau enggak, bikin transaksi
+    // sendiri di sini supaya tetap atomic.
+    const run = async (db: Prisma.TransactionClient) => {
+      const bankAccount = await this.resolveAccount(bankAccountCode, db);
 
-    const existing = await this.prisma.journalEntry.findFirst({
-      where: { refType: 'OPENING_BALANCE', refId: bankAccount.id },
-    });
-    if (existing) {
-      await this.prisma.journalEntry.delete({ where: { id: existing.id } });
-    }
+      const existing = await db.journalEntry.findFirst({
+        where: { refType: 'OPENING_BALANCE', refId: bankAccount.id },
+      });
+      if (existing) {
+        await db.journalEntry.delete({ where: { id: existing.id } });
+      }
 
-    if (amount <= 0) return null;
+      if (amount <= 0) return null;
 
-    return this.createJournal({
-      date: asOfDate,
-      description: `Saldo Awal - ${bankAccount.name}`,
-      refType: 'OPENING_BALANCE',
-      refId: bankAccount.id,
-      lines: [
-        {
-          debitCode: bankAccountCode,
-          creditCode: ACC.LABA_BELUM_DIBAGI,
-          amount,
-          description: `Saldo awal - ${bankAccount.name}`,
-        },
-      ],
-      createdById,
-    });
+      return this.createJournal({
+        date: asOfDate,
+        description: `Saldo Awal - ${bankAccount.name}`,
+        refType: 'OPENING_BALANCE',
+        refId: bankAccount.id,
+        lines: [
+          {
+            debitCode: bankAccountCode,
+            creditCode: ACC.LABA_BELUM_DIBAGI,
+            amount,
+            description: `Saldo awal - ${bankAccount.name}`,
+          },
+        ],
+        createdById,
+        tx: db,
+      });
+    };
+
+    if (tx) return run(tx);
+    return this.prisma.$transaction((innerTx) => run(innerTx));
   }
 
   /**
@@ -475,33 +596,41 @@ export class AccountingService implements OnModuleInit {
     amount: number,
     asOfDate: Date,
     createdById?: string,
+    tx?: Prisma.TransactionClient,
   ) {
-    const shareAccount = await this.resolveAccount(shareAccountCode);
+    // Sama alasannya kayak journalOpeningBalanceCash di atas.
+    const run = async (db: Prisma.TransactionClient) => {
+      const shareAccount = await this.resolveAccount(shareAccountCode, db);
 
-    const existing = await this.prisma.journalEntry.findFirst({
-      where: { refType: 'OPENING_BALANCE', refId: shareAccount.id },
-    });
-    if (existing) {
-      await this.prisma.journalEntry.delete({ where: { id: existing.id } });
-    }
+      const existing = await db.journalEntry.findFirst({
+        where: { refType: 'OPENING_BALANCE', refId: shareAccount.id },
+      });
+      if (existing) {
+        await db.journalEntry.delete({ where: { id: existing.id } });
+      }
 
-    if (amount <= 0) return null;
+      if (amount <= 0) return null;
 
-    return this.createJournal({
-      date: asOfDate,
-      description: `Saldo Awal - ${shareAccount.name}`,
-      refType: 'OPENING_BALANCE',
-      refId: shareAccount.id,
-      lines: [
-        {
-          debitCode: ACC.LABA_BELUM_DIBAGI,
-          creditCode: shareAccountCode,
-          amount,
-          description: `Saldo awal - ${shareAccount.name}`,
-        },
-      ],
-      createdById,
-    });
+      return this.createJournal({
+        date: asOfDate,
+        description: `Saldo Awal - ${shareAccount.name}`,
+        refType: 'OPENING_BALANCE',
+        refId: shareAccount.id,
+        lines: [
+          {
+            debitCode: ACC.LABA_BELUM_DIBAGI,
+            creditCode: shareAccountCode,
+            amount,
+            description: `Saldo awal - ${shareAccount.name}`,
+          },
+        ],
+        createdById,
+        tx: db,
+      });
+    };
+
+    if (tx) return run(tx);
+    return this.prisma.$transaction((innerTx) => run(innerTx));
   }
 
   /**
@@ -516,6 +645,7 @@ export class AccountingService implements OnModuleInit {
     date: Date,
     createdById?: string,
     cashBankAccountCode?: string,
+    tx?: Prisma.TransactionClient,
   ) {
     const bankCode = cashBankAccountCode || ACC.BANK_BNI;
 
@@ -526,6 +656,7 @@ export class AccountingService implements OnModuleInit {
       refId: assetId,
       lines: [{ debitCode: accountCode, creditCode: bankCode, amount }],
       createdById,
+      tx,
     });
   }
 
@@ -544,6 +675,7 @@ export class AccountingService implements OnModuleInit {
     assetName: string,
     date: Date,
     createdById?: string,
+    tx?: Prisma.TransactionClient,
   ) {
     const lines: JournalLine[] = [];
 
@@ -579,6 +711,7 @@ export class AccountingService implements OnModuleInit {
       refId: assetId,
       lines,
       createdById,
+      tx,
     });
   }
 
@@ -753,30 +886,20 @@ export class AccountingService implements OnModuleInit {
   }
 
   /** Posting jurnal penyetoran/kompensasi PPN — menghitung ULANG di server (tidak percaya angka dari client) supaya tidak bisa dimanipulasi/stale. */
+  /**
+   * Settlement PPN — cuma netting Masukan vs Keluaran, TIDAK langsung bayar.
+   * Kurang bayar dipindah ke Utang PPN (22060000, lihat ACC.UTANG_PPN) dan
+   * baru dilunasi belakangan lewat Pengeluaran Manual (Dr Utang PPN / Cr
+   * Bank) — sama pola akrual→bayar seperti pajak lainnya, supaya settlement
+   * (kapan kewajiban diketahui) terpisah dari pembayaran (kapan kas keluar).
+   */
   async confirmPpnSettlement(
     month: number,
     year: number,
-    opts: { bankAccountId?: string; buktiSetorNo?: string; note?: string },
+    opts: { buktiSetorNo?: string; note?: string },
     createdById?: string,
   ) {
     const preview = await this.previewPpnSettlement(month, year);
-
-    let bankAccountCode: string | undefined;
-    if (opts.bankAccountId) {
-      const bankAcc = await this.prisma.chartOfAccount.findUnique({
-        where: { id: opts.bankAccountId },
-      });
-      if (!bankAcc) {
-        throw new NotFoundException('Rekening bank tidak ditemukan');
-      }
-      bankAccountCode = bankAcc.code;
-    }
-
-    if (preview.kurangBayar > 0.01 && !bankAccountCode) {
-      throw new BadRequestException(
-        'Rekening bank wajib dipilih untuk PPN kurang bayar',
-      );
-    }
 
     const periodLabel = `${month}/${year}`;
     const buktiSuffix = opts.buktiSetorNo ? ` - Bukti Setor ${opts.buktiSetorNo}` : '';
@@ -801,9 +924,9 @@ export class AccountingService implements OnModuleInit {
     if (preview.kurangBayar > 0.01) {
       lines.push({
         debitCode: ACC.PPN_KELUARAN,
-        creditCode: bankAccountCode!,
+        creditCode: ACC.UTANG_PPN,
         amount: preview.kurangBayar,
-        description: `Setor PPN kurang bayar - Periode ${periodLabel}${buktiSuffix}`,
+        description: `Kurang bayar PPN - Periode ${periodLabel}${buktiSuffix}`,
       });
     }
     if (preview.lebihBayar > 0.01) {
@@ -853,20 +976,28 @@ export class AccountingService implements OnModuleInit {
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  // Pengakuan Kewajiban Pajak (akrual) — PPh 4(2)/25/29 & PBB yang
+  // Pengakuan Kewajiban Pajak (akrual) — PPh 21/23/25/4(2) & PBB yang
   // dihitung manual oleh finance (cek Coretax dulu) sebelum dibayar.
   // Pembayarannya SENDIRI tetap lewat Pengeluaran Manual yang sudah ada
   // (Dr Utang Pajak / Cr Bank) — method ini cuma bikin pengakuan awalnya
-  // (Dr Beban Pajak / Cr Utang Pajak) supaya saldo Utang Pajak tidak minus.
+  // supaya saldo Utang Pajak tidak minus (di-kredit dulu di sini, baru
+  // di-debit pas dibayar, jadi otomatis balik ke nol).
+  //
+  // `debitCode` BUKAN selalu akun beban — untuk PPH_21/23/4(2)/PBB memang
+  // beban (pajak final/pajak pihak lain, gak bisa dikreditkan), tapi untuk
+  // PPH_25 debitnya ke Pajak Dimuka PPh 25 (16030000, AKUN ASET) karena
+  // angsuran PPh 25 itu prepayment yang nanti dipakai netting di Settlement
+  // Tahunan PPh Badan — bukan beban final.
   // ═══════════════════════════════════════════════════════════════════
   private static readonly TAX_LIABILITY_ACCOUNTS: Record<
     TaxLiabilityType,
-    { expenseCode: string; liabilityCode: string; label: string }
+    { debitCode: string; liabilityCode: string; label: string }
   > = {
-    PPH_21: { expenseCode: '62113000', liabilityCode: '22010000', label: 'PPh Pasal 21' },
-    PPH_23: { expenseCode: '62115000', liabilityCode: '22020000', label: 'PPh Pasal 23' },
-    PPH_4A2: { expenseCode: '80500000', liabilityCode: '22030000', label: 'PPh Pasal 4(2)' },
-    PBB: { expenseCode: '62114000', liabilityCode: '22070000', label: 'PBB' },
+    PPH_21: { debitCode: '62113000', liabilityCode: '22010000', label: 'PPh Pasal 21' },
+    PPH_23: { debitCode: '62115000', liabilityCode: '22020000', label: 'PPh Pasal 23' },
+    PPH_25: { debitCode: '16030000', liabilityCode: '22040000', label: 'PPh Pasal 25' },
+    PPH_4A2: { debitCode: '80500000', liabilityCode: '22030000', label: 'PPh Pasal 4(2)' },
+    PBB: { debitCode: '62114000', liabilityCode: '22070000', label: 'PBB' },
   };
 
   async accrueTaxLiability(
@@ -882,7 +1013,7 @@ export class AccountingService implements OnModuleInit {
       refType: 'MANUAL',
       lines: [
         {
-          debitCode: mapping.expenseCode,
+          debitCode: mapping.debitCode,
           creditCode: mapping.liabilityCode,
           amount,
           description: `Pengakuan kewajiban ${mapping.label}${note ? ` - ${note}` : ''}`,
@@ -1050,6 +1181,7 @@ export class AccountingService implements OnModuleInit {
     employee: string,
     createdById?: string,
     cashBankAccountCode?: string,
+    tx?: Prisma.TransactionClient,
   ) {
     const bankCode = cashBankAccountCode || ACC.BANK_BNI;
 
@@ -1061,6 +1193,7 @@ export class AccountingService implements OnModuleInit {
       // Dr Beban Gaji Umum (62101000) / Cr Bank Spesifik
       lines: [{ debitCode: ACC.BEBAN_GAJI_UMUM, creditCode: bankCode, amount }],
       createdById,
+      tx,
     });
   }
 

@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { QuotationStatus, SalesOrderStatus } from '@prisma/client';
+import { Prisma, QuotationStatus, SalesOrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveBaseQuantity } from '../inventory/unit-conversion.helper';
 import { CreateSalesOrderDto } from './dto/create-sales-order.dto';
@@ -361,45 +361,61 @@ export class SalesOrdersService {
       }),
     );
 
-    return this.prisma.$transaction(async (tx) => {
-      const salesOrder = await tx.salesOrder.create({
-        data: {
-          salesOrderNo: await this.generateSalesOrderNo(tx),
-          quotationId: quotation.id,
-          customerId: quotation.customerId,
-          createdById,
-          status: SalesOrderStatus.DRAFT,
-          subtotal: quotation.subtotal,
-          discount: quotation.discount,
-          tax: quotation.tax,
-          grandTotal: quotation.grandTotal,
-          note: `Dibuat dari quotation ${quotation.quotationNo}`,
-          items: {
-            create: calculatedItems,
-          },
-        },
-        include: {
-          quotation: true,
-          customer: true,
-          sales: true,
-          createdBy: true,
-          items: {
-            include: {
-              product: true,
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const salesOrder = await tx.salesOrder.create({
+          data: {
+            salesOrderNo: await this.generateSalesOrderNo(tx),
+            quotationId: quotation.id,
+            customerId: quotation.customerId,
+            createdById,
+            status: SalesOrderStatus.DRAFT,
+            subtotal: quotation.subtotal,
+            discount: quotation.discount,
+            tax: quotation.tax,
+            grandTotal: quotation.grandTotal,
+            note: `Dibuat dari quotation ${quotation.quotationNo}`,
+            items: {
+              create: calculatedItems,
             },
           },
-        },
-      });
+          include: {
+            quotation: true,
+            customer: true,
+            sales: true,
+            createdBy: true,
+            items: {
+              include: {
+                product: true,
+              },
+            },
+          },
+        });
 
-      await tx.quotation.update({
-        where: { id: quotation.id },
-        data: {
-          status: QuotationStatus.CONVERTED,
-        },
-      });
+        await tx.quotation.update({
+          where: { id: quotation.id },
+          data: {
+            status: QuotationStatus.CONVERTED,
+          },
+        });
 
-      return salesOrder;
-    });
+        return salesOrder;
+      });
+    } catch (err) {
+      // Backstop kalau race lolos dari pengecekan existingSalesOrder di atas
+      // (dua klik konversi nyaris bersamaan) — constraint @unique di
+      // schema.quotationId yang benar-benar mencegahnya, ini cuma
+      // menerjemahkan error mentahnya (P2002) jadi pesan yang jelas.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new BadRequestException(
+          'Quotation ini sudah pernah dikonversi menjadi Sales Order',
+        );
+      }
+      throw err;
+    }
   }
 
   async confirm(

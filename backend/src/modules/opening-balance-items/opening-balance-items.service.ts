@@ -94,36 +94,63 @@ export class OpeningBalanceItemsService {
     dto: CreateSettlementDto,
     createdById: string,
   ) {
-    const item = await this.findOne(itemId);
+    const createdSettlement = await this.prisma.$transaction(async (tx) => {
+      // Kunci baris item ini dulu (FOR UPDATE) sebelum baca settlement yang
+      // sudah ada — supaya kalau ada 2 pelunasan buat item yang sama nyaris
+      // bersamaan, request kedua wajib nunggu request pertama commit dulu
+      // baru boleh baca "remaining". Tanpa ini, dua-duanya bisa baca
+      // remaining yang sama dan sama-sama lolos validasi → over-settle
+      // (sisa piutang/utang jadi minus, padahal itu duit beneran).
+      await tx.$queryRaw`SELECT id FROM opening_balance_items WHERE id = ${itemId} FOR UPDATE`;
 
-    if (item.remaining <= 0) {
-      throw new BadRequestException('Item ini sudah lunas');
-    }
+      const item = await tx.openingBalanceItem.findUnique({
+        where: { id: itemId },
+        include: { settlements: true },
+      });
+      if (!item) {
+        throw new NotFoundException('Item saldo awal tidak ditemukan');
+      }
 
-    const amount = dto.amount ?? item.remaining;
-    if (amount <= 0) {
-      throw new BadRequestException('Jumlah pelunasan harus lebih besar dari 0');
-    }
-    if (amount > item.remaining) {
-      throw new BadRequestException(
-        `Jumlah pelunasan melebihi sisa (sisa: ${item.remaining})`,
+      const settledSoFar = item.settlements.reduce(
+        (sum, s) => sum + Number(s.amount),
+        0,
       );
-    }
+      const remaining = Number(item.amount) - settledSoFar;
 
-    const settlement = await this.prisma.openingBalanceSettlement.create({
-      data: {
-        openingBalanceItemId: itemId,
-        amount,
-        settlementDate: dto.settlementDate ? new Date(dto.settlementDate) : new Date(),
-        note: dto.note,
-        createdById,
-      },
+      if (remaining <= 0) {
+        throw new BadRequestException('Item ini sudah lunas');
+      }
+
+      const amount = dto.amount ?? remaining;
+      if (amount <= 0) {
+        throw new BadRequestException('Jumlah pelunasan harus lebih besar dari 0');
+      }
+      if (amount > remaining) {
+        throw new BadRequestException(
+          `Jumlah pelunasan melebihi sisa (sisa: ${remaining})`,
+        );
+      }
+
+      return tx.openingBalanceSettlement.create({
+        data: {
+          openingBalanceItemId: itemId,
+          amount,
+          settlementDate: dto.settlementDate ? new Date(dto.settlementDate) : new Date(),
+          note: dto.note,
+          createdById,
+        },
+      });
     });
+
+    const item = await this.findOne(itemId);
+    const settlement =
+      item.settlements.find((s) => s.id === createdSettlement.id) ??
+      createdSettlement;
 
     return {
       message: 'Pelunasan berhasil dicatat',
       settlement,
-      item: await this.findOne(itemId),
+      item,
     };
   }
 

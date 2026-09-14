@@ -13,14 +13,7 @@ export class ConfirmPpnSettlementDto {
   @Min(2000)
   year: number;
 
-  @ApiPropertyOptional({
-    description: 'ID rekening bank (COA) untuk setor kurang bayar — wajib kalau hasilnya kurang bayar',
-  })
-  @IsOptional()
-  @IsString()
-  bankAccountId?: string;
-
-  @ApiPropertyOptional({ description: 'Nomor Bukti Setor Pajak (SSP)' })
+  @ApiPropertyOptional({ description: 'Nomor Bukti Setor Pajak (SSP), kalau sudah ada' })
   @IsOptional()
   @IsString()
   buktiSetorNo?: string;

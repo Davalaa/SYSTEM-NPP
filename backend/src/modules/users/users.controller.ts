@@ -136,13 +136,25 @@ export class UsersController {
   }
 
   @Post()
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto);
+  create(@Body() dto: CreateUserDto, @CurrentUser() user: AuthUser) {
+    return this.usersService.create(dto, user);
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
-    return this.usersService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    // Ganti password (termasuk punya sendiri) cuma boleh SUPERADMIN — supaya
+    // kalau ada admin/staff lupa password, yang bisa bantu reset cuma
+    // SUPERADMIN, bukan sesama user modul "users" yang mana pun.
+    if (dto.password && user.role !== 'SUPERADMIN') {
+      throw new ForbiddenException(
+        'Hanya SUPERADMIN yang bisa mengubah password',
+      );
+    }
+    return this.usersService.update(id, dto, user);
   }
 
   @Patch(':id/status')
@@ -156,7 +168,7 @@ export class UsersController {
         'Anda tidak dapat menonaktifkan akun Anda sendiri',
       );
     }
-    return this.usersService.updateStatus(id, dto.status);
+    return this.usersService.updateStatus(id, dto.status, user);
   }
 
   @Delete(':id')
@@ -167,6 +179,6 @@ export class UsersController {
       );
     }
 
-    return this.usersService.remove(id);
+    return this.usersService.remove(id, user);
   }
 }

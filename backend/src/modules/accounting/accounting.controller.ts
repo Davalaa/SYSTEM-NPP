@@ -144,7 +144,6 @@ export class AccountingController {
       dto.month,
       dto.year,
       {
-        bankAccountId: dto.bankAccountId,
         buktiSetorNo: dto.buktiSetorNo,
         note: dto.note,
       },

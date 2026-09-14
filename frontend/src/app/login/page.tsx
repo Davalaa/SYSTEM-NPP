@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import api from '@/lib/api';
 
 export default function LoginPage() {
@@ -77,6 +78,12 @@ export default function LoginPage() {
           >
             {loading ? 'Memproses...' : 'Masuk'}
           </button>
+
+          <div className="text-center">
+            <Link href="/forgot-password" className="text-sm text-blue-600 hover:underline">
+              Lupa password?
+            </Link>
+          </div>
         </div>
       </div>
     </div>

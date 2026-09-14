@@ -1,6 +1,39 @@
 import { PrismaClient } from '@prisma/client';
+import * as readline from 'readline';
 
 const prisma = new PrismaClient();
+
+function ask(question: string): Promise<string> {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((resolve) => rl.question(question, (answer) => { rl.close(); resolve(answer); }));
+}
+
+// Dua lapis pengaman sebelum TRUNCATE seluruh tabel transaksi:
+// 1. Tolak mentah-mentah kalau NODE_ENV=production.
+// 2. Wajib ketik ulang nama database yang BENERAN terkoneksi (bukan cuma
+//    baca dari .env — kalau .env salah tunjuk ke DB lain, ini tetap
+//    ketauan) — supaya gak ada yang kepencet run script ini tanpa sadar
+//    itu nunjuk ke database yang salah/production.
+async function confirmDestructive() {
+  if (process.env.NODE_ENV === 'production') {
+    console.error(
+      'BLOKIR: db:reset tidak boleh dijalankan saat NODE_ENV=production. ' +
+        'Script ini men-TRUNCATE semua tabel transaksi tanpa bisa dikembalikan.',
+    );
+    process.exit(1);
+  }
+
+  const [{ dbName }] = await prisma.$queryRawUnsafe<{ dbName: string }[]>(
+    'SELECT DATABASE() as dbName',
+  );
+
+  console.log(`\n⚠️  Ini akan MENGHAPUS PERMANEN semua data transaksi di database "${dbName}".`);
+  const answer = await ask(`Ketik nama database ("${dbName}") untuk konfirmasi: `);
+  if (answer.trim() !== dbName) {
+    console.error('Konfirmasi tidak cocok — dibatalkan, tidak ada yang dihapus.');
+    process.exit(1);
+  }
+}
 
 // Tabel yang DIKOSONGKAN total (data testing/dummy: master data operasional +
 // seluruh transaksi). SENGAJA TIDAK termasuk: roles, chart_of_accounts,
@@ -48,6 +81,8 @@ const TABLES_TO_WIPE = [
 ];
 
 async function main() {
+  await confirmDestructive();
+
   const existing = await prisma.$queryRawUnsafe<{ TABLE_NAME: string }[]>(
     'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()',
   );

@@ -28,7 +28,7 @@ export class OpeningBalanceController {
 
   @Put('cash-accounts')
   setCashAccounts(@Body() dto: SetCashAccountsDto, @CurrentUser() user: any) {
-    return this.service.setCashAccounts(dto, user.id);
+    return this.service.setCashAccounts(dto, user);
   }
 
   @Get('share-accounts')
@@ -38,6 +38,6 @@ export class OpeningBalanceController {
 
   @Put('share-accounts')
   setShareAccounts(@Body() dto: SetShareAccountsDto, @CurrentUser() user: any) {
-    return this.service.setShareAccounts(dto, user.id);
+    return this.service.setShareAccounts(dto, user);
   }
 }

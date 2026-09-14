@@ -6,6 +6,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from './modules/auth/guards/permissions.guard';
+import { RolesGuard } from './modules/auth/guards/roles.guard';
 
 import { AuthModule } from './modules/auth/auth.module';
 import { CustomersModule } from './modules/customers/customers.module';
@@ -36,6 +37,7 @@ import { OotOrdersModule } from './modules/oot-orders/oot-orders.module';
 import { IncomingOotLettersModule } from './modules/incoming-oot-letters/incoming-oot-letters.module';
 import { OpeningBalanceModule } from './modules/opening-balance/opening-balance.module';
 import { OpeningBalanceItemsModule } from './modules/opening-balance-items/opening-balance-items.module';
+import { AuditLogModule } from './modules/audit-log/audit-log.module';
 
 @Module({
   imports: [
@@ -79,6 +81,7 @@ import { OpeningBalanceItemsModule } from './modules/opening-balance-items/openi
     IncomingOotLettersModule,
     OpeningBalanceModule,
     OpeningBalanceItemsModule,
+    AuditLogModule,
   ],
   controllers: [],
   providers: [
@@ -93,6 +96,10 @@ import { OpeningBalanceItemsModule } from './modules/opening-balance-items/openi
     {
       provide: APP_GUARD,
       useClass: PermissionsGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
   ],
 })

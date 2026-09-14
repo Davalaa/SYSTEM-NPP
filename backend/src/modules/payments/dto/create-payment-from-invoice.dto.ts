@@ -3,11 +3,15 @@ import { PaymentMethod } from '@prisma/client';
 import {
   IsDateString,
   IsEnum,
+  IsIn,
   IsNumber,
   IsOptional,
   IsPositive,
   IsString,
 } from 'class-validator';
+
+export const PPH_WITHHELD_TYPES = ['PPH_22', 'PPH_23'] as const;
+export type PphWithheldType = (typeof PPH_WITHHELD_TYPES)[number];
 
 export class CreatePaymentFromInvoiceDto {
   @ApiPropertyOptional({
@@ -52,4 +56,22 @@ export class CreatePaymentFromInvoiceDto {
   @IsOptional()
   @IsString()
   note?: string;
+
+  @ApiPropertyOptional({
+    enum: PPH_WITHHELD_TYPES,
+    description:
+      'Jenis PPh yang dipotong customer langsung dari pembayaran ini (mis. proyek pemerintah). Kalau diisi, selisihnya masuk ke Pajak Dimuka, bukan dianggap piutang belum lunas.',
+  })
+  @IsOptional()
+  @IsIn(PPH_WITHHELD_TYPES)
+  pphWithheldType?: PphWithheldType;
+
+  @ApiPropertyOptional({
+    example: 20000,
+    description: 'Jumlah yang dipotong customer sebagai PPh 22/23',
+  })
+  @IsOptional()
+  @IsNumber()
+  @IsPositive()
+  pphWithheldAmount?: number;
 }

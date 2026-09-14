@@ -2,6 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import api from '@/lib/api';
+import CurrencyInput from '@/components/CurrencyInput';
+
+const UTANG_PPN_CODE = '22060000';
 
 interface PpnPreview {
   month: number;
@@ -21,6 +24,12 @@ interface CoaAccount {
   name: string;
   isActive: boolean;
   isPostable: boolean;
+}
+
+interface TrialBalanceRow {
+  code: string;
+  name: string;
+  balance: number;
 }
 
 interface JournalLineRow {
@@ -60,8 +69,6 @@ export default function PpnTab() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const [bankAccounts, setBankAccounts] = useState<CoaAccount[]>([]);
-  const [bankAccountId, setBankAccountId] = useState('');
   const [buktiSetorNo, setBuktiSetorNo] = useState('');
   const [note, setNote] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -70,6 +77,22 @@ export default function PpnTab() {
   const [history, setHistory] = useState<PpnHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
+
+  // Saldo Utang PPN (22060000) — hasil kurang bayar settlement yang belum
+  // dilunasi. Terpisah dari settlement itu sendiri: settlement cuma netting
+  // Masukan vs Keluaran, pembayarannya dilakukan belakangan lewat sini.
+  const [utangPpnBalance, setUtangPpnBalance] = useState(0);
+  const [balanceLoading, setBalanceLoading] = useState(true);
+  const [bankAccounts, setBankAccounts] = useState<CoaAccount[]>([]);
+
+  const [showPayModal, setShowPayModal] = useState(false);
+  const [payAmount, setPayAmount] = useState('');
+  const [payDate, setPayDate] = useState(new Date().toISOString().split('T')[0]);
+  const [payDescription, setPayDescription] = useState('Bayar Utang PPN');
+  const [payBankId, setPayBankId] = useState('');
+  const [payNote, setPayNote] = useState('');
+  const [paySubmitting, setPaySubmitting] = useState(false);
+  const [payError, setPayError] = useState('');
 
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true);
@@ -83,7 +106,36 @@ export default function PpnTab() {
     }
   }, []);
 
-  useEffect(() => { fetchHistory(); }, [fetchHistory]);
+  const fetchBalance = useCallback(async () => {
+    setBalanceLoading(true);
+    try {
+      const res = await api.get('/accounting/trial-balance');
+      const row = (res.data as TrialBalanceRow[]).find((a) => a.code === UTANG_PPN_CODE);
+      setUtangPpnBalance(row?.balance ?? 0);
+    } catch {
+      // biarkan 0 kalau gagal, bukan blocker utama halaman
+    } finally {
+      setBalanceLoading(false);
+    }
+  }, []);
+
+  const fetchBankAccounts = useCallback(async () => {
+    try {
+      const res = await api.get('/accounting/coa');
+      const banks = (res.data as CoaAccount[]).filter(
+        (a) => a.isActive && a.isPostable && (a.code.startsWith('121') || a.code.startsWith('122')),
+      );
+      setBankAccounts(banks);
+    } catch {
+      // fallback: default bank di backend
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchHistory();
+    fetchBalance();
+    fetchBankAccounts();
+  }, [fetchHistory, fetchBalance, fetchBankAccounts]);
 
   const handlePreview = async () => {
     setLoading(true);
@@ -95,16 +147,6 @@ export default function PpnTab() {
         params: { month, year },
       });
       setPreview(res.data);
-
-      if (bankAccounts.length === 0) {
-        const coaRes = await api.get('/accounting/coa');
-        const banks = coaRes.data.filter(
-          (a: CoaAccount) =>
-            a.isActive && a.isPostable && (a.code.startsWith('121') || a.code.startsWith('122')),
-        );
-        setBankAccounts(banks);
-        if (banks.length > 0) setBankAccountId(banks[0].id);
-      }
     } catch (err: any) {
       setError(err.response?.data?.message ?? 'Gagal menghitung PPN');
     } finally {
@@ -114,10 +156,6 @@ export default function PpnTab() {
 
   const handleConfirm = async () => {
     if (!preview) return;
-    if (preview.kurangBayar > 0 && !bankAccountId) {
-      setError('Rekening bank wajib dipilih untuk PPN kurang bayar');
-      return;
-    }
 
     setConfirming(true);
     setError('');
@@ -125,23 +163,61 @@ export default function PpnTab() {
       await api.post('/accounting/ppn-settlement/confirm', {
         month,
         year,
-        bankAccountId: bankAccountId || undefined,
         buktiSetorNo: buktiSetorNo || undefined,
         note: note || undefined,
       });
       setSuccessMsg(
         `PPN periode ${MONTHS[month - 1]} ${year} berhasil ${
-          preview.kurangBayar > 0 ? 'disetor' : 'dikompensasikan'
+          preview.kurangBayar > 0 ? 'di-settle (masuk Utang PPN)' : 'dikompensasikan'
         } & dijurnal.`,
       );
       setPreview(null);
       setBuktiSetorNo('');
       setNote('');
       fetchHistory();
+      fetchBalance();
     } catch (err: any) {
       setError(err.response?.data?.message ?? 'Gagal memproses PPN');
     } finally {
       setConfirming(false);
+    }
+  };
+
+  const openPayModal = () => {
+    setPayAmount(String(Math.round(utangPpnBalance)));
+    setPayDate(new Date().toISOString().split('T')[0]);
+    setPayDescription('Bayar Utang PPN');
+    setPayNote('');
+    setPayError('');
+    setPayBankId(bankAccounts[0]?.id ?? '');
+    setShowPayModal(true);
+  };
+
+  const handlePay = async () => {
+    const amountNumber = Number(payAmount);
+    if (!amountNumber || amountNumber <= 0) {
+      setPayError('Nominal pembayaran harus lebih besar dari 0');
+      return;
+    }
+
+    setPaySubmitting(true);
+    setPayError('');
+    try {
+      await api.post('/manual-expenses', {
+        date: payDate,
+        description: payDescription || 'Bayar Utang PPN',
+        accountCode: UTANG_PPN_CODE,
+        accountName: 'Utang Pajak Pertambahan Nilai',
+        cashBankAccountId: payBankId || undefined,
+        amount: amountNumber,
+        note: payNote || undefined,
+      });
+      setShowPayModal(false);
+      fetchBalance();
+    } catch (err: any) {
+      setPayError(err.response?.data?.message ?? 'Gagal mencatat pembayaran');
+    } finally {
+      setPaySubmitting(false);
     }
   };
 
@@ -150,11 +226,39 @@ export default function PpnTab() {
       <div className="mb-6">
         <p className="text-sm text-gray-500">
           Netting PPN Masukan vs PPN Keluaran per periode (SPT Masa PPN). Kelebihan PPN Masukan
-          dibawa ke Pajak Dibayar Dimuka untuk periode berikutnya; kekurangan harus disetor kas.
+          dibawa ke Pajak Dibayar Dimuka untuk periode berikutnya; kekurangan masuk ke Utang
+          PPN dulu (bukan langsung bayar) — pelunasannya dicatat terpisah lewat kartu saldo di
+          bawah, sama pola akrual→bayar seperti PPh lainnya.
         </p>
       </div>
 
+      {/* Saldo Utang PPN berjalan */}
+      <div className="mb-6 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+        <h2 className="mb-3 font-semibold text-gray-900">Saldo Utang PPN Saat Ini</h2>
+        {balanceLoading ? (
+          <div className="py-4 text-center text-sm text-gray-400">Memuat saldo...</div>
+        ) : (
+          <div className="flex items-center justify-between rounded-lg border border-gray-200 p-3">
+            <div>
+              <p className="text-xs text-gray-500">Utang Pajak Pertambahan Nilai (22060000)</p>
+              <p className={`text-lg font-semibold ${utangPpnBalance > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                {fmt(utangPpnBalance)}
+              </p>
+            </div>
+            {utangPpnBalance > 0 && (
+              <button
+                onClick={openPayModal}
+                className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                Bayar
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
       <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+        <h2 className="mb-3 font-semibold text-gray-900">Settlement PPN Bulanan</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-600">Bulan</label>
@@ -211,7 +315,7 @@ export default function PpnTab() {
               <div className="mt-2 flex justify-between border-t border-gray-200 pt-2 font-semibold">
                 {preview.kurangBayar > 0 ? (
                   <>
-                    <span className="text-red-700">Kurang Bayar (setor kas)</span>
+                    <span className="text-red-700">Kurang Bayar (masuk Utang PPN)</span>
                     <span className="text-red-700">{fmt(preview.kurangBayar)}</span>
                   </>
                 ) : (
@@ -222,24 +326,6 @@ export default function PpnTab() {
                 )}
               </div>
             </div>
-
-            {preview.kurangBayar > 0 && (
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">
-                  Setor Dari Rekening
-                </label>
-                <select
-                  value={bankAccountId}
-                  onChange={(e) => setBankAccountId(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                >
-                  <option value="">Pilih rekening...</option>
-                  {bankAccounts.map((b) => (
-                    <option key={b.id} value={b.id}>{b.code} - {b.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
 
             <div>
               <label className="mb-1 block text-xs font-medium text-gray-600">
@@ -279,22 +365,22 @@ export default function PpnTab() {
 
       {/* Riwayat Penyetoran/Kompensasi PPN */}
       <div className="mt-6 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <h2 className="mb-1 font-semibold text-gray-900">Riwayat Penyetoran PPN</h2>
+        <h2 className="mb-1 font-semibold text-gray-900">Riwayat Settlement PPN</h2>
         <p className="mb-4 text-xs text-gray-500">
-          Semua periode yang sudah diproses, biar tidak dobel dan mudah dicek ulang.
+          Semua periode yang sudah di-settle, biar tidak dobel dan mudah dicek ulang.
         </p>
 
         {historyLoading ? (
           <div className="py-8 text-center text-sm text-gray-400">Memuat riwayat...</div>
         ) : history.length === 0 ? (
           <div className="py-8 text-center text-sm text-gray-400">
-            Belum ada penyetoran/kompensasi PPN yang diproses.
+            Belum ada settlement PPN yang diproses.
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
             {history.map((h) => {
               const isExpanded = expandedHistoryId === h.id;
-              const kurangBayarLine = h.lines.find((l) => l.creditAccount.code.startsWith('12'));
+              const kurangBayarLine = h.lines.find((l) => l.creditAccount.code === UTANG_PPN_CODE);
               const lebihBayarLine = h.lines.find((l) => l.debitAccount.code === '16040000');
 
               return (
@@ -315,7 +401,7 @@ export default function PpnTab() {
                     <div className="shrink-0 text-right">
                       {kurangBayarLine && (
                         <p className="text-sm font-semibold text-red-600">
-                          Setor {fmt(Number(kurangBayarLine.amount))}
+                          Kurang Bayar {fmt(Number(kurangBayarLine.amount))}
                         </p>
                       )}
                       {lebihBayarLine && (
@@ -344,6 +430,89 @@ export default function PpnTab() {
           </div>
         )}
       </div>
+
+      {/* Modal Bayar Utang PPN */}
+      {showPayModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
+            <div className="border-b px-6 py-4">
+              <h2 className="text-lg font-semibold text-gray-900">Bayar Utang PPN</h2>
+              <p className="mt-0.5 text-xs text-gray-500">
+                Jurnal otomatis: Dr {UTANG_PPN_CODE} (Utang PPN) / Cr Bank yang dipilih.
+              </p>
+            </div>
+            <div className="space-y-4 p-6">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">Tanggal</label>
+                <input
+                  type="date"
+                  value={payDate}
+                  onChange={(e) => setPayDate(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">Nominal (Rp)</label>
+                <CurrencyInput
+                  value={payAmount}
+                  onChange={setPayAmount}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">Deskripsi</label>
+                <input
+                  type="text"
+                  value={payDescription}
+                  onChange={(e) => setPayDescription(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">Bayar Dari Bank/Kas</label>
+                <select
+                  value={payBankId}
+                  onChange={(e) => setPayBankId(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">(Default Bank BNI)</option>
+                  {bankAccounts.map((b) => (
+                    <option key={b.id} value={b.id}>{b.code} - {b.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">Catatan</label>
+                <input
+                  type="text"
+                  value={payNote}
+                  onChange={(e) => setPayNote(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+
+              {payError && (
+                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{payError}</p>
+              )}
+            </div>
+            <div className="flex justify-end gap-3 border-t px-6 py-4">
+              <button
+                onClick={() => setShowPayModal(false)}
+                className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handlePay}
+                disabled={paySubmitting}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {paySubmitting ? 'Menyimpan...' : 'Bayar & Buat Jurnal'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

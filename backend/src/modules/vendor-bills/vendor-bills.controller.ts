@@ -129,13 +129,13 @@ export class VendorBillsController {
   }
 
   @Post(':id/mark-paid')
-  markPaid(@Param('id') id: string) {
-    return this.vendorBillsService.markPaid(id);
+  markPaid(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.vendorBillsService.markPaid(id, user.id);
   }
 
   @Post(':id/cancel')
-  cancel(@Param('id') id: string) {
-    return this.vendorBillsService.cancel(id);
+  cancel(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.vendorBillsService.cancel(id, user);
   }
 
   @Get(':id/pdf')

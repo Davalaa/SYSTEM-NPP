@@ -142,8 +142,55 @@ model User {
   salesOrderItemsCreated SalesOrderItem[] @relation("SalesOrderItemCreatedBy")
   createdIncomingOotLetters IncomingOotLetter[] @relation("IncomingOotLetterCreatedBy")
   createdOpeningBalanceSettlements OpeningBalanceSettlement[] @relation("OpeningBalanceSettlementCreatedBy")
+  passwordResetRequests PasswordResetRequest[]
 
   @@map("users")
+}
+
+// Alur "Lupa Password" ber-mediasi SUPERADMIN: user minta OTP, OTP-nya cuma
+// kelihatan di daftar SUPERADMIN (bukan dikirim email/SMS — sistem ini belum
+// ada integrasi itu), SUPERADMIN sampaikan manual ke user yang lupa, baru
+// user input OTP itu buat set password barunya sendiri.
+model PasswordResetRequest {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  // Kode OTP TIDAK di-hash (beda dari password) — SUPERADMIN wajib bisa
+  // baca nilai aslinya buat diteruskan ke user. Aman karena berumur pendek,
+  // sekali pakai, dan dibatasi jumlah percobaan salah (lihat `attempts`).
+  otpCode    String
+  attempts   Int       @default(0)
+  verifiedAt DateTime?
+  // Token acak yang diterbitkan setelah OTP diverifikasi — dipakai di
+  // langkah set-password-baru supaya OTP asli gak perlu dikirim ulang.
+  resetToken String?   @unique
+  usedAt     DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@map("password_reset_requests")
+}
+
+// Audit trail untuk aksi berisiko tinggi (perubahan user/role, dan
+// hapus/reverse transaksi keuangan) — bukan pengganti relasi createdBy/
+// approvedBy yang sudah ada di masing-masing model, tapi nutupin kasus
+// UPDATE/DELETE yang sebelumnya sama sekali gak ninggalin jejak.
+// userId sengaja BUKAN foreign key (cuma string biasa) + ada userName
+// snapshot, supaya log tetap kebaca lengkap walau user-nya nanti berubah.
+model AuditLog {
+  id         String   @id @default(uuid())
+  entityType String
+  entityId   String
+  action     String
+  userId     String?
+  userName   String?
+  summary    String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@map("audit_logs")
 }
 
 model Customer {
@@ -420,7 +467,10 @@ model QuotationItem {
 model SalesOrder {
   id           String           @id @default(uuid())
   salesOrderNo String           @unique
-  quotationId  String?
+  // @unique (bukan cuma index) — cegah 2 SO kebuat dari 1 quotation yang
+  // sama kalau tombol konversi diklik dobel/nyaris bersamaan. NULL boleh
+  // banyak (SO yang bukan dari quotation), MySQL nganggap tiap NULL unik.
+  quotationId  String?          @unique
   customerId   String
   salesId      String?
   warehouseId  String?
@@ -589,7 +639,9 @@ model IncomingOotLetter {
 model Invoice {
   id            String        @id @default(uuid())
   invoiceNo     String        @unique
-  salesOrderId  String
+  // @unique — satu Sales Order cuma boleh punya satu Invoice. Cegah dobel
+  // kebuat kalau tombol "Buat Invoice" diklik dobel/nyaris bersamaan.
+  salesOrderId  String        @unique
   customerId    String
   recipientName String?       @db.Text // Salutation "Kepada Yth" di surat pengantar tagihan
   subject       String?       // Perihal surat pengantar tagihan
@@ -656,6 +708,12 @@ model Payment {
   cashBankAccountId String?
   paymentDate       DateTime      @default(now())
   amount            Decimal       @db.Decimal(18, 2)
+  // PPh 22/23 yang dipotong customer langsung dari pembayaran ini (mis.
+  // proyek pemerintah) — opsional. Dicatat terpisah dari `amount` (kas yang
+  // beneran diterima) supaya invoice tetap bisa lunas penuh walau uang
+  // masuknya lebih sedikit, karena selisihnya jadi kredit Pajak Dimuka.
+  pphWithheldType   String?
+  pphWithheldAmount Decimal?      @db.Decimal(18, 2)
   method            PaymentMethod @default(BANK_TRANSFER)
   note              String?       @db.Text
   createdAt         DateTime      @default(now())

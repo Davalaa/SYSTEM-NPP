@@ -53,7 +53,9 @@ export class VendorPricelistsController {
   }
 
   @Post('upload')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 15 * 1024 * 1024 } }), // batas 15 MB buat pricelist .xlsx/.xls/.pdf — cegah upload raksasa membebani RAM/parsing xlsx
+  )
   upload(
     @Body() dto: UploadPricelistDto,
     @UploadedFile() file: Express.Multer.File,

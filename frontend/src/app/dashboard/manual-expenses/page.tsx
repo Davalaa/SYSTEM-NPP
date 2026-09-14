@@ -52,6 +52,7 @@ const EXPENSE_CODE_PREFIXES = ['61', '62', '80'];
 // 2 akun anaknya (Uang Muka Pembelian, Uang Muka Umum).
 const EXTRA_ALLOWED_CODES = [
   '32020000', // Deviden
+  '22060000', // Utang PPN (hasil settlement kurang bayar, dilunasi dari sini)
   '22061000', // PPN Masukan (jaga-jaga transaksi luar sistem, mis. tagihan vendor manual)
   '22062000', // PPN Keluaran
   '12209000', // Bank Transit

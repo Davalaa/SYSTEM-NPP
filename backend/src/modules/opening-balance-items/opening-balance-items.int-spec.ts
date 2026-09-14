@@ -4,6 +4,7 @@ import { ReportsService } from '../reports/reports.service';
 import { AccountingService } from '../accounting/accounting.service';
 import {
   testPrisma,
+  testAuditLogService,
   createTestCustomer,
   createTestVendor,
   cleanupTestData,
@@ -21,6 +22,7 @@ describe('OpeningBalanceItem sub-ledger (integration)', () => {
   const openingBalanceService = new OpeningBalanceService(
     testPrisma as any,
     accountingService,
+    testAuditLogService,
   );
   const reportsService = new ReportsService(
     testPrisma as any,

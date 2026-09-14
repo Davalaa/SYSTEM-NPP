@@ -1,0 +1,1410 @@
+[
+  {
+    "kode": "SP-0002",
+    "nama": "ASME MEDIKA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0003",
+    "nama": "PT. INSAN CORDOVA MADANI",
+    "alamat": "Jl Perserikatan No 01 Blok A Kavling 261 Rt.002 Rw.008 Rawamamgun, Pulogadung",
+    "kota": "Jakarta Timur",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0004",
+    "nama": "CITOTEST SCIENTIFIC Co.,LTD.",
+    "alamat": "Building 3, 89 Shengli Rd, Jiangning District, Nanjing",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "00862586216803"
+  },
+  {
+    "kode": "SP-0005",
+    "nama": "PT. AZKA ARTHA NIAGA",
+    "alamat": "Bogor",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0006",
+    "nama": "PT. INTI SUMBERHASIL SEMPURNA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0007",
+    "nama": "PT. HIDAYAH TRIPUTRA MEDIKA",
+    "alamat": "JL. CURUG JAYA No. 21 Rt.05/Rw. 01 Kelurahan Jaticempaka ,Pondok Gede",
+    "kota": "Bekasi",
+    "provinsi": "Jawa Barat",
+    "telepon": "0812-9706-5512"
+  },
+  {
+    "kode": "SP-0008",
+    "nama": "PT. TRIPATRIA ANDALAN MEDIKA",
+    "alamat": "JL. MUSI NO. 37 JAKARTA",
+    "kota": "JAKARTA",
+    "provinsi": "DKI JAKARTA",
+    "telepon": "021-38900341"
+  },
+  {
+    "kode": "SP-0009",
+    "nama": "PT. RESWARA MEGAH SENTOSA",
+    "alamat": "PERUMAHAN BANJAR WIJAYA, GRASSIA BLOK B41 NO. 12JL. ANYELIR, CIPETE, PINANG",
+    "kota": "TANGGERAN G",
+    "provinsi": "BANTEN",
+    "telepon": "021-22570015"
+  },
+  {
+    "kode": "SP-0010",
+    "nama": "PT. MEGA PRATAMA MEDICALINDO",
+    "alamat": "JL. PLUIT RAYA NO. 133 RT.18/RW.08 PENJARINGAN, KECAMATAN PENJARINGAN",
+    "kota": "JAKARTA UTARA",
+    "provinsi": "DKI JAKARTA",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0011",
+    "nama": "PT MENSA BINA SUKSES (MBS)",
+    "alamat": "Jl. Raya Siliwangi, RT.004/RW.003, Bojong Rawalumbu, Kec. Rawalumbu",
+    "kota": "Bekasi",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0012",
+    "nama": "PT. DWI PRATAMA ALKESINDO",
+    "alamat": "Jln Jelambar Selatan II No. 32",
+    "kota": "Jakarta Barat",
+    "provinsi": "DKI JAKARTA",
+    "telepon": "0889-0514-5607"
+  },
+  {
+    "kode": "SP-0013",
+    "nama": "PT. FALCON INDONESIA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0014",
+    "nama": "CV. RAJAWALI DIESEL",
+    "alamat": "Jl. KH. Agus Salim No. 16 Kel. Purwodinata Kec. Semarang Tengah",
+    "kota": "Semarang",
+    "provinsi": "Jawa Tengah",
+    "telepon": "024-3540522"
+  },
+  {
+    "kode": "SP-0015",
+    "nama": "NALEN MEDIKA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0016",
+    "nama": "PT. TIRA AUSTENITE",
+    "alamat": "Kawasan Industri Jababeka Jl. Jababeka V Blok F 1-3 Cikarang",
+    "kota": "Bekasi",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0017",
+    "nama": "PT. Bintang MONO Indonesia",
+    "alamat": "Setu, Kec. Setu, Kota Tangerang Selatan, Banten 15314",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0018",
+    "nama": "PT SYSMEX INDONESIA",
+    "alamat": "Cyber 2 Tower Lantai 5 Unit E Jl. HR Rasuna Said Blok X5 No. 13 Setiabudi",
+    "kota": "Jakarta Selatan",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0019",
+    "nama": "Glory Diagnostics",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0020",
+    "nama": "PT Setia Andalan Sukses",
+    "alamat": "Ruko Pepiland B-09, Pepelegi, Waru, Sidoarjo.0812-3456-4349 / (031) 8558-2102",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0021",
+    "nama": "PT. DWI PRATAMA ALKESINDO",
+    "alamat": "Jln Jelambar selatan II RT09 RW01 Jelambar baru, Grogol Petamburan Jakarta barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "081287785565"
+  },
+  {
+    "kode": "SP-0022",
+    "nama": "PT. INTERSKALA MEDIKA INDONESIA",
+    "alamat": "Green Sedayu Bizpark, Blok DM9, No.62 Jl. Daan Mogot No.km 18, RT.6/RW.12, Kalideres",
+    "kota": "JAKARTA BARAT",
+    "provinsi": "DKI JAKARTA",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0023",
+    "nama": "PT.EMPAT SEKAWAN MARINE",
+    "alamat": "Perum. Graha Indah Paciran Blok D2, No.6, Paciran",
+    "kota": "Lamongan",
+    "provinsi": "Jawa Timur",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0024",
+    "nama": "PT. PUTRA MANO PERSADA",
+    "alamat": "Jl. Prof. Moh. Yamin, RT.001/RW.007, Duren Jaya, Kec. Bekasi Timur",
+    "kota": "BEKASI",
+    "provinsi": "JAWA BARAT",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0025 11/09/2026 16.25",
+    "nama": "PT. Indocore Perkasa ADMIN",
+    "alamat": "Graha Mas Pemuda AB19, Jl. Pemuda, RT.20/RW.6, Jati, Pulo Gadung,",
+    "kota": "JAKARTA TIMUR",
+    "provinsi": "DKI JAKARTA",
+    "telepon": "1/7"
+  },
+  {
+    "kode": "SP-0026",
+    "nama": "PUSKESMAS CICANGKAL",
+    "alamat": "Jl. Raya Sukamanah, Taman Sari, Kec. Rumpin",
+    "kota": "KAB BOGOR",
+    "provinsi": "JAWA BARAT",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0027",
+    "nama": "PT MITRA ALFAR MEDICALINDO",
+    "alamat": "Jl. Flamboyan 1 No.6, RT.6/RW.12, Pulo Gebang, Kec. Cakung",
+    "kota": "JAKARTA TIMUR",
+    "provinsi": "DKI JAKARTA",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0028",
+    "nama": "PT. GRAND ANUGERAH CIPTA",
+    "alamat": "Pergudangan Kosambi Permai, Ext. P 7 No.9, Jatimulya, Kec. Kosambi, Kabupaten Tangerang, Banten 15211",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "021-29024898"
+  },
+  {
+    "kode": "SP-0029",
+    "nama": "Delapan.Alkes",
+    "alamat": "",
+    "kota": "Jakarta Barat",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0030",
+    "nama": "ONEMED KELAPA GADING",
+    "alamat": "",
+    "kota": "JAKARTA UTARA",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0031",
+    "nama": "OETOMOSHOP",
+    "alamat": "",
+    "kota": "JAKARTA UTARA",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0032",
+    "nama": "MEDICAONLINEX",
+    "alamat": "",
+    "kota": "JAKARTA BARAT",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0033",
+    "nama": "PT. HANALAB MEDIKA OPTIMA",
+    "alamat": "Jl. Mayor Oking Kav. 3-4 Margahayu, Bekasi Timur, Kota Bekasi",
+    "kota": "Bekasi",
+    "provinsi": "Jawa Barat",
+    "telepon": "0813-1561-5655"
+  },
+  {
+    "kode": "SP-0034",
+    "nama": "PT HANANIA ANUGERAH UTAMA",
+    "alamat": "Ruko Ecopolis VD 05 No. 116, Jl Ecopolis Citra RayaMekar Bakti, Panongan",
+    "kota": "Tangerang",
+    "provinsi": "Banten",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0035",
+    "nama": "PT. RASANI KARYA MANDIRI",
+    "alamat": "Ruko Karya Graha No. 7Jl. Merpati Raya Kel. Sawah Lama, Kec. Ciputat, Kota Tangerang Selatan",
+    "kota": "Tanggerang Selatan",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0036",
+    "nama": "PT. Intralab Ekatama",
+    "alamat": "l. Terapi Raya No.AD 2, RT.02/RW.19, Menteng, Kec. Bogor Barat",
+    "kota": "Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0037",
+    "nama": "TOKO METROMAMA",
+    "alamat": "",
+    "kota": "JAKARTA BARAT",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0038",
+    "nama": "TOKO ANNAPET",
+    "alamat": "",
+    "kota": "JAKARTA BARAT",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0039",
+    "nama": "TOKO ALKES DUA PUTRY",
+    "alamat": "JL. INDUSTRI DOJONG CONVEYOR RT,01/04 Ds Tarikolot Kec. Citeureup",
+    "kota": "BOGOR",
+    "provinsi": "JAWA BARAT",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0040",
+    "nama": "TOKO TOWER MEDIKA",
+    "alamat": "",
+    "kota": "JAKARTA TIMUR",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0041",
+    "nama": "TOKO SAFEME",
+    "alamat": "",
+    "kota": "JAKARTA BARAT",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0042",
+    "nama": "TOKO MEDICAL SHOP 86",
+    "alamat": "",
+    "kota": "JAKARTA BARAT",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0043",
+    "nama": "TOKO BERTAMED",
+    "alamat": "",
+    "kota": "BEKASI",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0044",
+    "nama": "PT. Buana Intiprima Usaha",
+    "alamat": "Jl. Daan Mogot VI No.3, RT.11/RW.6, Kalideres, Kec. Kalideres",
+    "kota": "Jakarta Barat",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0045",
+    "nama": "PT. POLY JAYA MEDIKAL",
+    "alamat": "Jl. Ciliwung No.61, Kp. Kebon Duren rt.01/01 Kalimulya, Kec. Cilodong",
+    "kota": "Depok",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0046",
+    "nama": "PT Penta Solusi Medisindo",
+    "alamat": "Jl. Perumahan Taman Kenari No.6 Blok C8, RT.03/RW.01, Cimahpar, Bogor Utara",
+    "kota": "Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0047",
+    "nama": "PT SAPTA SARI TAMA",
+    "alamat": "Jl. Caringin No.49, RT.010/RW.002, Bojong Rawalumbu, Kec. Rawalumbu",
+    "kota": "BEKASI",
+    "provinsi": "JAWA BARAT",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0048",
+    "nama": "PT. Jaya Abadi Medika",
+    "alamat": "Kencana Niaga I Blok D1 - 2S, Jl. Aries Utama No.Kel, RT.6/RW.6, Meruya Utara, Kec. Kembangan",
+    "kota": "Jakarta Barat",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0049",
+    "nama": "PT. Abadinusa Usaha Semesta",
+    "alamat": "Jl. Mampang Prpt. Raya No.5, RT.1/RW.2, Tegal Parang, Kec. Mampang Prpt",
+    "kota": "Jakarta Selatan",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0050",
+    "nama": "ONE Shop Furniture",
+    "alamat": "",
+    "kota": "Tangerang",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0051",
+    "nama": "BUNGA_DIAGNOSTIK",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0052",
+    "nama": "CV BENTO GROUP",
+    "alamat": "Perumahan Graha Permata Surya Blok H-1",
+    "kota": "Semarang",
+    "provinsi": "",
+    "telepon": "085800525000"
+  },
+  {
+    "kode": "SP-0053 11/09/2026 16.25",
+    "nama": "PT Anugrah Argon Medica (AAM) ADMIN",
+    "alamat": "Kawasan Industri Jababeka II, Jl. Industri Selatan VII Blok PP- 7A, Cikarang",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "2/7"
+  },
+  {
+    "kode": "SP-0054",
+    "nama": "PT Pyridam Farma Tbk",
+    "alamat": "Jl. Jenderal Sudirman No.Kav. 21 12th Floor, RT.10/RW.1, Kuningan, Karet, Kecamatan Setiabudi",
+    "kota": "Jakarta Selatan",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0055",
+    "nama": "CV. INDOMEDIKA",
+    "alamat": "Jalan Brigjen Slamet Riyadi, Mendungan, Pabelan, Kec. Kartasura",
+    "kota": "SOLO",
+    "provinsi": "JAWA TENGAH",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0056",
+    "nama": "PT. SINAR ALAM RIZQI",
+    "alamat": "Jl. raya Karang Satria Kavling K3JU Blok C2 No. 10-11 Rt. 04 Rw. 02, Kab. Bekasi",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0057",
+    "nama": "MEDCO HEALTH CARE CO.,LIMITED",
+    "alamat": "G2-14946 District G, Yiwu International Trade Mart, 322000",
+    "kota": "Yiwu",
+    "provinsi": "Zhejiang",
+    "telepon": "0086-13566706543"
+  },
+  {
+    "kode": "SP-0058",
+    "nama": "PT. MULTI ONE PLUS",
+    "alamat": "Jl. Barokah, Wanaherang, Kec. Gn. Putri, Kabupaten Bogor",
+    "kota": "",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0059",
+    "nama": "PT. RAKHA NUSANTARA MEDIKA",
+    "alamat": "Perumahan Taman Kenari Blok C2/12B Rt. 03 Rw. 01, Cimahpar, Bogor Utara",
+    "kota": "Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0060",
+    "nama": "ANDY JAYA PACKING",
+    "alamat": "Pertokoan Glodok jaya lt. 2 blok B no. 14-15 Glodok, Jakarta Barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0061",
+    "nama": "UD. MAJU TOTO",
+    "alamat": "Perum Puri Nirwana Janti Kav. 28, Malang, Jawa Timur",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0062",
+    "nama": "PT. KARTIKA REGINA CORONAM",
+    "alamat": "Pondok Dewata Blok C2 No. 07 Kec. Cikande, Kab. Serang Banten 42186",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0063",
+    "nama": "PT. ERA MEDIKA ALKESINDOJl. ONEHEALTH",
+    "alamat": "Kebon Raya No.8 7, RT.7/RW.6, Duri Kepa, Kec. Kb. Jeruk",
+    "kota": "Jakarta Barat",
+    "provinsi": "DKI JAKARTA",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0064",
+    "nama": "PT. IPHA LABORIES",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0065",
+    "nama": "PT. SAMAFITRO",
+    "alamat": "Jl. Ir. H. Juanda No. 8 Jakarta Pusat 10120",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0066",
+    "nama": "Toko Arkhan Medical",
+    "alamat": "Pasar pramuka, Palmeriam, Kec. Matraman, Jakarta, Daerah Khusus Ibukota Jakarta 13140",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0067",
+    "nama": "George Mom Store",
+    "alamat": "apartemen cbd pluit twr Cemara unit 9ai",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "0818143775"
+  },
+  {
+    "kode": "SP-0068",
+    "nama": "MANDOM CCTV & INTERNET SOLUSION",
+    "alamat": "JL. Raya Pondok Rajeg No. A5 Cibinong",
+    "kota": "",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0069",
+    "nama": "BPK. SUKAMTO",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0070",
+    "nama": "LAZER PUSAT LAYANAN PHOTO COPY",
+    "alamat": "JL. WIBAWA MUKTI II NO. 8C & D JATIASIH",
+    "kota": "BEKASI",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0071",
+    "nama": "-",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0072",
+    "nama": "PT ABCD",
+    "alamat": "JALAN TEGAR AMAN",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0073",
+    "nama": "PT. MEGAH MEDIKA PHARM",
+    "alamat": "BIZPARK Commercial Estate Blok A7-19 JL. Raya Bekasi Pulogadung KM 21.5 Cakung Jakarta Timur 13920",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0074",
+    "nama": "PT. Enseval Putera Megatrading Tbk.",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0075",
+    "nama": "PT Lentera Kreasi Medisindo",
+    "alamat": "Jl. Dr.Ratna no.39c, jatibening, Kota Bekasi",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0076",
+    "nama": "PT. Madesa Sejahtera Utama",
+    "alamat": "Jl. Gunung Sahari Raya No. 51A/14, Jakarta",
+    "kota": "",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0077",
+    "nama": "PT. ENERGI MEDISTRON",
+    "alamat": "Ruko Cinere Terrace Commercial Blok JC No. 5‐6 Pangkalan Jati, Cinere,",
+    "kota": "Depok",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0078",
+    "nama": "PT. MEDCAPTAIN MEDICAL INDONESIA",
+    "alamat": "Rental Ruko Perkantoran Duta Mas Fatmawati, Blok B2 No.17, Jalan Fatmawati RT.1/RW.5 Kel. Cipete Utara Kec. Kebayoran Baru Jakarta Selata",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0079",
+    "nama": "TINTAUP STORE",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0080",
+    "nama": "THREECOLOR_STORE",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0081",
+    "nama": "BEN+",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0082",
+    "nama": "APOTEK SUMBER SEHAT PKP",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0083 11/09/2026 16.25",
+    "nama": "LOTUS PLASTIC SHOP ADMIN",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "3/7"
+  },
+  {
+    "kode": "SP-0084",
+    "nama": "WIBOWOBERKAH919 STORE",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0085",
+    "nama": "TANGGA KING STORE",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0086",
+    "nama": "BEAUTY CORNER STORE",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0087",
+    "nama": "DUNIA SABUN LIQUID STORE",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0088",
+    "nama": "SAMURAH STATIONERY STORE",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0089",
+    "nama": "KAGAWA FISHING STORE",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0090",
+    "nama": "PT. USAHA CEMERLANG ESENSIAL",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0091",
+    "nama": "NAGA SWALAYAN",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0092",
+    "nama": "PT. DISTRIBUSI ANUGERAH NUSANTARA",
+    "alamat": "Jl. Pulo Ribung No.3 blok AR1, Jaka Setia, Kec. Bekasi Sel., Kota Bks, Jawa Barat 17147",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0093",
+    "nama": "GALERI MEDIKA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0094",
+    "nama": "SINTHE STORE",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0095",
+    "nama": "C93 COMPUTER STORE",
+    "alamat": "",
+    "kota": "BOGOR",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0096",
+    "nama": "PT. ADYA ARTHA ABADI",
+    "alamat": "Komplek Pergudangan Multiguna, Jl. Raya Serpong Blok D1 No. 5-6, Kel. Pakualam, Kec. Serpong Utara",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0097",
+    "nama": "PT. Intan Berlian Medika",
+    "alamat": "Jl. Bintara XIV No. 36 A RT.004 Rw. 004, Bintara, Kec Bekasi Barat",
+    "kota": "Bekasi",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0098",
+    "nama": "PT. Tri Sapta Jaya",
+    "alamat": "Gedung Enseval III, Jalan Pulolentut,Kawasan Industri No.12, RW.3, Rw. Terate, Kec. Pulo Gadung, Kota Jakarta Timur",
+    "kota": "",
+    "provinsi": "Daerah Khusus Ibukota Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0099",
+    "nama": "PT. Heion",
+    "alamat": "",
+    "kota": "Bandung",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0100",
+    "nama": "PT. BINTANG MEDIKA BEKASI FARMA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0101",
+    "nama": "PT. HOSANA JAYA FARMA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0102",
+    "nama": "PT. Kimia Farma Trading & Distribution (KFTD Bekasi)",
+    "alamat": "Komp. Ruko Kalimas C/12 Jl. Chairil Anwar",
+    "kota": "Bekasi",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0103",
+    "nama": "PT. Prima Pharmindo Jaya",
+    "alamat": "Jl. Ketapang III No.1 Blok DD47, RT.005/RW.001, Pekayon Jaya",
+    "kota": "Bekasi",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0104",
+    "nama": "PT Kebayoran Pharma",
+    "alamat": "Jl. Jend Sudirman 88 Kranji Bekasi Barat",
+    "kota": "Bekasi",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0105",
+    "nama": "PT. Anugrah Kasih Medica",
+    "alamat": "Jl. Jend. R.S. Soekanto, Jl. Radin Inten II Center No.7i, Duren Sawit, Kec. Duren Sawit, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13440",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0106",
+    "nama": "H&H Gloves",
+    "alamat": "",
+    "kota": "Jakarta Barat",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0107",
+    "nama": "MurahMurah ATK",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0108",
+    "nama": "AGEN SEMUA OFFICIAL",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0109",
+    "nama": "A_Z.Store",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0110",
+    "nama": "Toko Restu Underwear",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0111",
+    "nama": "Gottemall Store",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0112",
+    "nama": "APOTEK MEGA FARMA",
+    "alamat": "Jl. Kemakmuran No.17B Lt.1, RT.004/RW.005, Marga Jaya, Kec. Bekasi Sel., Kota Bks, Jawa Barat 17141",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0113",
+    "nama": "PT. DHARMA BHAKTI MANDIRI",
+    "alamat": "Jl. Jengki No. 4 Rt. 001 / Rw. 02",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0114",
+    "nama": "PT ELGATAMA",
+    "alamat": "11, Jl. Kyai Caringin No.18A-20, RT.11/RW.4, Cideng, Kecamatan Gambir, Daerah Khusus Ibukota Jakarta 10150",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0115",
+    "nama": "PT. Buana Mega Kualitasindo",
+    "alamat": "Perkantoran SPBU 34 15415, Jl. R.E Martadinata No. 8 Kel. Cipayung, Kec. Ciputat, Tangerang Selatan - Banten",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0116 11/09/2026 16.25",
+    "nama": "PT RNA DIPA NUSANTARA ADMIN",
+    "alamat": "Jalan Komplek Bogor Raya Permai Blok FA-4 No 16, RT.05/RW.11, Curug, Kec. Bogor Bar., Kota Bogor, Jawa Barat 16113 Jalan Komplek Bogor Raya Permai Blok FA-4 No 16, RT.05/RW.11, Curug, Kec. Bogor Bar., Kota Bogor, Jawa Barat 16113",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "4/7"
+  },
+  {
+    "kode": "SP-0117",
+    "nama": "PT. Vanaya Indah Perkasa",
+    "alamat": "Ruko, Jl. Telaga Mas No.09, RT.012/RW.014, Harapan Baru, Bekasi Utara, Bekasi City, West Java 17123, Indonesia",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "(021) 88895571"
+  },
+  {
+    "kode": "SP-0118",
+    "nama": "PT. GEMILANG NAUFADA",
+    "alamat": "Ruko Prima Harapan Regency Blok D No.6 Harapan Baru",
+    "kota": "Baru",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0119",
+    "nama": "PT. SAN PRIMA SEJATI",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0120",
+    "nama": "APOTEK NUSA FARMA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0121",
+    "nama": "TRIONO",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0122",
+    "nama": "PT. ERA BARU AKURASINDO",
+    "alamat": "Ruko Gardenia RA 20 Kawasan, Pesona Metropolitan Jalan Raya Siliwangi KM 7, Kel. Bojong Rawalumbu, Kec. Rawalumbu, Kota Bekasi. Provinsi Jawa Barat.",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0123",
+    "nama": "PT. Bumi Indah Putra",
+    "alamat": "Jl. Alex Bangun Cipendawa Baru RT/RW.003/002, Bantar Gebang, Kota Bekasi - Jawa Barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0124",
+    "nama": "CnC Herbal",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0125",
+    "nama": "Opalkertaskasir17 Store",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0126",
+    "nama": "Artprint_Store",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0127",
+    "nama": "Printech Official Shop",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0128",
+    "nama": "Skwiki Official Store",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0129",
+    "nama": "JH BROTHERS TECHNOLOGY LIMITED",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0130",
+    "nama": "MAONO.ID",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0131",
+    "nama": "YAMADA OFFICIAL SHOP",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0132",
+    "nama": "DENKA PRATAMA SHOP",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0133",
+    "nama": "Bestool Official Shop",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0134",
+    "nama": "Athallah Mart",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0135",
+    "nama": "Healthylux98 Mart",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0136",
+    "nama": "kharismateknik_NEW",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0137",
+    "nama": "Ap Sepakat - Hendra",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0138",
+    "nama": "Anekabaranggrosir_Shop",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0139",
+    "nama": "Medical Online Official Store",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0140",
+    "nama": "PT. DISTRIVERSA BUANAMAS (DBM)",
+    "alamat": "Jl. Rawa Terate I No. 6. Kawasan Industri Pulogadung, Jakarta Timur",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0141",
+    "nama": "PT. Merapi Utama Pharma",
+    "alamat": "Menara Cakrawala Lt. 10, Jl. MH Thamrin No. 9 RT. 002 RW. 001, Kebon Sirih, Menteng, Kota Adm. Jakarta Pusat",
+    "kota": "",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0142",
+    "nama": "PT. SATORIA DISTRIBUSI LESTARI",
+    "alamat": "Pergudangan Palm 88 Jl. Diklat Pemda No.89 Blok E-F, Bojong Nangka, Kec. Klp. Dua, Kabupaten Tangerang, Banten 15810",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0143",
+    "nama": "UPT Puskesmas Sepaku III",
+    "alamat": "JI. Negara Km. 34 Desa Tengin Baru, Kec. Sepaku, Kab. Penajam Paser Utara Tengin Baru Sepaku Kab. Penajam Paser Utara Kalimantan Timur 76147",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0144",
+    "nama": "PT. SANJAYA ANANTARA MAKMUR",
+    "alamat": "Jl. Taman Harapan Baru Raya W1 No 6, RT.001/RW.027, Pejuang, Medan Satria, Bekasi, Jawa Barat 17131",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0145",
+    "nama": "PT Mandala Mitratama",
+    "alamat": "Jl. Hasyim Ashari 125, Roxy Mas Blok C2 No. 12, Jakarta 10150, Indonesia",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "021-6332757"
+  },
+  {
+    "kode": "SP-0146",
+    "nama": "PT INDOTARA PERSADA",
+    "alamat": "Millenium Industri Estate Jl Millenium 22 lok R3 No. 1 Cikupa, Tanggerang",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0147 11/09/2026 16.25",
+    "nama": "PT. Dempo Sentosa ADMIN",
+    "alamat": "Taman Tekno Blok H15 No. 1 Sektor XI, BSD City, Tangerang Selatan, Banten Taman Tekno Blok H15 No. 1 Sektor XI, BSD City, Tangerang Selatan, Banten",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "5/7"
+  },
+  {
+    "kode": "SP-0148",
+    "nama": "PT. BAHTERA AGUNG ALKESTRA",
+    "alamat": "Jl. Duta Harapan Indah No.6 Blok A, RT.7/RW.2, Kapuk Muara, Penjaringan, North Jakarta City, Jakarta 14460",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0149",
+    "nama": "PT Brataco",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0150",
+    "nama": "PT. DAMAI SENTOSA CIMANGGIS",
+    "alamat": "JL.MENPOR NO 9 A ( JL PAL LAMA PALSIGUNUNG) RT 005 / RW 003 KELURAHANA TUGU, KECAMATAN CIMANGGIS, KOTA DEPOK",
+    "kota": "depok",
+    "provinsi": "Jawa barat",
+    "telepon": "085715257798"
+  },
+  {
+    "kode": "SP-0151",
+    "nama": "PT. Abadi Kesling Indonesia",
+    "alamat": "Gardenia Residence No.17, JL. Tanah Merdeka VII RT. 006 Rw. 06, Rambutan Ciracas, Jakarta Timur",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0152",
+    "nama": "PT. Saputra JayaPratama",
+    "alamat": "Jalan KH. Moch Mansyur No.164A, Jakarta Barat 11210",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0153",
+    "nama": "PT. Anara Trisakti Medika",
+    "alamat": "Komplek Ruko Taman Pondok Kelapa, Jl. Pd. Kelapa Raya No.7 Blok A, RT.1/RW.1, Pd. Klp., Kec. Duren Sawit, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13450",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0154",
+    "nama": "PT Penta Valent Tbk",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0155",
+    "nama": "PT. NUSANTARA MEDCARE INDONESIA",
+    "alamat": "Maqna Residence Ruko No. 9, Jl. Meruya Ilir Raya No. 88 RT001/RW005Kel. Meruya Utara, Kec. Kembangan, Kota Jakarta Barat, DKI Jakarta – 11620",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0156",
+    "nama": "PT. BINA SAN PRIMA",
+    "alamat": "Jl. RA Kartini No.14, RT.005/RW.001, Sepanjang Jaya, Kec. Rawalumbu, Kota Bks, Jawa Barat 17114",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0157",
+    "nama": "PT. DAYA MUDA AGUNG",
+    "alamat": "Jalan Pulo Kambing Raya No.9, Kawasan Industri - PulogadungJakarta Timur 13930 - Indonesia",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0158",
+    "nama": "PT. Mutumed Prima Service",
+    "alamat": "Jl. Raya Bogor KM. 33,5 No.19 Gedung A, Cisalak, Kec. Cimanggis, Kota Depok, Jawa Barat 16953",
+    "kota": "depok",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0159",
+    "nama": "PT. Sehat Anugrah Pharmindo",
+    "alamat": "Jl. Raya Pandeglang Kp.Mandala, Kaduagung Tim., Kec. Cibadak, Kabupaten Lebak, Banten 42318",
+    "kota": "",
+    "provinsi": "Banten",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0160",
+    "nama": "PT.EVA SURYA PRATAMA",
+    "alamat": "3, Jl. Pondasi No.71, RT.17/RW.3, Kayu Putih, Kec. Pulo Gadung, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13210",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0161",
+    "nama": "PT. MANDIRI MEDIKA FARMA",
+    "alamat": "Harapan Baru, Kec. Bekasi Utara, Kota Bks, Jawa Barat 17123",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0162",
+    "nama": "PT. TIARA KENCANA",
+    "alamat": "Wisma Tiara, Jl. Raya Pasar Minggu No.KM 18 No. 17 lantai 5, RT.1/RW.1, West Pejaten, Pasar Minggu, South Jakarta City, Jakarta 12510",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0163",
+    "nama": "PT. Kurnia Sarana Abadi",
+    "alamat": "Jl. Taman Palem Mutiara Blok A10 No.17, RT.7/RW.14, Cengkareng Tim., Kecamatan Cengkareng, Kota Jakarta Barat, Daerah Khusus Ibukota Jakarta 11730",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0164",
+    "nama": "PT Prisma Pharma Internusa",
+    "alamat": "Jl. Mulya Jaya No.16 15, RT.15/RW.4, Cipinang Muara, Kecamatan Jatinegara, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 10640",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0165 11/09/2026 16.25",
+    "nama": "PT. Sinar Surya Callista ADMIN",
+    "alamat": "Kawasan Bizhub Serpong, Jl. Raya Serpong No.99 Blok GD 6, Pabuaran, Kec. Gn. Sindur, Kabupaten Bogor, Jawa Barat 16340 Raya Serpong No.99 Blok GD 6, Pabuaran, Kec. Gn. Sindur, Kabupaten Bogor, Jawa Barat 16340",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "6/7"
+  },
+  {
+    "kode": "SP-0166",
+    "nama": "APPLIKASI VIBRANT PHAROS",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0167",
+    "nama": "PT. SETIA ANDALAN SUKSE",
+    "alamat": "Ruko Pepiland Regency, Jl. Jatisari Besar blok B08-B10, Legi, Pepelegi, Kec. Waru, Kabupaten Sidoarjo, Jawa Timur 61256",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0168",
+    "nama": "PT.EXXEL UTAMA",
+    "alamat": "Rukan Multi Guna Kemayoran, Jl. Rajawali Selatan Raya blok 6N, Gn. Sahari Utara, Kecamatan Sawah Besar, Kota Jakarta Pusat, Daerah Khusus Ibukota Jakarta 10720",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0169",
+    "nama": "PT. Lloyd Pharma Indonesia",
+    "alamat": "Jl. Prabu Siliwangi RT.003 / RW.004, Keroncong, Jatiuwung, RT.003/RW.004, Keroncong, Kec. Jatiuwung, Kota Tangerang, Banten 15134",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0170",
+    "nama": "PT. Millenium Pharmacon International",
+    "alamat": "Jl. Raya Kampung Setu No.28 B - 2, RT.014/RW.002, Kel. Bintarajaya, Kec. Bekasi Barat, Kota Bekasi, Jawa Barat (17136) Gedung Baru Kantor PT MPI Tbk Cabang Bekasi Resmi Beroperasi.",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0171",
+    "nama": "APOTEK ERNI",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0172",
+    "nama": "COBRA DENTAL",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0173",
+    "nama": "PT. Segara Husada Mandiri",
+    "alamat": "No Jl. Pegambiran No.31A 9, RT.9/RW.8, Rawamangun, Kec. Pulo Gadung, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13220",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0174",
+    "nama": "PT. Nusa Dinamika Cemerlang",
+    "alamat": "Jl. Raya Kalimulya No.48b, Kalimulya, Kec. Cilodong, Kota Depok, Jawa Barat 16413",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0175",
+    "nama": "Toko Kasno",
+    "alamat": "Jl. Pramuka, RT.1/RW.6, Palmeriam, Kec. Matraman, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13140",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0176",
+    "nama": "PT. AVI MEDIKAL INDONESIA",
+    "alamat": "GARDEN LOFT , JALAN GRAND WISATA NO 26 BLOK CE 02",
+    "kota": "KAB. BEKASI",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "SP-0177 11/09/2026 16.25",
+    "nama": "PT. Mandira Distra Abadi ADMIN",
+    "alamat": "Jl. Peta Barat No. 19, Kalideres, Jakarta 11830",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "7/7"
+  }
+]

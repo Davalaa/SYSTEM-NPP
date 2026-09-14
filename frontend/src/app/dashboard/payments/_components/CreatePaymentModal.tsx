@@ -44,6 +44,17 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Potongan PPh 22/23 dari customer (mis. proyek pemerintah) — opsional.
+  // Kalau dicentang, selisihnya masuk Pajak Dimuka, bukan dianggap piutang
+  // belum lunas, jadi invoice tetap bisa LUNAS walau kas yang masuk lebih
+  // sedikit dari total tagihan.
+  const [hasPphWithheld, setHasPphWithheld] = useState(false);
+  const [pphWithheldType, setPphWithheldType] = useState<'PPH_22' | 'PPH_23'>('PPH_23');
+  const [pphWithheldAmount, setPphWithheldAmount] = useState('0');
+
+  const pphAmountNumber = hasPphWithheld ? Number(pphWithheldAmount) || 0 : 0;
+  const maxAmount = Math.max(0, outstanding - pphAmountNumber);
+
   useEffect(() => {
     api.get('/accounting/coa')
       .then((res) => {
@@ -58,12 +69,20 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
     setError('');
 
     const amountNumber = Number(amount);
-    if (!amountNumber || amountNumber <= 0) {
+    const totalSettled = amountNumber + pphAmountNumber;
+
+    if (hasPphWithheld && pphAmountNumber <= 0) {
+      setError('Jumlah potongan PPh harus lebih besar dari 0');
+      return;
+    }
+    if (!totalSettled || totalSettled <= 0) {
       setError('Jumlah pembayaran harus lebih besar dari 0');
       return;
     }
-    if (amountNumber > outstanding) {
-      setError(`Jumlah pembayaran melebihi sisa tagihan (${formatRupiah(outstanding)})`);
+    if (totalSettled > outstanding) {
+      setError(
+        `Jumlah pembayaran + potongan pajak melebihi sisa tagihan (${formatRupiah(outstanding)})`,
+      );
       return;
     }
 
@@ -75,6 +94,8 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
         cashBankAccountId: cashBankAccountId || undefined,
         paymentDate,
         note: note || undefined,
+        pphWithheldType: hasPphWithheld ? pphWithheldType : undefined,
+        pphWithheldAmount: hasPphWithheld ? pphAmountNumber : undefined,
       });
       onDone();
     } catch (err: any) {
@@ -118,7 +139,7 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
         <div className="space-y-3">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              Jumlah Pembayaran
+              Jumlah Pembayaran (Kas Masuk)
             </label>
             <CurrencyInput
               value={amount}
@@ -126,8 +147,55 @@ export default function CreatePaymentModal({ invoice, onDone, onCancel }: Props)
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
             <p className="mt-1 text-xs text-gray-400">
-              Boleh diisi sebagian (cicilan), maksimal {formatRupiah(outstanding)}
+              Boleh diisi sebagian (cicilan), maksimal {formatRupiah(maxAmount)}
+              {hasPphWithheld && ' (sisa tagihan dikurangi potongan PPh di bawah)'}
             </p>
+          </div>
+
+          <div className="rounded-lg border border-gray-200 p-3">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <input
+                type="checkbox"
+                checked={hasPphWithheld}
+                onChange={(e) => {
+                  setHasPphWithheld(e.target.checked);
+                  if (!e.target.checked) setPphWithheldAmount('0');
+                }}
+              />
+              Ada potongan PPh 22/23 dari customer (mis. proyek pemerintah)
+            </label>
+
+            {hasPphWithheld && (
+              <div className="mt-3 space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                    Jenis PPh
+                  </label>
+                  <select
+                    value={pphWithheldType}
+                    onChange={(e) => setPphWithheldType(e.target.value as 'PPH_22' | 'PPH_23')}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
+                  >
+                    <option value="PPH_22">PPh Pasal 22</option>
+                    <option value="PPH_23">PPh Pasal 23</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                    Jumlah Dipotong
+                  </label>
+                  <CurrencyInput
+                    value={pphWithheldAmount}
+                    onChange={(v) => setPphWithheldAmount(v)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+                  />
+                  <p className="mt-1 text-[11px] text-gray-500">
+                    Masuk ke Pajak Dimuka PPh {pphWithheldType === 'PPH_22' ? '22' : '23'} —
+                    invoice tetap bisa lunas walau kas yang masuk lebih sedikit dari total tagihan.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div>

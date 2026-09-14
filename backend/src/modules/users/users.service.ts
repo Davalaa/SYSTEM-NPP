@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +9,7 @@ import { UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { AuditLogService } from '../audit-log/audit-log.service';
 
 const userSafeSelect = {
   id: true,
@@ -27,7 +29,10 @@ const ONLINE_THRESHOLD_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditLog: AuditLogService,
+  ) { }
 
   async findAll() {
     return this.prisma.user.findMany({
@@ -49,7 +54,10 @@ export class UsersService {
     return user;
   }
 
-  async create(dto: CreateUserDto) {
+  async create(
+    dto: CreateUserDto,
+    actingUser: { id: string; name: string; role: string },
+  ) {
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
@@ -66,9 +74,18 @@ export class UsersService {
       throw new NotFoundException('Role tidak ditemukan');
     }
 
+    // Cegah privilege escalation: cuma SUPERADMIN yang boleh memberikan
+    // role SUPERADMIN ke user (baru maupun lama) — role lain tetap boleh
+    // dikelola siapa pun yang punya akses modul "users".
+    if (role.name === 'SUPERADMIN' && actingUser.role !== 'SUPERADMIN') {
+      throw new ForbiddenException(
+        'Hanya SUPERADMIN yang bisa memberikan role SUPERADMIN',
+      );
+    }
+
     const hashedPassword = await bcrypt.hash(dto.password, 10);
 
-    return this.prisma.user.create({
+    const created = await this.prisma.user.create({
       data: {
         name: dto.name,
         email: dto.email,
@@ -78,10 +95,25 @@ export class UsersService {
       },
       select: userSafeSelect,
     });
+
+    await this.auditLog.log({
+      entityType: 'USER',
+      entityId: created.id,
+      action: 'CREATE',
+      userId: actingUser.id,
+      userName: actingUser.name,
+      summary: `Membuat user "${created.name}" (${created.email}) dengan role ${role.name}`,
+    });
+
+    return created;
   }
 
-  async update(id: string, dto: UpdateUserDto) {
-    await this.findOne(id);
+  async update(
+    id: string,
+    dto: UpdateUserDto,
+    actingUser: { id: string; name: string; role: string },
+  ) {
+    const before = await this.findOne(id);
 
     if (dto.email) {
       const existing = await this.prisma.user.findUnique({
@@ -93,6 +125,7 @@ export class UsersService {
       }
     }
 
+    let newRoleName: string | undefined;
     if (dto.roleId) {
       const role = await this.prisma.role.findUnique({
         where: { id: dto.roleId },
@@ -101,13 +134,22 @@ export class UsersService {
       if (!role) {
         throw new NotFoundException('Role tidak ditemukan');
       }
+      newRoleName = role.name;
+
+      // Sama seperti create(): cegah user non-SUPERADMIN naikin (siapa pun,
+      // termasuk dirinya sendiri) jadi SUPERADMIN lewat endpoint ini.
+      if (role.name === 'SUPERADMIN' && actingUser.role !== 'SUPERADMIN') {
+        throw new ForbiddenException(
+          'Hanya SUPERADMIN yang bisa memberikan role SUPERADMIN',
+        );
+      }
     }
 
     const hashedPassword = dto.password
       ? await bcrypt.hash(dto.password, 10)
       : undefined;
 
-    return this.prisma.user.update({
+    const updated = await this.prisma.user.update({
       where: { id },
       data: {
         name: dto.name,
@@ -118,24 +160,89 @@ export class UsersService {
       },
       select: userSafeSelect,
     });
+
+    // Log terpisah per jenis perubahan sensitif, biar gampang dibaca —
+    // bukan satu baris "user diupdate" yang gak jelas apa yang berubah.
+    if (newRoleName && newRoleName !== before.role.name) {
+      await this.auditLog.log({
+        entityType: 'USER',
+        entityId: id,
+        action: 'ROLE_CHANGE',
+        userId: actingUser.id,
+        userName: actingUser.name,
+        summary: `Mengubah role user "${before.name}" dari ${before.role.name} ke ${newRoleName}`,
+        metadata: { before: before.role.name, after: newRoleName },
+      });
+    }
+    if (dto.status && dto.status !== before.status) {
+      await this.auditLog.log({
+        entityType: 'USER',
+        entityId: id,
+        action: 'STATUS_CHANGE',
+        userId: actingUser.id,
+        userName: actingUser.name,
+        summary: `Mengubah status user "${before.name}" dari ${before.status} ke ${dto.status}`,
+        metadata: { before: before.status, after: dto.status },
+      });
+    }
+    if (dto.password) {
+      await this.auditLog.log({
+        entityType: 'USER',
+        entityId: id,
+        action: 'PASSWORD_CHANGE',
+        userId: actingUser.id,
+        userName: actingUser.name,
+        summary: `Mengganti password user "${before.name}"`,
+      });
+    }
+
+    return updated;
   }
-  async updateStatus(id: string, status: UserStatus) {
-    // Pastikan user ada terlebih dahulu
-    await this.findOne(id);
-    return this.prisma.user.update({
+  async updateStatus(
+    id: string,
+    status: UserStatus,
+    actingUser: { id: string; name: string },
+  ) {
+    const before = await this.findOne(id);
+    const updated = await this.prisma.user.update({
       where: { id },
       data: { status },
       select: userSafeSelect,
     });
-  }
-  async remove(id: string) {
-    await this.findOne(id);
 
-    return this.prisma.user.update({
+    if (status !== before.status) {
+      await this.auditLog.log({
+        entityType: 'USER',
+        entityId: id,
+        action: 'STATUS_CHANGE',
+        userId: actingUser.id,
+        userName: actingUser.name,
+        summary: `Mengubah status user "${before.name}" dari ${before.status} ke ${status}`,
+        metadata: { before: before.status, after: status },
+      });
+    }
+
+    return updated;
+  }
+  async remove(id: string, actingUser: { id: string; name: string }) {
+    const before = await this.findOne(id);
+
+    const updated = await this.prisma.user.update({
       where: { id },
       data: { status: 'INACTIVE' },
       select: userSafeSelect,
     });
+
+    await this.auditLog.log({
+      entityType: 'USER',
+      entityId: id,
+      action: 'DEACTIVATE',
+      userId: actingUser.id,
+      userName: actingUser.name,
+      summary: `Menonaktifkan user "${before.name}" (${before.email})`,
+    });
+
+    return updated;
   }
 
   async findAllRoles() {

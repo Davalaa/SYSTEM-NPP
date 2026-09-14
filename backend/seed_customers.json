@@ -1,0 +1,1314 @@
+[
+  {
+    "kode": "PL-0001",
+    "nama": "RUMAH SAKIT YARSI",
+    "alamat": "Jl. Letjend Suprapto No. Kav 13, RT.10/RW.5, Cemp. Putih Tim, Kec. Cemp Putih",
+    "kota": "Jakarta Pusat",
+    "provinsi": "Daerah Khusus Ibukota Jakarta",
+    "telepon": "(021) 80618618"
+  },
+  {
+    "kode": "PL-0002",
+    "nama": "PUSKESMAS SUKARAJA",
+    "alamat": "Jl. Cikeas Raya, Cikeas, Kecamatan Sukaraja",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0003",
+    "nama": "PUSKESMAS CIMANDALA",
+    "alamat": "Jl. Bina Harja, Cijujung, Kecamatan Sukaraja",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0004",
+    "nama": "PUSKESMAS CILEBUT",
+    "alamat": "Jalan Raya, RT.02/RW.03, Cilebut Tim., Kecamatan Sukaraja",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": "(0251) 7543172"
+  },
+  {
+    "kode": "PL-0005",
+    "nama": "PUSKESMAS CIBEUTEUNG UDIK",
+    "alamat": "Jl. Raya No.36, Cibeuteung Udik, Kecamatan Ciseeng",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": "0811-1925-443"
+  },
+  {
+    "kode": "PL-0006",
+    "nama": "PUSKESMAS PABUARAN INDAH",
+    "alamat": "Perumahan Bukit Pabuaran Indah, Blk. H, Pabuaran, Kecamatan Cibinong",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": "(021) 8757554"
+  },
+  {
+    "kode": "PL-0007",
+    "nama": "PUSKESMAS CIBINONG",
+    "alamat": "Jl. Raya Bogor No.Km. 47, RW.5, Nanggewer, Kecamatan Cibinong",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0008",
+    "nama": "PUSKESMAS CIAWI",
+    "alamat": "Jalan Mohammad Toha No.387, Bendungan, Kecamatan Ciawi",
+    "kota": "Kabuapten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": "(0251) 242947"
+  },
+  {
+    "kode": "PL-0009",
+    "nama": "PUSKESMAS CITAPEN",
+    "alamat": "Jl. Tapos Lbc No.8, Citapen, Kecamatan Ciawi",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0010",
+    "nama": "PUSKESMAS TAJURHALANG",
+    "alamat": "Jl. Cendrawasih No.11, Tajurhalang, Kec. Tajur Halang",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": "(0251) 8551428"
+  },
+  {
+    "kode": "PL-0011",
+    "nama": "PUSKESMAS GUNUNGSINDUR",
+    "alamat": "l. Pemuda No.37, Gn. Sindur, Kec. Gn. Sindur",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0012",
+    "nama": "PUSKESMAS RANCABUNGUR",
+    "alamat": "Jl. Raya Rancabungur, Rancabungur, Kec. Ranca Bungur",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0013",
+    "nama": "DINKES KAB BOGOR",
+    "alamat": "Jl. Tegar Beriman, Tengah, Kec. Cibinong",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": "(021) 87912518"
+  },
+  {
+    "kode": "PL-0014",
+    "nama": "PUSKESMAS CIAMPEA UDIK",
+    "alamat": "Jl. Raya Cibuntu No.40, Cibuntu, Kec. Ciampea,",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0015",
+    "nama": "PUSKESMAS RAGAJAYA",
+    "alamat": "Jl. Raya Citayam-parung Kp. Ceringin Rt.02/11, Ds. Raga jaya, Kec. Bojonggede",
+    "kota": "Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0016",
+    "nama": "PUSKESMAS PARUNG",
+    "alamat": "Jl. Raya Parung Bogor No.575, Waru, Kec. Parung",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0017",
+    "nama": "PUSKESMAS KAMPUNG MANGGIS",
+    "alamat": "Cibeureum, Sinar Sari, Kec. Dramaga",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0018",
+    "nama": "PUSKESMAS CIHIDEUNG UDIK",
+    "alamat": "Cihideung Udik, Kec. Ciampea,",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0019",
+    "nama": "PUSKESMAS PASIR",
+    "alamat": "Cinangka, Kec. Ciampea,",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0020",
+    "nama": "PUSKESMAS CIBENING",
+    "alamat": "Jl. Kapten Dasuki Bakri No.1, Cibening, Kec. Pamijahan, Kabupaten Bogor, Jawa Barat 16810",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0021",
+    "nama": "PUSKESMAS CIASMARA",
+    "alamat": "Jl. KH. Abdul Hamid No.Km. 15, RT.01/RW.07, Ciasmara, Kec. Pamijahan, Kabupaten Bogor, Jawa Barat 16810",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0022",
+    "nama": "PUSKESMAS DAGO",
+    "alamat": "Kp. Dago Rabak, RT.001/RW.003, Dago, Kec. Parung Panjang, Kabupaten Bogor, Jawa Barat 16360",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0023 11/09/2026 16.26",
+    "nama": "PUSKESMAS TENJOLAYA ADMIN",
+    "alamat": "Jl. Abdul Fatah, RT.21/RW.05, Cinangneng, Kec. Tenjolaya, Kabupaten Bogor, Jawa Barat 16370 Jl. Abdul Fatah, RT.21/RW.05, Cinangneng, Kec. Tenjolaya, Kabupaten Bogor, Jawa Barat 16370",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "1/8"
+  },
+  {
+    "kode": "PL-0024",
+    "nama": "PUSKESMAS CICANGKAL",
+    "alamat": "Jl. Raya Sukamanah, Taman Sari, Kec. Rumpin",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0025",
+    "nama": "PUSKESMAS SULIWER",
+    "alamat": "Jl. Raya Pahlawan No.30, RW.5, Cibinong, Kec. Gn. Sindur, Kabupaten Bogor, Jawa Barat 16340",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0026",
+    "nama": "PUSKESMAS PAMIJAHAN",
+    "alamat": "Jl. Raya Gn. Salak Endah, Gn. Sari, Kec. Pamijahan, Kabupaten Bogor, Jawa Barat 16810",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0027",
+    "nama": "PUSKESMAS PURWASARI",
+    "alamat": "Jl. H. Mustopa No.13, Purwasari, Kec. Dramaga, Kabupaten Bogor, Jawa Barat 16680",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0028",
+    "nama": "RUMAH SAKIT UMUM DAERAH KRAMAT JATI",
+    "alamat": "Jl. Raya Inpres No.48, RT.9/RW.9, Kp. Tengah, Kec. Kramat jati, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13540",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0029",
+    "nama": "PT. FOKUS SAHABAT SEHAT",
+    "alamat": "JL. CAGAR ALAM RAYA RT 005/006 PANCORAN MAS",
+    "kota": "DEPOK",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0030",
+    "nama": "APOTEK FARMARIN BANK INDONESIA",
+    "alamat": "GEDUNG BANK INDONESIA JL. MH THAMRIN NO.2 KELURAHAN GAMBIR, JAKARTA",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0031",
+    "nama": "RUMAH SAKIT UNIVERSITAS INDONESIA (RSUI)",
+    "alamat": "Jl. Prof. DR. Bahder Djohan, Pondok Cina, Kecamatan Beji",
+    "kota": "Depok",
+    "provinsi": "Jawa Barat",
+    "telepon": "(021) 50829292"
+  },
+  {
+    "kode": "PL-0032",
+    "nama": "PT DAMHA AMANATAN MEDIKA",
+    "alamat": "Menara 165 Lantai 4 Jl. TB. Simatupang Kav. 1",
+    "kota": "JAKARTA SELATAN",
+    "provinsi": "DKI JAKARTA",
+    "telepon": "0857-2324-8949"
+  },
+  {
+    "kode": "PL-0033",
+    "nama": "DINAS KESEHATAN KAB BANGKA (PUSKESMAS SINAR BARU)",
+    "alamat": "Jl. Raya Belinyu Lingk. Jelutung Kel. Sinar Jaya Jelutung Kec. Sungailiat",
+    "kota": "Bangka",
+    "provinsi": "Bangka Belitung",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0034",
+    "nama": "PT. SILIWANGI DJAJAKUSUMAH HOSPITALS",
+    "alamat": "Wisma Gading Permai, Rukan Menara B Lt.03 R.15 Jl. Boulevard Raya, Kelapa Gading",
+    "kota": "Jakarta Utara",
+    "provinsi": "DKI JAKARTA",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0035",
+    "nama": "TOKO ASME MEDIKA",
+    "alamat": "Jl. Re Martadinata No.5 Cikarang utara (samping kfc)",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0036",
+    "nama": "UPTD Puskesmas Beji",
+    "alamat": "Jl. Bambon Raya No.7B, RT.1/RW.1, Beji Tim., Kecamatan Beji, Kota Depok, Jawa Barat 16422",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0037",
+    "nama": "UPTD Puskesmas Kemiri MukaJl.",
+    "alamat": "Ciliwung No.12, Kemiri Muka, Kecamatan Beji, Kota Depok, Jawa Barat 16423",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0038",
+    "nama": "UPTD Puskesmas Depok Utara",
+    "alamat": "Jl. Halmahera No.118, Beji, Kecamatan Beji, Kota Depok, Jawa Barat 16421",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0039",
+    "nama": "UPTD Puskesmas Kalimulya",
+    "alamat": "Jl. Aridho, Jatimulya, Kec. Cilodong, Kota Depok, Jawa Barat 16413",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0040",
+    "nama": "Puskesmas Cisalak Pasar",
+    "alamat": "Perum Permata Puri I Jl. Jamrud, VI Kel, RT.6/RW.009, Cisalak Ps., Kec. Cimanggis, Kota Depok, Jawa Barat 16452",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0041",
+    "nama": "UPTD Puskesmas Harjamukti",
+    "alamat": "Jl. Tumaritis Kavling Pertamina No.3, Harjamukti, Kec. Cimanggis, Kota Depok, Jawa Barat 16454",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0042",
+    "nama": "Puskesmas Pancoran Mas",
+    "alamat": "Jl. Pemuda No.2, RT.002/RW.008, Depok, Kec. Pancoran Mas, Kota Depok, Jawa Barat 16431",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0043",
+    "nama": "UPTD Puskesmas Pasir Putih",
+    "alamat": "Jl. Puskesmas, RT.006/RW.004, Pasir Putih, Kec. Sawangan, Kota Depok, J",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0044",
+    "nama": "Puskesmas Cinangka",
+    "alamat": "Jalan Kampung Bulak Barat Jl. Nusa Indah, Cinangka, Kec. Sawangan, Kota Depok, Jawa Barat 16516",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0045 11/09/2026 16.26",
+    "nama": "UPTD Puskesmas Pondok Sukmajaya ADMIN UPTD Puskesmas Pondok Sukmajaya",
+    "alamat": "Puskesmas Pd. Sukmajaya, Jl. Pd. Sukmajaya Permai No.14, RW.2, Sukmajaya, Kec. Sukmajaya, Kota Depok, Jawa Barat 16412 Puskesmas Pd. Sukmajaya, Jl. Pd. Sukmajaya Permai No.14, RW.2, Sukmajaya, Kec. Sukmajaya, Kota Depok, Jawa Barat 16412",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "2/8"
+  },
+  {
+    "kode": "PL-0046",
+    "nama": "UPTD Puskesmas Cilangkap",
+    "alamat": "Jl. H. Raya Kp. Banjaran Pucung, RT.01/RW.07, Cilangkap, Kec. Tapos, Kota Depok, Jawa Barat 16458",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0047",
+    "nama": "UPTD Puskesmas Sukamaju Baru",
+    "alamat": "Jl. Kenari Raya No.11, Sukamaju Baru, Kec. Tapos, Kota Depok, Jawa Barat 16455",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0048",
+    "nama": "UPTD Puskesmas Sukatani Depok",
+    "alamat": "Jl. Wijaya Kusuma, RT.04/RW.09, Sukatani, Kec. Tapos, Kota Depok, Jawa Barat 16454",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0049",
+    "nama": "Dinas Kesehatan Kota Depok",
+    "alamat": "Gedung Baleka II, Jl. Margonda No.54, Depok, Kec. Pancoran Mas, Kota Depok, Jawa Barat 16431",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0050",
+    "nama": "DINAS KESEHATAN KABUPATEN SERANG",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0051",
+    "nama": "PT. KAWAN LANGGENG UTAMA",
+    "alamat": "Ruko Komplek Metropolis Town Square Blok GMS N Kelapa Indah, Tangerang",
+    "kota": "Tangerang",
+    "provinsi": "Banten",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0052",
+    "nama": "PUSKESMAS SENTUL",
+    "alamat": "JL. Pintu 3 Sirkuit Sentul, Kadumangu, Kec. Babakan Madang,",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0053",
+    "nama": "LABKESDA KAB BOGOR",
+    "alamat": "Jln. KSR Dedi Kusmayadi No. 27 B Kel. Tengah Kecamatan Cibinong",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0054",
+    "nama": "PUSKESMAS BOJONGGEDE",
+    "alamat": "Jl. Raya Bojonggede No. 27 Desa Bojongbaru Kec. Bojonggede",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0055",
+    "nama": "PT. ELANG KARYA SEJAHTERA",
+    "alamat": "Bumi Tamalanrea Permai (BTP) Blok AF No. 6C, Kel. Katimbang, Kec. Biring Kanaya",
+    "kota": "Makassar",
+    "provinsi": "Sulawesi",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0056",
+    "nama": "PUSKESMAS KARADENAN",
+    "alamat": "Jl. Raya Karadenan, RT.02/RW.04, Karadenan, Kec. Cibinong",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0057",
+    "nama": "PT. CIPTA SARANA MEDIKA",
+    "alamat": "JL. Siliwangi no. 139 Cibadak, Kab Sukabumi",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0058",
+    "nama": "PUSKESMAS BOJONG NANGKA",
+    "alamat": "Jalan Riverside Golf No.26, RT.31/RW.14, Bojong Nangka, Kec. Gn. Putri",
+    "kota": "KAB BOGOR",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0059",
+    "nama": "PUSKESMAS MEGAMENDUNG",
+    "alamat": "Desa No.1, Cipayung Girang, Kec. Megamendung",
+    "kota": "KAB BOGOR",
+    "provinsi": "JAWA BARAT",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0060",
+    "nama": "PUSKESMAS MENTENG",
+    "alamat": "Jl. Pegangsaan Barat No.14, RT.16/RW.5, Menteng, Kec. Menteng",
+    "kota": "Jakarta Pusat",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0061",
+    "nama": "PT. EKA DHARMA ABISATYA",
+    "alamat": "JL. RAYA MANDALA NO. 51 KARANG INDAH, MERAUKE, KAB. MERAUKE, PAPUA",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0062",
+    "nama": "RS ZAHIRAH",
+    "alamat": "Jl. Sirsak No.21, RT.9/RW.1, Jagakarsa, Kec. Jagakarsa",
+    "kota": "Jakarta Selatan",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0063",
+    "nama": "BPK. ALFIN",
+    "alamat": "JL. Brigif Raya Perumahan Tropical Residence No. 6 RT 12 RW 6 Ciganjur, Jakarta Selatan",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0064",
+    "nama": "PT. PUTRI EMAS PAPUA",
+    "alamat": "PERUMAHAN SIMPATI BLOREP BLOCK C NOMOR 22 MERAU KAB. MERAUKE PAPUA",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0065",
+    "nama": "PT. MENARA PANCA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0066",
+    "nama": "PUSKESMAS CIJAYANTI",
+    "alamat": "Jl. Raya Cijayanti No. 32 Kecamatan babakan madang",
+    "kota": "Kabupaten Bogor",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0067",
+    "nama": "DINAS KESEHATAN KAB TANGERANG",
+    "alamat": "JL. ABDUL HAMID TIGARAKSA KAB. TANGERAN",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "(021)5990535"
+  },
+  {
+    "kode": "PL-0068",
+    "nama": "PUSKESMAS BANJARSARI",
+    "alamat": "Jl.Veteran III Blok A1 No.14 RT.002/002 Banjarsari Kec.Ciawi-Bogor - Kabupaten Bogor - Jawa Barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0069 11/09/2026 16.26",
+    "nama": "RUMAH SAKIT UMUM DAERAH dr. SAIFUL ANWAR ADMIN",
+    "alamat": "Jl. Jaksa Agung Suprapto No.2 Malang,",
+    "kota": "Malang,",
+    "provinsi": "Jawa Timur",
+    "telepon": "085234023502 3/8"
+  },
+  {
+    "kode": "PL-0069",
+    "nama": "RUMAH SAKIT UMUM DAERAH dr. SAIFUL ANWAR",
+    "alamat": "Jl. Jaksa Agung Suprapto No.2 Malang,",
+    "kota": "Malang,",
+    "provinsi": "Jawa Timur",
+    "telepon": "085234023502"
+  },
+  {
+    "kode": "PL-0070",
+    "nama": "PUSKESMAS SUKAJAYA",
+    "alamat": "Jl. Raya Pasir Madang Km.7 Desa Sipayung Kec. Sukajaya Kab. Bogor. 16660 - Kabupaten Bogor - Jawa Barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0071",
+    "nama": "RSUD KAB BEKASI",
+    "alamat": "Jl. Raya Teuku Umar No.202, Wanasari, Kec. Cibitung, Kabupaten Bekasi, Jawa Barat 17520",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0072",
+    "nama": "APOTEK MEKAR ASRI II",
+    "alamat": "l. Yos Sudarso No.40, Karangbaru, Kec. Cikarang Utara, Kabupaten Bekasi",
+    "kota": "",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0073",
+    "nama": "PUSKESMAS BINTARA JAYA",
+    "alamat": "Jl. Tambora No.3 13, RT.006/RW.3, Bintara Jaya, Kec. Bekasi Bar",
+    "kota": "Bekasi",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0074",
+    "nama": "PUSKESMAS RAWAT INAP RANGKASBITUNG",
+    "alamat": "Jl. Mayor DJamal Alim No.7 Kelurahan Cijoro Pasir Kecamatan Rangkasbitung",
+    "kota": "Lebak",
+    "provinsi": "Banten",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0075",
+    "nama": "PUSKESMAS REBAN KABUPATEN BATANG",
+    "alamat": "Jl. Raya Reban Blado KM 1 Kec. Reban",
+    "kota": "Batang",
+    "provinsi": "Jawa Tengah",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0076",
+    "nama": "UPTD PUSKESMAS CIMPAEUN",
+    "alamat": "JL. RAYA TAPOS NO. 51 CIMPAEUN, KEC. TAPOS",
+    "kota": "DEPOK",
+    "provinsi": "JAWA BARAT",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0077",
+    "nama": "UPTD PUSKESMAS MAMPANG",
+    "alamat": "JL. NAM NAM RAYA RT 05 RW 07 KEL. MAMPANG, KEC. PANCORAN MAS",
+    "kota": "DEPOK",
+    "provinsi": "JAWA BARAT",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0078",
+    "nama": "PUSKESMAS SIRNAGALIH",
+    "alamat": "Tamansari, Jl. Kapten Yusuf No.10, Sirnagalih, Kec. Tamansari, Kabupaten Bogor",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0079",
+    "nama": "DINKES KAB BENGKULU SELATAN",
+    "alamat": "Pagar Dewa, Kec. Kota Manna, Kabupaten Bengkulu Selatan, Bengkulu 38515",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0080",
+    "nama": "PT ABCD",
+    "alamat": "JL TEGAR AMAN",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0081",
+    "nama": "RS JUANDA",
+    "alamat": "Jl. Ir. H. Juanda No. 207, Kuningan, Jawa Barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0082",
+    "nama": "KLINIK MITRA SEHAT MEDIKA",
+    "alamat": "JALAN RAYA GABUS WETAN, BLOK GEMBRENG, KEC. GABUS WETAN, INDRAMAYU, JAWA BARAT",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0083",
+    "nama": "RSU EL-SYIFA",
+    "alamat": "Jalan RE. Martadinata No. 108 Ancaran, Kec. Kuningan, Kab. Kuningan, Jawa Barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0084",
+    "nama": "IBU YULI",
+    "alamat": "Jl. Mangga blok karang moncol no 18 RT 02 RW 03 kelurahan tukmudal kecamatan sumber kabupaten Cirebon",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0085",
+    "nama": "BPK. WAHYU",
+    "alamat": "Perumahan pegawai rscm, jl. Sari jahe raya blok r.7, rt 01 rw 09, cilebut barat, kec. Sukaraja, kab. Bogor",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0086",
+    "nama": "PT INTI BIOS PERSADA SEJAHTERA",
+    "alamat": "Nifarro Park, ITS Tower, Jl. Raya Pasar Minggu no.18 Lantai 16. Pejaten Timur, Ps Minggu",
+    "kota": "Jakarta Selatan",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0087",
+    "nama": "APOTEK AL-FATIH",
+    "alamat": "Jl. Penggalang No.6, RT.6/RW.1, Kel. Palmeriam, Kec. Matraman, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13140",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0088",
+    "nama": "PT. OLAB INDONESIA MAJU",
+    "alamat": "Ruko Italian Walk B45 Mall Of Indonesia",
+    "kota": "Administrasi Jakarta Utara",
+    "provinsi": "DKI Jakarta",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0089",
+    "nama": "PT. INTIBIOS MAKMUR INDONESIA SEHAT",
+    "alamat": "Jl. Bukit Gading Raya Kav 1 Rt. 005 Rw. 008, Kelapa Gading Barat, Kelapa Gading",
+    "kota": "Jakarta Utara",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0090",
+    "nama": "KLINIK BIDAN APULINA",
+    "alamat": "Jl. Pesona Bumyagara, RT.001/RW.023, Mustikajaya, Kec. Mustika Jaya, Kota Bks, Jawa Barat 17158",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0091",
+    "nama": "KLINIK FM",
+    "alamat": "Jl. Raya Jkt No.21, Ciagel, Kec. Kibin, Kabupaten Serang, Banten 42185",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0092 11/09/2026 16.26",
+    "nama": "Apotek Gading Medika Farma ADMIN",
+    "alamat": "Jl. Assyafiiyah No.28 Rt. 6 RW 3, Cilangkap, Cipayung",
+    "kota": "Jakarta Timur",
+    "provinsi": "",
+    "telepon": "4/8"
+  },
+  {
+    "kode": "PL-0092",
+    "nama": "Apotek Gading Medika Farma",
+    "alamat": "Jl. Assyafiiyah No.28 Rt. 6 RW 3, Cilangkap, Cipayung",
+    "kota": "Jakarta Timur",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0093",
+    "nama": "Klinik Utama Gading Medical Center",
+    "alamat": "Jl. Assyafi'iyah No.28, RT.6/RW.3, Cilangkap, Kec. Cipayung",
+    "kota": "Jakarta Timur",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0094",
+    "nama": "Ibu Siti Ardiana",
+    "alamat": "Jl. Keranggan 2, Kec. Setu, Kota Tangerang Selatan, Banten, 15312 (Jl. Keranggan 2 RT. 010 RW. 004, Warung Diana)",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0095",
+    "nama": "DINAS KESEHATAN KAB SINTANG",
+    "alamat": "Jalan Teluk Menyurai, Kel. Tanjung Puri, Kec. Sintang, Kab. Sintang",
+    "kota": "",
+    "provinsi": "Kalimantan Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0096",
+    "nama": "PT. SERAPHIM LIFE CENTER",
+    "alamat": "Gedung Seraphim Center, Jl. Boulevard Raya Kav. 33, Kel. Curug Sangerang Gading Serpong",
+    "kota": "Tangerang",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0097",
+    "nama": "RS HUMANA PRIMA",
+    "alamat": "Jl. Rancabolang No. 21, Manjahlega, Kec. Rancasari",
+    "kota": "Bandung",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0098",
+    "nama": "UPTD PUSKESMAS BERANGAS",
+    "alamat": "JL. Berangas Barat Rt. 015 Kec. Alalak, Kab. Barito Kuala",
+    "kota": "",
+    "provinsi": "Kalimantan Selatan",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0099",
+    "nama": "UPTD RSUD Pondok Gede",
+    "alamat": "Jl. Raya Jatiwaringin Kec. Pondok Gede No.1 RT 01 RW 01 Jatiwaringin",
+    "kota": "Bekasi",
+    "provinsi": "Jawa Barat",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0100",
+    "nama": "Rumah Sakit Umum Daerah Serawai",
+    "alamat": "Jl. H. Baijoeri Desa Mekar Sari Kecamatan Serawai Kabupaten Sintang",
+    "kota": "",
+    "provinsi": "Kalimantan Barat",
+    "telepon": "Bpk. Prayitno : 082251171634"
+  },
+  {
+    "kode": "PL-0101",
+    "nama": "RSU AMANAH MAHMUDAH",
+    "alamat": "Jl. Sitanggal - Larangan, Lameran, Sitanggal, Brebes, Kabupaten Brebes, Jawa Tengah 52262",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0102",
+    "nama": "RSUD dr. Hasri Ainun Habibie",
+    "alamat": "Jl. Ahmad A. Wahab, Dutulanaa Kec. Limboto Kab. Gorontalo, Gorontalo 96213",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0103",
+    "nama": "DINKES KAB ROTE NDAO",
+    "alamat": "Kompleks Perkantoran Bumi Tii Langga Permsi Baa Rote Mokdale Lobalain Kab. Rote Ndao Nusa Tenggara Timur 8591",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0104",
+    "nama": "Dinas Pemberdayaan Perempuan Dan Perlindungan Anak, Pengendalian Penduduk Dan Keluarga Berencana",
+    "alamat": "Kab Lekunik Lobalain Kab. Rote Ndao Nusa Tenggara Timur 85916",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0105",
+    "nama": "PT. Buana Mega Kualitasindo",
+    "alamat": "Perkantoran SPBU 34 15415, Jl. R.E Martadinata No. 8 Kel. Cipayung, Kec. Ciputat, Tangerang Selatan - Banten",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0106",
+    "nama": "RUMAH SAKIT BHAKTI ASIH",
+    "alamat": "Jl. Raden Saleh No.10 RT. 001/RW. 004, Karang Tengah, Tangerang, Banten",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0107",
+    "nama": "Rhut Puji Utami",
+    "alamat": "Jl. Sikib Perumahan Intan Fandi Permai Rt. 004 Rw. 002, Kel. Naioni, Kec. Alak, Kota Kupang",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0108",
+    "nama": "Ruth Puji Utami",
+    "alamat": "Jl. Sikib Perumahan Intan Fandi Permai Rt. 004 / Rw. 002 Kel. Naioni, Kec. Alak, Kota Kupang",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0109",
+    "nama": "RSUD Cilograng",
+    "alamat": "Jl. Cijengkol Cilograng, Cijengkol Cilograng Kab. Lebak Banten 42398",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0110",
+    "nama": "KLINIK UTAMA TREE HEALTH CENTER",
+    "alamat": "Jl. Gaharu 1, No. 45 B, Cipete Jakarta Selatan II",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "02138805163"
+  },
+  {
+    "kode": "PL-0111",
+    "nama": "PT. JAYA SAMPURNA SEJAHTERA CORP",
+    "alamat": "Ruko Malibu No.5 Blok-B, Lengkong Gudang, Kec. Serpong, Kota Tangerang Selatan, Banten",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0112",
+    "nama": "RUMAH SAKIT ISLAM JAKARTA PONDOK KOPI",
+    "alamat": "Jl. Raya Pondok Kopi, Jakarta Timur",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0113 11/09/2026 16.26",
+    "nama": "PT Mandala Medika Sakti ADMIN",
+    "alamat": "Gedung Bina Sentra Kawasan Bidakara Lt. 1 Ruang arindi 103, Jl Gatot Subroto Kav 71-73 RT.008/RW.008 Kel. Menteng Dalam, kec. Tebet, Jakarta selatan Gedung Bina Sentra Kawasan Bidakara Lt. 1 Ruang arindi 103, Jl Gatot Subroto Kav 71-73 RT.008/RW.008 Kel. Menteng Dalam, kec. Tebet, Jakarta selatan",
+    "kota": "DKI Jakarta",
+    "provinsi": "DKI Jakarta",
+    "telepon": "5/8"
+  },
+  {
+    "kode": "PL-0114",
+    "nama": "APOTEK ERNI",
+    "alamat": "Jl. Raya Kranggan No.4, RT.003/RW.009, Jatiraden, Kec. Jatisampurna, Kota Bks, Jawa Barat 17433",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0115",
+    "nama": "INTIBIOS LAB, KLINIK & FARMASI - PIK",
+    "alamat": "Jl. Pantai Indah Selatan, Ruko Elang LautDelivery : Blok C No. 8 & 9 RT.3/RW.3, Kel Kamal Muara, Kec. Penjaringan,Jakarta Utara 14470",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0116",
+    "nama": "PT INTI BIOS PERSADA SEJAHTERA",
+    "alamat": "Jl. Raya Mangga Besar Kompleks Ruko, BK, 002/002 Tangki, Kec. Taman Sari, Kota Jakarta Barat 11150",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0117",
+    "nama": "Apotek Nusa Farma",
+    "alamat": "JL Letda Nasir, Ruko Nusa Dua Residence No. 3 Bojong Kulur Kab. Bogor",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0118",
+    "nama": "RUMAH SAKIT AULIA",
+    "alamat": "JL. JERUK RAYA NO. 15, JAGAKARSA",
+    "kota": "JAKARTA SELATAN",
+    "provinsi": "DJKI JAKARTA",
+    "telepon": "021-7270208"
+  },
+  {
+    "kode": "PL-0119",
+    "nama": "Puskesmas Pamulang",
+    "alamat": "Jl.Surya Kencana No1 Pamulang Barat Pamulang Kota Tangerang Selatan Banten 15435",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0120",
+    "nama": "RS Nusantara",
+    "alamat": "Jl. Kelapa 2 No. 110 Rt. 007 Rw. 008 Kel. Padurenan, Kec. Mustika Jaya, Bekasi, Jawa Barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0121",
+    "nama": "UPT Puskesmas Sepaku III",
+    "alamat": "JI. Negara Km. 34 Desa Tengin Baru, Kec. Sepaku, Kab. Penajam Paser Utara Tengin Baru Sepaku Kab. Penajam Paser Utara Kalimantan Timur 76147",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0122",
+    "nama": "RS Bhayangkara Tulungagung",
+    "alamat": "Jl. I Gusti Ngurah Rai No.25-27, Bago, Kec. Tulungagung, Kabupaten Tulungagung, Jawa Timur 66218",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0123",
+    "nama": "Klinik Medika Kartika Abadi",
+    "alamat": "Kartika Tower Lt. 6, Jl. Kyai Tapa No. 101, Grogol, Jakarta Barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0124",
+    "nama": "UPT Puskesmas Pisangan",
+    "alamat": "Jalan Hijau Lestari VIII Pisangan Ciputat Timur Kota Tangerang Selatan Banten 15419",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0125",
+    "nama": "Rumah Sakit Syarif Hidayatullah",
+    "alamat": "Jl. Ir H. Juanda No.95, Pisangan, Kec. Ciputat Tim., Kota Tangerang Selatan, Banten 15446",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0126",
+    "nama": "POLRES METRO BEKASI KOTA",
+    "alamat": "Jl. Pangeran Jayakarta No.28, Harapan Mulya, Kecamatan Medan Satria, Kota Bks, Jawa Barat 17143",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0127",
+    "nama": "RSUD Rejang Lebong",
+    "alamat": "Jln. Jalur Dua Kec, Merigi Durian Depun Merigi Kab. Kepahiang Bengkulu 39371",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0128",
+    "nama": "RSUD Pondok Aren",
+    "alamat": "Jl. Raya Pondok Betung, Pondok Aren, Tangerang Selatan Pondok Betung Pondok Aren Kota Tangerang Selatan Banten 15221",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0129",
+    "nama": "RSUD H. Abdul Manap",
+    "alamat": "Jl. Sk. Rd. Syahbudin, Mayang Mangurai, Alam Barajo, Kota Jambi, Jambi 36129",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0130",
+    "nama": "PT. KOKAR MITRA USAHA",
+    "alamat": "Gedung Koperasi Karyawan Solusi Bangun Indonesia Kembang Kuning, Klapanunggal, Kab Bogor, Jawa Barat",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0131 11/09/2026 16.26",
+    "nama": "UPTD POLIKLINIK PELAYANAN KESEHATAN PEMDA KABUPATEN BEKASI ADMIN UPTD POLIKLINIK PELAYANAN KESEHATAN PEMDA KABUPATEN BEKASI",
+    "alamat": "Sukamahi Cikarang Pusat Kab Bekasi Jawa Barat 17531 Sukamahi Cikarang Pusat Kab Bekasi Jawa Barat 17531",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "6/8"
+  },
+  {
+    "kode": "PL-0132",
+    "nama": "RS ANNA",
+    "alamat": "Jl. Raya Pekayon No.36, RT.004/RW.001, Jaka Setia, Kec. Bekasi Sel., Kota Bks, Jawa Barat 17147",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0133",
+    "nama": "Puskesmas Duren Sawit",
+    "alamat": "Jl. H. Dogol No.15A, RT.7/RW.16, Duren Sawit, Kec. Duren Sawit, Kota Jakarta Timur, DKI Jakarta",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0134",
+    "nama": "Rumah Sakit Yadika Pondok Bambu",
+    "alamat": "Jl. Pahlawan Revolusi No.47, RT.5/RW.5, Pd. Bambu, Kec. Duren Sawit, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13430",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0135",
+    "nama": "RSUD Raden Mattaher",
+    "alamat": "Jl. Letjen Suprapto No. 31 Telanaipura Telanaipura Kota Jambi Jambi 36122",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0136",
+    "nama": "APOTEK NES FARMA",
+    "alamat": "",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0137",
+    "nama": "PT Prisma Pharma Internusa",
+    "alamat": "Jl. Mulya Jaya No.16 15, RT.15/RW.4, Cipinang Muara, Kecamatan Jatinegara, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 10640",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0138",
+    "nama": "PT. Tunas Baru Djaya",
+    "alamat": "Jl.Sutoyo No.30 RT.001 RW.007 SIdakaya, Cilacap Selatan, Cilacap 53212",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0139",
+    "nama": "PT Solusi Bangun Indonesia Tbk",
+    "alamat": "Jalan Nangka Jalan Raya Klapanunggal No.7, Kembang Kuning, Kec. Klapanunggal, Kabupaten Bogor, Jawa Barat 16710",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0140",
+    "nama": "Apotek Senopati Farma",
+    "alamat": "Perumahan Senopati Estate No.3 Blok A1, RT.003/RW.002, Sumur Batu, Kec. Bantar Gebang, Kota Bks, Jawa Barat 17154",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0141",
+    "nama": "Dinas Kesehatan Kab Minahasa",
+    "alamat": "Dinas Kesehatan Jl. Maesa No. 158 Kel. Sasaran, Kec. Tondano Utara Sasaran Tondano Utara Kab. Minahasa Sulawesi Utara 95615",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0142",
+    "nama": "Puskesmas Pekayon Jaya",
+    "alamat": "Jalan Pulo Ribung Raya No. 02 Kelurahan Pekayonjaya Kecamatan Bekasi Selatan Pekayon jaya Bekasi Selatan Kota Bekasi Jawa Barat 17148",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0143",
+    "nama": "Dinas Kesehatan Kab. Kepulauan Sangihe",
+    "alamat": "Jl. Baru Kelurahan Tapuang Kec. Tahuna Timur Tapuang Tahuna Timur Kab. Kepulauan Sangihe Sulawesi Utara 95815",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0144",
+    "nama": "UPT Puskesmas Babulu",
+    "alamat": "Jalan Propinsi KM. 48 Babulu Darat Babulu Darat Babulu Kab. Penajam Paser Utara Kalimantan Timur 76285",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0145",
+    "nama": "Rumah Sakit Daerah Liun Kendage Tahuna",
+    "alamat": "Jl. Tateh, Kelurahan Apengsembeka Tahuna Kab. Kepulauan Sangihe Sulawesi Utara 95811",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0146",
+    "nama": "DINKES KAB PENAJAM PASER UTARA",
+    "alamat": "Jl. Propinsi KM 9 Nipah-Nipah Nipah-Nipah Penajam Kab. Penajam Paser Utara Kalimantan Timur 76142",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0147",
+    "nama": "PT Solusi Bangun Andalas",
+    "alamat": "Jalan Banda Aceh-Meulaboh, KM 17, Desa Mon Ikeun, Kecamatan Lhoknga, Kabupaten Aceh Besar, Provinsi Aceh.",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0148 11/09/2026 16.26",
+    "nama": "DINAS KESEHATAN, PENGENDALIAN PENDUDUK DAN KELUARGA BERENCANA ADMIN",
+    "alamat": "Gudang Farmasi Jember Patrang Patrang Kab. Jember Jawa Timur 68111",
+    "kota": "",
+    "provinsi": "",
+    "telepon": "7/8"
+  },
+  {
+    "kode": "PL-0149",
+    "nama": "Puskesmas Ketapang",
+    "alamat": "Puskesmas Ketapang, Jln raya bromo 1 b Kota Probolinggo Ketapang Kademangan Kota Probolinggo Jawa Timur 67222",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0150",
+    "nama": "RSUD CIRACAS",
+    "alamat": "Jl. Cibubur I No.RT.3, RT.3/RW.1, Cibubur, Kec. Ciracas, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13720",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0151",
+    "nama": "UPT Puskesmas Sepaku I",
+    "alamat": "Jalan Negara KM 40 Desa Bukit Raya Bukit Raya Sepaku Kab. Penajam Paser Utara Kalimantan Timur 76147",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0152",
+    "nama": "PT Solusi Bangun Indonesia Tbk",
+    "alamat": "Jl. Raya Glondonggede - Kerek KM.3 Desa Merkawang, Kecamatan Tambakboyo, Tuban, 62353",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0153",
+    "nama": "Klinik Sentra Husada",
+    "alamat": "Margoyoso II, Margoyoso, Kec. Kalinyamatan, Kabupaten Jepara, Jawa Tengah 59462",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0154",
+    "nama": "Rumah Sakit Agung",
+    "alamat": "Jl. Sultan Agung No.67 1, RT.1/RW.8, Ps. Manggis, Kecamatan Setiabudi, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12970",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0155",
+    "nama": "UPTD RSUD Uwes Qorny Cilograng",
+    "alamat": "RSUD Cilograng, Jl. Nasional III Desa Cijengkol - Cilograng - Lebak Cijengkol Cilograng Kab. Lebak Banten 42398",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0156",
+    "nama": "PT. INDITRANS SATU NUSANTARA",
+    "alamat": "Jl. Rw. Semut 2 No.79, RT.002/RW.013, Jatiasih, Kec. Jatiasih, Kota Bks, Jawa Barat 17423",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0157",
+    "nama": "PT Intibios Persada Sejahtera Cab Semarang",
+    "alamat": "Jl. Sultan Agung No. 142, Kel. Kaliwiru, Kec. Candisari, Kota Semarang, Jawa Tengah",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0158",
+    "nama": "Apotek Pengestu",
+    "alamat": "Jl. H. Naman/Komplek Dki No.3A, RT.15/RW.2, Pd. Klp., Kec. Duren Sawit, Kota Jakarta Timur, Daerah Khusus Ibukota Jakarta 13450",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0159",
+    "nama": "RSUD ODSK",
+    "alamat": "RSUD ODSK Prov. Sulut Jl. Bethesda 77 Kleak Malalayang Kota Manado Sulawesi Utara 95115",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0160",
+    "nama": "Dinas Kesehatan Kab Bolaang Mongondow Utara",
+    "alamat": "Jl. Ki Hajar Dewantara Desa Boroko Kecamatan Kaidipang Boroko Kaidipang Kab. Bolaang Mongondow Utara Sulawesi Utara 95765",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0161",
+    "nama": "Klinik Mitra Medika Abadi",
+    "alamat": "Jl. Kapten Hanafiah No.3, Karanganyar, Kec. Subang, Kabupaten Subang, Jawa Barat 41211",
+    "kota": "",
+    "provinsi": "",
+    "telepon": ""
+  },
+  {
+    "kode": "PL-0162 RSUD PJ UMUM 11/09/2026 16.26",
+    "nama": "PUSKESMAS RUBARU RSUD JATI PADANG UMUM ADMIN",
+    "alamat": "JL.RAYA RUBARU NO 40 Karang Nangka Rubaru Kab. Sumenep Jawa Timur 69456 Jl. Raya Ragunan No 16-17 Pasar Minggu, Kec, Pasar Minggu",
+    "kota": "Jakarta Selatan",
+    "provinsi": "Daerah Khusus Ibukota Jakarta",
+    "telepon": "(021) 80618618 8/8"
+  }
+]

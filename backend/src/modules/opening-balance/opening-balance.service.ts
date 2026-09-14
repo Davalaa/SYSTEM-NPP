@@ -4,6 +4,7 @@ import { AccountingService } from '../accounting/accounting.service';
 import { UpdateOpeningBalanceDto } from './dto/update-opening-balance.dto';
 import { SetCashAccountsDto } from './dto/set-cash-accounts.dto';
 import { SetShareAccountsDto } from './dto/set-share-accounts.dto';
+import { AuditLogService } from '../audit-log/audit-log.service';
 
 const DEFAULT_OPENING_BALANCE = {
   cashAndBank: 0,
@@ -16,6 +17,7 @@ export class OpeningBalanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounting: AccountingService,
+    private readonly auditLog: AuditLogService,
   ) {}
 
   // Singleton: selalu kembalikan satu baris, buat default kalau belum ada
@@ -58,16 +60,45 @@ export class OpeningBalanceService {
   }
 
   /** Set/replace saldo awal per akun bank sekaligus (idempotent per akun) */
-  async setCashAccounts(dto: SetCashAccountsDto, createdById?: string) {
+  async setCashAccounts(
+    dto: SetCashAccountsDto,
+    actingUser?: { id: string; name: string },
+  ) {
     const asOfDate = new Date(dto.asOfDate);
-    for (const entry of dto.accounts) {
-      await this.accounting.journalOpeningBalanceCash(
-        entry.code,
-        entry.amount,
-        asOfDate,
-        createdById,
-      );
-    }
+    // Nilai "sebelum" diambil di luar transaksi cuma buat isi audit log
+    // (bukan buat validasi) — kalaupun sedikit stale, dampaknya cuma
+    // catatan log yang kurang presisi, bukan integritas data.
+    const before = new Map(
+      (await this.getCashAccounts()).map((a) => [a.code, a.amount]),
+    );
+    // Satu transaksi buat SEMUA akun dalam batch ini — kalau salah satu
+    // akun gagal (kode salah, dll), semuanya di-rollback, bukan nyisain
+    // sebagian akun ke-update dan sebagian enggak.
+    await this.prisma.$transaction(async (tx) => {
+      for (const entry of dto.accounts) {
+        await this.accounting.journalOpeningBalanceCash(
+          entry.code,
+          entry.amount,
+          asOfDate,
+          actingUser?.id,
+          tx,
+        );
+
+        const prevAmount = before.get(entry.code) ?? 0;
+        if (prevAmount !== entry.amount) {
+          await this.auditLog.log({
+            entityType: 'OPENING_BALANCE_CASH',
+            entityId: entry.code,
+            action: 'SET',
+            userId: actingUser?.id,
+            userName: actingUser?.name,
+            summary: `Mengubah saldo awal kas/bank akun ${entry.code} dari ${prevAmount.toLocaleString('id-ID')} ke ${entry.amount.toLocaleString('id-ID')}`,
+            metadata: { code: entry.code, before: prevAmount, after: entry.amount },
+            tx,
+          });
+        }
+      }
+    });
     return this.getCashAccounts();
   }
 
@@ -91,16 +122,39 @@ export class OpeningBalanceService {
   }
 
   /** Set/replace saldo awal per akun saham sekaligus (idempotent per akun) */
-  async setShareAccounts(dto: SetShareAccountsDto, createdById?: string) {
+  async setShareAccounts(
+    dto: SetShareAccountsDto,
+    actingUser?: { id: string; name: string },
+  ) {
     const asOfDate = new Date(dto.asOfDate);
-    for (const entry of dto.accounts) {
-      await this.accounting.journalOpeningBalanceShare(
-        entry.code,
-        entry.amount,
-        asOfDate,
-        createdById,
-      );
-    }
+    const before = new Map(
+      (await this.getShareAccounts()).map((a) => [a.code, a.amount]),
+    );
+    await this.prisma.$transaction(async (tx) => {
+      for (const entry of dto.accounts) {
+        await this.accounting.journalOpeningBalanceShare(
+          entry.code,
+          entry.amount,
+          asOfDate,
+          actingUser?.id,
+          tx,
+        );
+
+        const prevAmount = before.get(entry.code) ?? 0;
+        if (prevAmount !== entry.amount) {
+          await this.auditLog.log({
+            entityType: 'OPENING_BALANCE_SHARE',
+            entityId: entry.code,
+            action: 'SET',
+            userId: actingUser?.id,
+            userName: actingUser?.name,
+            summary: `Mengubah saldo awal saham akun ${entry.code} dari ${prevAmount.toLocaleString('id-ID')} ke ${entry.amount.toLocaleString('id-ID')}`,
+            metadata: { code: entry.code, before: prevAmount, after: entry.amount },
+            tx,
+          });
+        }
+      }
+    });
     return this.getShareAccounts();
   }
 }

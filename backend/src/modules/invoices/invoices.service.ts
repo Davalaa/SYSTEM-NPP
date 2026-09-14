@@ -3,19 +3,23 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InvoiceStatus, SalesOrderStatus } from '@prisma/client';
+import { InvoiceStatus, Prisma, SalesOrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
+import { PaymentsService } from '../payments/payments.service';
 import { stockIn, stockOut } from '../inventory/stock.helper';
 import { CreateInvoiceFromSalesOrderDto } from './dto/create-invoice-from-sales-order.dto';
 import { CloseWithAdjustmentDto } from './dto/close-with-adjustment.dto';
 import { generateDocNo } from '../../common/doc-number.helper';
+import { AuditLogService } from '../audit-log/audit-log.service';
 
 @Injectable()
 export class InvoicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounting: AccountingService,
+    private readonly payments: PaymentsService,
+    private readonly auditLog: AuditLogService,
   ) {}
 
   async findAll() {
@@ -146,134 +150,156 @@ export class InvoicesService {
     // this.prisma) supaya count() dan create() berjalan atomik — mencegah
     // race condition yang menghasilkan nomor duplikat saat dua request
     // datang bersamaan (Prisma P2002 unique constraint).
-    const { invoice, cogsAmount } = await this.prisma.$transaction(
-      async (tx) => {
-        // Generate nomor invoice di dalam transaksi untuk menghindari race condition
-        const invoiceNo = await generateDocNo({
-          prisma: tx,
-          docCode: 'JL',
-          fieldName: 'invoiceNo',
-          tableName: 'invoices',
-          date: invoiceDate,
-        });
-        const itemCosts: number[] = [];
-
-        for (const item of salesOrder.items) {
-          const { totalCost } = await stockOut(tx, {
-            productId: item.productId,
-            warehouseId: salesOrder.warehouseId!,
-            quantity: item.baseQuantity || item.quantity,
-            batchNumber: item.batchNumber,
-            referenceNo: invoiceNo,
-            note: `Pengiriman barang untuk invoice ${invoiceNo} (SO ${salesOrder.salesOrderNo})`,
-            createdById,
-            productName: item.product?.name,
-            fallbackUnitCost: Number(item.product?.purchasePrice ?? 0),
+    let invoice;
+    try {
+      ({ invoice } = await this.prisma.$transaction(
+        async (tx) => {
+          // Generate nomor invoice di dalam transaksi untuk menghindari race condition
+          const invoiceNo = await generateDocNo({
+            prisma: tx,
+            docCode: 'JL',
+            fieldName: 'invoiceNo',
+            tableName: 'invoices',
+            date: invoiceDate,
           });
-          itemCosts.push(totalCost);
-        }
+          const itemCosts: number[] = [];
 
-        const totalCogs = itemCosts.reduce((sum, c) => sum + c, 0);
+          for (const item of salesOrder.items) {
+            const { totalCost } = await stockOut(tx, {
+              productId: item.productId,
+              warehouseId: salesOrder.warehouseId!,
+              quantity: item.baseQuantity || item.quantity,
+              batchNumber: item.batchNumber,
+              referenceNo: invoiceNo,
+              note: `Pengiriman barang untuk invoice ${invoiceNo} (SO ${salesOrder.salesOrderNo})`,
+              createdById,
+              productName: item.product?.name,
+              fallbackUnitCost: Number(item.product?.purchasePrice ?? 0),
+            });
+            itemCosts.push(totalCost);
+          }
 
-        const created = await tx.invoice.create({
-          data: {
-            invoiceNo,
-            salesOrderId,
-            customerId: salesOrder.customerId,
-            recipientName: dto.recipientName,
-            subject: dto.subject,
-            status: InvoiceStatus.UNPAID,
-            invoiceDate: dto.invoiceDate
-              ? new Date(dto.invoiceDate)
-              : undefined,
-            dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
-            subtotal: salesOrder.subtotal,
-            discount: salesOrder.discount,
-            tax: salesOrder.tax,
-            shippingCost,
-            cogsAmount: totalCogs,
-            grandTotal,
-            note: dto.note,
-            createdById,
-            items: {
-              create: salesOrder.items.map((item, idx) => {
-                const qty = item.baseQuantity || item.quantity;
-                return {
-                  productId: item.productId,
-                  unit: item.unit,
-                  quantity: item.quantity,
-                  baseQuantity: qty,
-                  price: item.price,
-                  costPrice: qty > 0 ? itemCosts[idx] / qty : 0,
-                  discount: item.discount,
-                  taxRate: item.taxRate,
-                  taxAmount: item.taxAmount,
-                  expiryDate: item.expiryDate,
-                  batchNumber: item.batchNumber,
-                  total: item.total,
-                };
-              }),
-            },
-          },
-          include: {
-            customer: true,
-            createdBy: true,
-            items: {
-              include: {
-                product: true,
+          const totalCogs = itemCosts.reduce((sum, c) => sum + c, 0);
+
+          const created = await tx.invoice.create({
+            data: {
+              invoiceNo,
+              salesOrderId,
+              customerId: salesOrder.customerId,
+              recipientName: dto.recipientName,
+              subject: dto.subject,
+              status: InvoiceStatus.UNPAID,
+              invoiceDate: dto.invoiceDate
+                ? new Date(dto.invoiceDate)
+                : undefined,
+              dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+              subtotal: salesOrder.subtotal,
+              discount: salesOrder.discount,
+              tax: salesOrder.tax,
+              shippingCost,
+              cogsAmount: totalCogs,
+              grandTotal,
+              note: dto.note,
+              createdById,
+              items: {
+                create: salesOrder.items.map((item, idx) => {
+                  const qty = item.baseQuantity || item.quantity;
+                  return {
+                    productId: item.productId,
+                    unit: item.unit,
+                    quantity: item.quantity,
+                    baseQuantity: qty,
+                    price: item.price,
+                    costPrice: qty > 0 ? itemCosts[idx] / qty : 0,
+                    discount: item.discount,
+                    taxRate: item.taxRate,
+                    taxAmount: item.taxAmount,
+                    expiryDate: item.expiryDate,
+                    batchNumber: item.batchNumber,
+                    total: item.total,
+                  };
+                }),
               },
             },
-            salesOrder: {
-              include: {
-                items: {
-                  include: {
-                    product: true,
+            include: {
+              customer: true,
+              createdBy: true,
+              items: {
+                include: {
+                  product: true,
+                },
+              },
+              salesOrder: {
+                include: {
+                  items: {
+                    include: {
+                      product: true,
+                    },
                   },
                 },
               },
             },
-          },
-        });
+          });
 
-        return { invoice: created, cogsAmount: totalCogs };
-      },
-      // Serializable memastikan COUNT dan CREATE berjalan atomik —
-      // dua request bersamaan tidak akan menghasilkan invoiceNo yang sama.
-      { isolationLevel: 'Serializable' },
-    );
+          // Auto journal: Piutang Usaha (D) vs Pendapatan Penjualan+Hutang PPN Keluaran (K)
+          // Channel-aware: REGULER→ongkir ke 61040000, INAPROC→ongkir ke 70900000
+          //
+          // item.total sudah DPP murni (qty*harga*(1-disc%), lihat buildItems() di
+          // SalesOrdersService) — BUKAN tax-inclusive, jadi tidak boleh dikurangi
+          // taxAmount lagi di sini (dulu ada bug "total - taxAmount" yang bikin
+          // Piutang/Pendapatan Penjualan understate persis sebesar PPN-nya).
+          //
+          // Dipanggil DI DALAM transaksi ini (pakai `tx`, bukan setelah commit)
+          // supaya kalau ada langkah lain gagal, invoice+stok+jurnal rollback
+          // bareng-bareng — sebelumnya jurnal ini baru jalan SETELAH transaksi
+          // commit, jadi invoice/stok bisa "berhasil" walau jurnalnya gagal.
+          const afterDiscountGlobal = Number(created.subtotal) - Number(created.discount);
+          const globalTax = afterDiscountGlobal * (Number(created.tax) / 100);
+          await this.accounting.journalInvoiceCreated(
+            created.id,
+            created.items.map((item) => ({
+              subtotal: Number(item.total),
+              taxAmount: Number(item.taxAmount),
+            })),
+            {
+              channel: salesOrder.channel,
+              shippingCost: Number(created.shippingCost),
+              discount: Number(created.discount),
+              globalTax,
+              createdById,
+              tx,
+            },
+          );
 
+          // Auto journal: HPP (D) vs Persediaan (K)
+          await this.accounting.journalCogsRecognized(
+            created.id,
+            totalCogs,
+            createdById,
+            tx,
+          );
 
-    // Auto journal: Piutang Usaha (D) vs Pendapatan Penjualan+Hutang PPN Keluaran (K)
-    // Channel-aware: REGULER→ongkir ke 61040000, INAPROC→ongkir ke 70900000
-    //
-    // item.total sudah DPP murni (qty*harga*(1-disc%), lihat buildItems() di
-    // SalesOrdersService) — BUKAN tax-inclusive, jadi tidak boleh dikurangi
-    // taxAmount lagi di sini (dulu ada bug "total - taxAmount" yang bikin
-    // Piutang/Pendapatan Penjualan understate persis sebesar PPN-nya).
-    const afterDiscountGlobal = Number(invoice.subtotal) - Number(invoice.discount);
-    const globalTax = afterDiscountGlobal * (Number(invoice.tax) / 100);
-    await this.accounting.journalInvoiceCreated(
-      invoice.id,
-      invoice.items.map((item) => ({
-        subtotal: Number(item.total),
-        taxAmount: Number(item.taxAmount),
-      })),
-      {
-        channel: salesOrder.channel,
-        shippingCost: Number(invoice.shippingCost),
-        discount: Number(invoice.discount),
-        globalTax,
-        createdById,
-      },
-    );
-
-
-    // Auto journal: HPP (D) vs Persediaan (K)
-    await this.accounting.journalCogsRecognized(
-      invoice.id,
-      cogsAmount,
-      createdById,
-    );
+          return { invoice: created, cogsAmount: totalCogs };
+        },
+        // Serializable memastikan COUNT dan CREATE berjalan atomik —
+        // dua request bersamaan tidak akan menghasilkan invoiceNo yang sama.
+        { isolationLevel: 'Serializable' },
+      ));
+    } catch (err) {
+      // Backstop kalau race lolos dari pengecekan existingInvoice di atas
+      // (dua klik "Buat Invoice" nyaris bersamaan) — constraint @unique di
+      // schema.salesOrderId yang benar-benar mencegahnya, ini cuma
+      // menerjemahkan error mentahnya (P2002) jadi pesan yang jelas.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new BadRequestException(
+          'Sales order ini sudah pernah dibuatkan invoice',
+        );
+      }
+      throw err;
+    }
 
     return {
       message:
@@ -282,45 +308,21 @@ export class InvoicesService {
     };
   }
 
-  async markPaid(id: string) {
-    const invoice = await this.findOne(id);
-
-    if (invoice.status !== InvoiceStatus.UNPAID) {
-      throw new BadRequestException(
-        'Hanya invoice dengan status UNPAID yang bisa ditandai PAID',
-      );
-    }
-
-    const updatedInvoice = await this.prisma.invoice.update({
-      where: {
-        id,
-      },
-      data: {
-        status: InvoiceStatus.PAID,
-        paidAt: new Date(),
-      },
-      include: {
-        customer: true,
-        createdBy: true,
-        salesOrder: {
-          include: {
-            items: {
-              include: {
-                product: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    return {
-      message: 'Invoice berhasil ditandai sebagai PAID',
-      invoice: updatedInvoice,
-    };
+  /**
+   * "Tandai Lunas" — dulu ini cuma flip status ke PAID langsung tanpa bikin
+   * Payment maupun jurnal sama sekali (Piutang tetap nangkring di GL padahal
+   * invoice ngaku lunas, dan begitu PAID, cancel() menolak membatalkannya —
+   * jadi piutangnya nyangkut permanen, gak kelihatan, gak bisa dikoreksi
+   * lewat UI). Sekarang didelegasikan ke PaymentsService.createFromInvoice
+   * dengan amount kosong (default: lunasi penuh sisa tagihan) — supaya tetap
+   * satu klik dari sisi user, tapi beneran bikin Payment + jurnal Bank/
+   * Piutang, dan ikut proteksi race-condition yang sama.
+   */
+  async markPaid(id: string, createdById: string) {
+    return this.payments.createFromInvoice(id, {}, createdById);
   }
 
-  async cancel(id: string) {
+  async cancel(id: string, actingUser?: { id: string; name: string }) {
     const invoice = await this.findOne(id);
 
     if (
@@ -357,7 +359,7 @@ export class InvoicesService {
         }
       }
 
-      return tx.invoice.update({
+      const updated = await tx.invoice.update({
         where: {
           id,
         },
@@ -383,6 +385,34 @@ export class InvoicesService {
           },
         },
       });
+
+      // Balikin jurnal Pendapatan + HPP yang kebentuk pas invoice terbit —
+      // di DALAM transaksi ini (pakai `tx`) supaya update status + reversal
+      // jurnal rollback bareng-bareng kalau ada yang gagal.
+      await this.accounting.reverseJournalsByRef(
+        'INVOICE',
+        id,
+        `Invoice ${invoice.invoiceNo} dibatalkan`,
+        actingUser?.id,
+        tx,
+      );
+
+      await this.auditLog.log({
+        entityType: 'INVOICE',
+        entityId: id,
+        action: 'CANCEL',
+        userId: actingUser?.id,
+        userName: actingUser?.name,
+        summary: `Membatalkan invoice ${invoice.invoiceNo} (total ${Number(invoice.grandTotal).toLocaleString('id-ID')}) — jurnal Pendapatan/HPP dibalik, stok dikembalikan`,
+        metadata: {
+          invoiceNo: invoice.invoiceNo,
+          grandTotal: Number(invoice.grandTotal),
+          statusSebelum: invoice.status,
+        },
+        tx,
+      });
+
+      return updated;
     });
 
     return {

@@ -2,10 +2,16 @@ import { PrismaClient } from '@prisma/client';
 import { AccountingService } from '../../src/modules/accounting/accounting.service';
 import { OpeningBalanceService } from '../../src/modules/opening-balance/opening-balance.service';
 import { OpeningBalanceItemsService } from '../../src/modules/opening-balance-items/opening-balance-items.service';
+import { AuditLogService } from '../../src/modules/audit-log/audit-log.service';
 
 // Satu PrismaClient dipakai bersama oleh semua integration test dalam satu
 // proses jest (--runInBand), supaya tidak buka banyak koneksi MySQL.
 export const testPrisma = new PrismaClient();
+
+// AuditLogService "sungguhan" — beberapa service (Users, ManualExpenses,
+// ManualIncome, FixedAssets, Invoices, VendorBills, OpeningBalance) butuh
+// ini buat mencatat aksi berisiko tinggi (lihat AuditLog di schema.prisma).
+export const testAuditLogService = new AuditLogService(testPrisma as any);
 
 // AccountingService & OpeningBalanceService "sungguhan" (bukan mock) —
 // dipakai test yang perlu memicu jurnal otomatis (Payment, VendorBill, dst)
@@ -21,6 +27,7 @@ export const testAccountingService = new AccountingService(
 export const testOpeningBalanceService = new OpeningBalanceService(
   testPrisma as any,
   testAccountingService,
+  testAuditLogService,
 );
 
 let coaSeeded = false;

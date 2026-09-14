@@ -4,6 +4,8 @@ import { ApprovalsService } from './approvals.service';
 import { ApprovalActionDto } from './dto/approval-action.dto';
 import { CreateApprovalDto } from './dto/create-approval.dto';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
+import type { AuthUser } from '../auth/decorators/current-user.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 @ApiTags('Approvals')
 @ApiBearerAuth()
@@ -23,17 +25,25 @@ export class ApprovalsController {
   }
 
   @Post()
-  create(@Body() body: CreateApprovalDto) {
-    return this.approvalsService.create(body);
+  create(@Body() body: CreateApprovalDto, @CurrentUser() user: AuthUser) {
+    return this.approvalsService.create({ ...body, requestedById: user.id });
   }
 
   @Post(':id/approve')
-  approve(@Param('id') id: string, @Body() body: ApprovalActionDto) {
-    return this.approvalsService.approve(id, body.approverId, body.note);
+  approve(
+    @Param('id') id: string,
+    @Body() body: ApprovalActionDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.approvalsService.approve(id, user.id, body.note);
   }
 
   @Post(':id/reject')
-  reject(@Param('id') id: string, @Body() body: ApprovalActionDto) {
-    return this.approvalsService.reject(id, body.approverId, body.note);
+  reject(
+    @Param('id') id: string,
+    @Body() body: ApprovalActionDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.approvalsService.reject(id, user.id, body.note);
   }
 }

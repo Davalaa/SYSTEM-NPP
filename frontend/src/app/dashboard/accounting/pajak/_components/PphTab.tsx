@@ -7,24 +7,25 @@ import AnnualSettlementSection from './AnnualSettlementSection';
 
 type TaxType = 'PPH_21' | 'PPH_23' | 'PPH_4A2' | 'PPH_25' | 'PPH_29' | 'PBB';
 // Jenis pajak yang bisa diakrual manual lewat form "Catat Kewajiban Pajak" di
-// bawah. PPh 25 dan PPh 29 SENGAJA tidak ada di sini:
-// - PPh 25 (angsuran bulanan) langsung dicatat lewat Pengeluaran Manual
-//   dengan akun Pajak Dimuka PPh 25 (16030000) — itu prepayment (aset),
-//   bukan kewajiban yang perlu diakru duluan.
-// - PPh 29 (kurang bayar tahunan) otomatis muncul dari Settlement Tahunan
-//   PPh Badan di bawah, bukan input manual di sini.
-type AccruableTaxType = 'PPH_21' | 'PPH_23' | 'PPH_4A2' | 'PBB';
+// bawah. PPh 29 SENGAJA tidak ada di sini — kurang bayar tahunan otomatis
+// muncul dari Settlement Tahunan PPh Badan di bawah, bukan input manual.
+//
+// PPh 25 ADA di sini: akrualnya masuk ke Pajak Dimuka PPh 25 (16030000,
+// aset — bukan beban), lalu pas dibayar lewat tombol "Bayar" di kartu saldo,
+// Utang Pajak Pasal 25 balik ke nol karena sisi kredit & debitnya nyambung.
+type AccruableTaxType = 'PPH_21' | 'PPH_23' | 'PPH_25' | 'PPH_4A2' | 'PBB';
 
 const ACCRUABLE_TAX_TYPES: { value: AccruableTaxType; label: string }[] = [
   { value: 'PPH_21', label: 'PPh Pasal 21 — karyawan' },
   { value: 'PPH_23', label: 'PPh Pasal 23 — jasa' },
+  { value: 'PPH_25', label: 'PPh Pasal 25 — angsuran PPh Badan' },
   { value: 'PPH_4A2', label: 'PPh Pasal 4(2) — final' },
   { value: 'PBB', label: 'PBB' },
 ];
 
 // Semua jenis pajak yang punya akun Utang Pajak — dipakai buat kartu saldo
-// & tombol Bayar (termasuk PPh 25/29 walau tidak lagi diakru manual, supaya
-// saldo lama/hasil Settlement Tahunan tetap kelihatan dan bisa dilunasi).
+// & tombol Bayar (termasuk PPh 29 walau gak diakru manual, supaya saldo
+// hasil Settlement Tahunan tetap kelihatan dan bisa dilunasi).
 const TAX_TYPES: { value: TaxType; label: string; liabilityCode: string }[] = [
   { value: 'PPH_21', label: 'PPh Pasal 21 — karyawan', liabilityCode: '22010000' },
   { value: 'PPH_23', label: 'PPh Pasal 23 — jasa', liabilityCode: '22020000' },
@@ -216,15 +217,16 @@ export default function PphTab() {
     <div>
       <div className="mb-6 space-y-2">
         <p className="text-sm text-gray-500">
-          Untuk PPh 21, 23, 4(2), dan PBB — dihitung manual oleh finance (cek Coretax dulu)
-          sebelum dibayar. Catat di sini dulu (saldo Utang Pajak naik), baru dilunasi lewat
-          tombol &quot;Bayar&quot; di kartu saldo di bawah supaya saldo balik ke nol.
+          Dihitung manual oleh finance (cek Coretax dulu) sebelum dibayar. Catat di sini
+          dulu (saldo Utang Pajak naik), baru dilunasi lewat tombol &quot;Bayar&quot; di
+          kartu saldo di bawah supaya saldo balik ke nol.
         </p>
         <p className="text-sm text-gray-500">
-          <strong>PPh 25</strong> (angsuran bulanan) tidak lagi dicatat di sini — itu bayar
-          langsung lewat halaman <em>Pengeluaran</em> dengan akun &quot;Pajak Dimuka - PPh
-          Pasal 25&quot;, karena sifatnya prepayment (aset), bukan beban/kewajiban.{' '}
-          <strong>PPh 29</strong> otomatis muncul dari Settlement Tahunan PPh Badan di bawah.
+          <strong>PPh 25</strong> khusus: akrualnya masuk ke akun Pajak Dimuka PPh 25 (aset,
+          bukan beban) karena angsurannya nanti dipakai netting di Settlement Tahunan PPh
+          Badan.{' '}
+          <strong>PPh 29</strong> otomatis muncul dari Settlement Tahunan PPh Badan di bawah,
+          gak perlu diakru manual di sini.
         </p>
       </div>
 

@@ -69,63 +69,69 @@ export class VendorPaymentsService {
     dto: CreateVendorPaymentFromVendorBillDto,
     createdById: string,
   ) {
-    const vendorBill = await this.prisma.vendorBill.findUnique({
-      where: {
-        id: vendorBillId,
-      },
-      include: {
-        vendor: true,
-        vendorPayments: true,
-        purchaseOrder: true,
-      },
-    });
-
-    if (!vendorBill) {
-      throw new NotFoundException('Vendor bill tidak ditemukan');
-    }
-
-    if (
-      vendorBill.status !== VendorBillStatus.UNPAID &&
-      vendorBill.status !== VendorBillStatus.PARTIAL
-    ) {
-      throw new BadRequestException(
-        'Vendor payment hanya bisa dibuat untuk vendor bill dengan status UNPAID atau PARTIAL',
-      );
-    }
-
-    const paidSoFar = vendorBill.vendorPayments.reduce(
-      (sum, p) => sum.plus(p.amount),
-      new Prisma.Decimal(0),
-    );
-    const outstanding = new Prisma.Decimal(vendorBill.grandTotal).minus(
-      paidSoFar,
-    );
-
-    if (outstanding.lessThanOrEqualTo(0)) {
-      throw new BadRequestException('Vendor bill ini sudah lunas');
-    }
-
-    const amount =
-      dto.amount !== undefined ? new Prisma.Decimal(dto.amount) : outstanding;
-
-    if (amount.lessThanOrEqualTo(0)) {
-      throw new BadRequestException(
-        'Jumlah pembayaran harus lebih besar dari 0',
-      );
-    }
-
-    if (amount.greaterThan(outstanding)) {
-      throw new BadRequestException(
-        `Jumlah pembayaran melebihi sisa tagihan vendor bill (sisa: ${outstanding.toFixed(2)})`,
-      );
-    }
-
-    const vendorPaymentNo = `VPAY-${Date.now()}`;
-    const newStatus = amount.greaterThanOrEqualTo(outstanding)
-      ? VendorBillStatus.PAID
-      : VendorBillStatus.PARTIAL;
-
     return this.prisma.$transaction(async (tx) => {
+      // Kunci baris vendor bill ini dulu (FOR UPDATE) sebelum baca payment
+      // yang sudah ada — sama alasannya kayak payments.service.ts: cegah 2
+      // pembayaran nyaris bersamaan buat vendor bill yang sama sama-sama
+      // lolos validasi "outstanding" dan bikin overpayment.
+      await tx.$queryRaw`SELECT id FROM vendor_bills WHERE id = ${vendorBillId} FOR UPDATE`;
+
+      const vendorBill = await tx.vendorBill.findUnique({
+        where: {
+          id: vendorBillId,
+        },
+        include: {
+          vendor: true,
+          vendorPayments: true,
+          purchaseOrder: true,
+        },
+      });
+
+      if (!vendorBill) {
+        throw new NotFoundException('Vendor bill tidak ditemukan');
+      }
+
+      if (
+        vendorBill.status !== VendorBillStatus.UNPAID &&
+        vendorBill.status !== VendorBillStatus.PARTIAL
+      ) {
+        throw new BadRequestException(
+          'Vendor payment hanya bisa dibuat untuk vendor bill dengan status UNPAID atau PARTIAL',
+        );
+      }
+
+      const paidSoFar = vendorBill.vendorPayments.reduce(
+        (sum, p) => sum.plus(p.amount),
+        new Prisma.Decimal(0),
+      );
+      const outstanding = new Prisma.Decimal(vendorBill.grandTotal).minus(
+        paidSoFar,
+      );
+
+      if (outstanding.lessThanOrEqualTo(0)) {
+        throw new BadRequestException('Vendor bill ini sudah lunas');
+      }
+
+      const amount =
+        dto.amount !== undefined ? new Prisma.Decimal(dto.amount) : outstanding;
+
+      if (amount.lessThanOrEqualTo(0)) {
+        throw new BadRequestException(
+          'Jumlah pembayaran harus lebih besar dari 0',
+        );
+      }
+
+      if (amount.greaterThan(outstanding)) {
+        throw new BadRequestException(
+          `Jumlah pembayaran melebihi sisa tagihan vendor bill (sisa: ${outstanding.toFixed(2)})`,
+        );
+      }
+
+      const vendorPaymentNo = `VPAY-${Date.now()}`;
+      const newStatus = amount.greaterThanOrEqualTo(outstanding)
+        ? VendorBillStatus.PAID
+        : VendorBillStatus.PARTIAL;
+
       const vendorPayment = await tx.vendorPayment.create({
         data: {
           vendorPaymentNo,
@@ -178,6 +184,7 @@ export class VendorPaymentsService {
         Number(amount),
         cashBankCode,
         createdById,
+        tx,
       );
 
       return {

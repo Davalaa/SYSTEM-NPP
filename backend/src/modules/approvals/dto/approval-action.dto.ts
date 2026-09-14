@@ -1,15 +1,10 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 
+// `approverId` SENGAJA tidak ada di sini lagi — dulu diambil dari body
+// (bisa dipalsukan jadi user manapun). Sekarang selalu diambil dari
+// @CurrentUser() di controller, gak bisa diklaim lewat request.
 export class ApprovalActionDto {
-  @ApiPropertyOptional({
-    example: 'user-uuid-here',
-    description: 'ID user yang melakukan approve/reject',
-  })
-  @IsOptional()
-  @IsString()
-  approverId?: string;
-
   @ApiPropertyOptional({
     example: 'Disetujui',
   })

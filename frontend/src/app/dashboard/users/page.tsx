@@ -5,8 +5,11 @@ import Header from '@/components/Header';
 import UserForm from './_components/UserForm';
 import UserTable from './_components/UserTable';
 import OnlineUsersWidget from './_components/OnlineUsersWidget';
+import PendingPasswordResets from './_components/PendingPasswordResets';
+import AuditLogPanel from './_components/AuditLogPanel';
 import ExportButtons from '@/components/ExportButtons';
 import api from '@/lib/api';
+import { getUser } from '@/lib/auth';
 import type { User } from '@/lib/types';
 
 export default function UsersPage() {
@@ -74,6 +77,8 @@ export default function UsersPage() {
       <Header title="Manajemen User" />
 
       <div className="p-6">
+        {getUser()?.role === 'SUPERADMIN' && <PendingPasswordResets />}
+        {getUser()?.role === 'SUPERADMIN' && <AuditLogPanel />}
         <OnlineUsersWidget />
 
         <div className="mb-4 flex items-center justify-between">

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
+import { getUser } from '@/lib/auth';
 import type { User, Role } from '@/lib/types';
 
 interface Props {
@@ -21,6 +22,11 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Ganti password (termasuk waktu edit user lain) cuma boleh SUPERADMIN —
+  // field-nya disembunyikan sama sekali di form edit buat role selain itu,
+  // biar gak ada yang isi lalu ditolak backend. Tetap tampil pas Tambah User
+  // baru karena password awal wajib diisi siapa pun yang boleh buat user.
+  const canSetPassword = !initial || getUser()?.role === 'SUPERADMIN';
 
   useEffect(() => {
     api.get('/users/roles').then((res) => setRoles(res.data));
@@ -114,18 +120,26 @@ export default function UserForm({ initial, onSubmit, onCancel }: Props) {
             />
           </div>
 
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
-              {initial ? 'Password Baru (kosongkan jika tidak diubah)' : 'Password*'}
-            </label>
-            <input
-              type="password"
-              value={form.password}
-              onChange={(e) => set('password', e.target.value)}
-              placeholder="Min. 8 karakter"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
-            />
-          </div>
+          {canSetPassword && (
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                {initial ? 'Password Baru (kosongkan jika tidak diubah)' : 'Password*'}
+              </label>
+              <input
+                type="password"
+                value={form.password}
+                onChange={(e) => set('password', e.target.value)}
+                placeholder="Min. 8 karakter, ada huruf besar/kecil, angka & simbol"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+          )}
+          {initial && !canSetPassword && (
+            <p className="text-xs text-gray-400">
+              Cuma SUPERADMIN yang bisa mengubah password. Kalau user ini lupa password,
+              arahkan ke halaman &quot;Lupa Password&quot; di halaman login.
+            </p>
+          )}
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">

@@ -2,7 +2,7 @@ import { OpeningBalanceService } from './opening-balance.service';
 import { OpeningBalanceItemsService } from '../opening-balance-items/opening-balance-items.service';
 import { ReportsService } from '../reports/reports.service';
 import { AccountingService } from '../accounting/accounting.service';
-import { testPrisma, ensureChartOfAccountsSeeded } from '../../../test/integration/db';
+import { testPrisma, testAuditLogService, ensureChartOfAccountsSeeded } from '../../../test/integration/db';
 
 // Test end-to-end: OpeningBalanceService.setCashAccounts() -> jurnal GL
 // sungguhan (refType OPENING_BALANCE, Dr Bank / Cr Laba Belum Dibagi) ->
@@ -14,7 +14,7 @@ import { testPrisma, ensureChartOfAccountsSeeded } from '../../../test/integrati
 describe('OpeningBalance cash accounts + pengaruhnya ke Neraca & Cashflow (integration)', () => {
   const openingBalanceItemsService = new OpeningBalanceItemsService(testPrisma as any);
   const accountingService = new AccountingService(testPrisma as any, openingBalanceItemsService);
-  const openingBalanceService = new OpeningBalanceService(testPrisma as any, accountingService);
+  const openingBalanceService = new OpeningBalanceService(testPrisma as any, accountingService, testAuditLogService);
   const reportsService = new ReportsService(
     testPrisma as any,
     openingBalanceService,

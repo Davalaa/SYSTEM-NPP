@@ -2,12 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { CreateFixedAssetDto } from './dto/create-fixed-asset.dto';
+import { AuditLogService } from '../audit-log/audit-log.service';
 
 @Injectable()
 export class FixedAssetsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounting: AccountingService,
+    private readonly auditLog: AuditLogService,
   ) {}
 
   async findAll() {
@@ -38,44 +40,53 @@ export class FixedAssetsService {
         ? dto.initialAccumulatedDepreciation ?? 0
         : 0;
 
-    const asset = await this.prisma.fixedAsset.create({
-      data: {
-        name: dto.name,
-        accountCode: dto.accountCode,
-        accountName: dto.accountName,
-        source: dto.source,
-        acquisitionDate,
-        acquisitionCost: dto.acquisitionCost,
-        initialAccumulatedDepreciation,
-        cashBankAccountId: dto.source === 'NEW_PURCHASE' ? dto.cashBankAccountId : undefined,
-        note: dto.note,
-        createdById,
-      },
-    });
+    const asset = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.fixedAsset.create({
+        data: {
+          name: dto.name,
+          accountCode: dto.accountCode,
+          accountName: dto.accountName,
+          source: dto.source,
+          acquisitionDate,
+          acquisitionCost: dto.acquisitionCost,
+          initialAccumulatedDepreciation,
+          cashBankAccountId: dto.source === 'NEW_PURCHASE' ? dto.cashBankAccountId : undefined,
+          note: dto.note,
+          createdById,
+        },
+      });
 
-    if (dto.source === 'NEW_PURCHASE') {
-      // Auto journal: Dr Akun Aset / Cr Bank spesifik (fallback Bank BNI)
-      await this.accounting.journalFixedAssetPurchase(
-        asset.id,
-        asset.accountCode,
-        Number(asset.acquisitionCost),
-        asset.name,
-        acquisitionDate,
-        createdById,
-        cashBankCode,
-      );
-    } else {
-      // Auto journal: Saldo Awal — Dr Akun Aset / Cr Akumulasi Penyusutan + Cr Laba Belum Dibagi
-      await this.accounting.journalFixedAssetOpeningBalance(
-        asset.id,
-        asset.accountCode,
-        Number(asset.acquisitionCost),
-        Number(asset.initialAccumulatedDepreciation),
-        asset.name,
-        acquisitionDate,
-        createdById,
-      );
-    }
+      // Auto journal — di DALAM transaksi ini (pakai `tx`) supaya aset +
+      // jurnalnya rollback bareng-bareng kalau salah satunya gagal (kode
+      // akun salah, guard isPostable, dll), bukan nyisain aset tanpa jurnal.
+      if (dto.source === 'NEW_PURCHASE') {
+        // Dr Akun Aset / Cr Bank spesifik (fallback Bank BNI)
+        await this.accounting.journalFixedAssetPurchase(
+          created.id,
+          created.accountCode,
+          Number(created.acquisitionCost),
+          created.name,
+          acquisitionDate,
+          createdById,
+          cashBankCode,
+          tx,
+        );
+      } else {
+        // Saldo Awal — Dr Akun Aset / Cr Akumulasi Penyusutan + Cr Laba Belum Dibagi
+        await this.accounting.journalFixedAssetOpeningBalance(
+          created.id,
+          created.accountCode,
+          Number(created.acquisitionCost),
+          Number(created.initialAccumulatedDepreciation),
+          created.name,
+          acquisitionDate,
+          createdById,
+          tx,
+        );
+      }
+
+      return created;
+    });
 
     return {
       message: 'Aset tetap berhasil dicatat dan jurnal otomatis dibuat',
@@ -83,18 +94,33 @@ export class FixedAssetsService {
     };
   }
 
-  async remove(id: string) {
+  async remove(id: string, actingUser: { id: string; name: string }) {
     const asset = await this.prisma.fixedAsset.findUnique({ where: { id } });
     if (!asset) throw new NotFoundException('Aset tetap tidak ditemukan');
 
-    const journals = await this.prisma.journalEntry.findMany({
-      where: { refType: 'FIXED_ASSET', refId: id },
+    // Dibungkus $transaction — lihat catatan sama di ManualExpensesService.remove().
+    await this.prisma.$transaction(async (tx) => {
+      await tx.journalEntry.deleteMany({
+        where: { refType: 'FIXED_ASSET', refId: id },
+      });
+      await tx.fixedAsset.delete({ where: { id } });
+      await this.auditLog.log({
+        entityType: 'FIXED_ASSET',
+        entityId: id,
+        action: 'DELETE',
+        userId: actingUser.id,
+        userName: actingUser.name,
+        summary: `Menghapus aset tetap "${asset.name}" senilai ${Number(asset.acquisitionCost).toLocaleString('id-ID')} (akun ${asset.accountCode})`,
+        metadata: {
+          name: asset.name,
+          accountCode: asset.accountCode,
+          acquisitionCost: Number(asset.acquisitionCost),
+          acquisitionDate: asset.acquisitionDate,
+        },
+        tx,
+      });
     });
-    for (const j of journals) {
-      await this.prisma.journalEntry.delete({ where: { id: j.id } });
-    }
 
-    await this.prisma.fixedAsset.delete({ where: { id } });
     return { message: 'Aset tetap dihapus beserta jurnalnya' };
   }
 }

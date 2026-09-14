@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -292,24 +293,15 @@ export class QuotationsService {
   }
 
   async submitApproval(id: string, requestedById: string) {
-    if (!requestedById) {
-      throw new BadRequestException('Diminta Oleh (requestedById) wajib diisi');
-    }
-
+    // requestedById sekarang selalu dari @CurrentUser() di controller (user
+    // yang login sudah pasti valid lewat JWT), jadi gak perlu lagi cek
+    // existensinya manual ke tabel user di sini.
     const quotation = await this.findOne(id);
 
     if (quotation.status !== QuotationStatus.DRAFT) {
       throw new BadRequestException(
         'Hanya quotation DRAFT yang bisa diajukan approval',
       );
-    }
-
-    const requester = await this.prisma.user.findUnique({
-      where: { id: requestedById },
-    });
-
-    if (!requester) {
-      throw new BadRequestException('User/requester tidak ditemukan');
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -334,13 +326,29 @@ export class QuotationsService {
   async approve(id: string, approvedById: string) {
     const quotation = await this.findOne(id);
 
-    if (quotation.status !== QuotationStatus.WAITING_APPROVAL) {
-      throw new BadRequestException(
-        'Hanya quotation WAITING_APPROVAL yang bisa disetujui',
+    // Cegah self-approval: yang bikin quotation gak boleh nyetujuin punya
+    // sendiri — approval mesti dari orang lain.
+    if (quotation.createdById === approvedById) {
+      throw new ForbiddenException(
+        'Tidak bisa menyetujui quotation yang dibuat sendiri',
       );
     }
 
     return this.prisma.$transaction(async (tx) => {
+      // Kunci baris quotation ini dulu (FOR UPDATE), baru validasi ULANG
+      // statusnya di dalam transaksi — supaya approve+reject yang ditembak
+      // bersamaan gak dua-duanya lolos (request kedua nunggu, lalu ketolak
+      // karena status udah berubah).
+      await tx.$queryRaw`SELECT id FROM quotations WHERE id = ${id} FOR UPDATE`;
+
+      const current = await tx.quotation.findUnique({ where: { id } });
+      if (!current) throw new NotFoundException('Quotation tidak ditemukan');
+      if (current.status !== QuotationStatus.WAITING_APPROVAL) {
+        throw new BadRequestException(
+          'Hanya quotation WAITING_APPROVAL yang bisa disetujui',
+        );
+      }
+
       const updatedQuotation = await tx.quotation.update({
         where: { id },
         data: {
@@ -392,16 +400,20 @@ export class QuotationsService {
     });
   }
 
-  async reject(id: string) {
+  async reject(id: string, rejectedById: string) {
     const quotation = await this.findOne(id);
 
-    if (quotation.status !== QuotationStatus.WAITING_APPROVAL) {
-      throw new BadRequestException(
-        'Hanya quotation WAITING_APPROVAL yang bisa ditolak',
-      );
-    }
-
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM quotations WHERE id = ${id} FOR UPDATE`;
+
+      const current = await tx.quotation.findUnique({ where: { id } });
+      if (!current) throw new NotFoundException('Quotation tidak ditemukan');
+      if (current.status !== QuotationStatus.WAITING_APPROVAL) {
+        throw new BadRequestException(
+          'Hanya quotation WAITING_APPROVAL yang bisa ditolak',
+        );
+      }
+
       const updatedQuotation = await tx.quotation.update({
         where: { id },
         data: {
@@ -429,7 +441,7 @@ export class QuotationsService {
         await this.approvalsService.markResolvedByReference(
           approval.id,
           ApprovalAction.REJECT,
-          undefined,
+          rejectedById,
           undefined,
           tx,
         );

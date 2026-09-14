@@ -9,10 +9,11 @@ interface Props {
   onManageUnits: (product: Product) => void;
 }
 
-function formatRupiah(value: number) {
-  return value.toLocaleString('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
+function formatRupiah(value: number | string) {
+  const num = Number(value) || 0;
+  // Format to standard Indonesian number format with dots (e.g. 72.500)
+  // We can add 'Rp' prefix if needed, but user just asked for dots.
+  return num.toLocaleString('id-ID', {
     maximumFractionDigits: 0,
   });
 }

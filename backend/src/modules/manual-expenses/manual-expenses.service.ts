@@ -2,12 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { CreateManualExpenseDto } from './dto/create-manual-expense.dto';
+import { AuditLogService } from '../audit-log/audit-log.service';
 
 @Injectable()
 export class ManualExpensesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounting: AccountingService,
+    private readonly auditLog: AuditLogService,
   ) {}
 
   async findAll() {
@@ -58,18 +60,39 @@ export class ManualExpensesService {
     };
   }
 
-  async remove(id: string) {
+  async remove(id: string, actingUser: { id: string; name: string }) {
     const e = await this.prisma.manualExpense.findUnique({ where: { id } });
     if (!e) throw new NotFoundException('Data pengeluaran tidak ditemukan');
 
-    const journals = await this.prisma.journalEntry.findMany({
-      where: { refType: 'MANUAL_EXPENSE', refId: id },
+    // Dibungkus $transaction — sebelumnya hapus jurnal & hapus data
+    // pengeluaran ini dua query terpisah, jadi kalau crash di tengah bisa
+    // nyisain salah satu (jurnal kehapus tapi datanya masih ada, atau
+    // sebaliknya). Sekarang dua-duanya sukses/gagal bareng, termasuk
+    // audit log-nya (satu-satunya jejak yang tersisa setelah data ini
+    // hilang permanen).
+    await this.prisma.$transaction(async (tx) => {
+      await tx.journalEntry.deleteMany({
+        where: { refType: 'MANUAL_EXPENSE', refId: id },
+      });
+      await tx.manualExpense.delete({ where: { id } });
+      await this.auditLog.log({
+        entityType: 'MANUAL_EXPENSE',
+        entityId: id,
+        action: 'DELETE',
+        userId: actingUser.id,
+        userName: actingUser.name,
+        summary: `Menghapus pengeluaran "${e.description}" sebesar ${Number(e.amount).toLocaleString('id-ID')} (akun ${e.accountCode})`,
+        metadata: {
+          date: e.date,
+          description: e.description,
+          accountCode: e.accountCode,
+          accountName: e.accountName,
+          amount: Number(e.amount),
+        },
+        tx,
+      });
     });
-    for (const j of journals) {
-      await this.prisma.journalEntry.delete({ where: { id: j.id } });
-    }
 
-    await this.prisma.manualExpense.delete({ where: { id } });
     return { message: 'Pengeluaran dihapus beserta jurnalnya' };
   }
 }

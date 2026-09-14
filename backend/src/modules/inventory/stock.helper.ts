@@ -98,6 +98,14 @@ export async function stockOut(tx: Tx, params: StockOutParams) {
   const label = params.productName ?? params.productId;
   const batchNumber = params.batchNumber?.trim() || null;
 
+  // Kunci baris saldo stok ini dulu (FOR UPDATE) sebelum divalidasi — tanpa
+  // ini, dua invoice buat produk+gudang yang sama yang dibuat nyaris
+  // bersamaan bisa sama-sama baca saldo yang sama, sama-sama lolos validasi
+  // "stok cukup", dan sama-sama motong stok → total kepotong melebihi yang
+  // sebenarnya ada (oversell / stok jadi minus). Sama kelas bug-nya dengan
+  // race condition nomor dokumen yang sudah diperbaiki 2026-07-20.
+  await tx.$queryRaw`SELECT quantity FROM stock_balances WHERE productId = ${params.productId} AND warehouseId = ${params.warehouseId} FOR UPDATE`;
+
   const balance = await tx.stockBalance.findUnique({
     where: {
       productId_warehouseId: {

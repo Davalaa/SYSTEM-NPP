@@ -24,15 +24,20 @@ async function bootstrap() {
     }),
   );
 
-  const config = new DocumentBuilder()
-    .setTitle('NPP AI Business System API')
-    .setDescription('Internal web-based business operating system API')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
+  // Swagger cuma dinyalain di luar production — di VPS ini bakal jadi
+  // daftar lengkap semua endpoint API buat siapa aja yang tau URL-nya
+  // kalau dibiarkan nyala terus.
+  if (process.env.NODE_ENV !== 'production') {
+    const config = new DocumentBuilder()
+      .setTitle('NPP AI Business System API')
+      .setDescription('Internal web-based business operating system API')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = process.env.APP_PORT || 5000;
   await app.listen(port);

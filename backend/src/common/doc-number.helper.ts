@@ -39,6 +39,21 @@ function getBulanKode(date: Date): string {
   return BULAN_ID[date.getMonth()];
 }
 
+// Whitelist tableName+fieldName yang boleh dipakai di query raw di bawah.
+// `tableName`/`fieldName` DITEMPEL LANGSUNG ke string SQL (bukan lewat
+// placeholder `?`) karena Prisma gak punya cara parameterize nama
+// tabel/kolom — makanya keduanya WAJIB divalidasi ke daftar tetap ini
+// dulu sebelum dipakai, supaya fungsi ini gak bisa disalahgunakan jadi SQL
+// injection kalau suatu saat ada pemanggil baru yang (sengaja/tidak)
+// mengoper nilai dari input user alih-alih literal hardcoded.
+const ALLOWED_DOC_TABLES: Record<string, string> = {
+  invoices: 'invoiceNo',
+  purchase_orders: 'purchaseOrderNo',
+  sales_orders: 'salesOrderNo',
+  vendor_bills: 'vendorBillNo',
+  quotations: 'quotationNo',
+};
+
 export interface DocNumberParams {
   /** Prisma client — WAJIB `tx` dari `$transaction`, bukan `this.prisma`.
    *  `SELECT ... FOR UPDATE` di bawah hanya efektif mengunci selama transaksi
@@ -87,6 +102,12 @@ export interface DocNumberParams {
  */
 export async function generateDocNo(params: DocNumberParams): Promise<string> {
   const { prisma, docCode, fieldName, tableName, date = new Date() } = params;
+
+  if (ALLOWED_DOC_TABLES[tableName] !== fieldName) {
+    throw new Error(
+      `generateDocNo: kombinasi tableName/fieldName tidak dikenal ("${tableName}"/"${fieldName}") — tolak demi mencegah SQL injection lewat raw query`,
+    );
+  }
 
   const mmyy   = getMmYy(date);
   const prefix  = `/${docCode}/${mmyy}`;   // mis. "/JL/0726"

@@ -5,6 +5,7 @@ import { stockIn } from '../inventory/stock.helper';
 import {
   testPrisma,
   testAccountingService,
+  testAuditLogService,
   ensureChartOfAccountsSeeded,
   createTestProduct,
   createTestCustomer,
@@ -19,8 +20,13 @@ import {
 // ikut teruji, bukan cuma logic yang di-isolasi.
 describe('Invoice creation & payment status flow (integration)', () => {
   const salesOrdersService = new SalesOrdersService(testPrisma as any);
-  const invoicesService = new InvoicesService(testPrisma as any, testAccountingService as any);
   const paymentsService = new PaymentsService(testPrisma as any, testAccountingService as any);
+  const invoicesService = new InvoicesService(
+    testPrisma as any,
+    testAccountingService as any,
+    paymentsService,
+    testAuditLogService,
+  );
 
   let productId: string;
   let customerId: string;

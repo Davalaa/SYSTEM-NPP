@@ -9,5 +9,6 @@ import { CompanySettingsModule } from '../company-settings/company-settings.modu
   imports: [AccountingModule, PdfModule, CompanySettingsModule],
   controllers: [VendorPaymentsController],
   providers: [VendorPaymentsService],
+  exports: [VendorPaymentsService],
 })
 export class VendorPaymentsModule {}

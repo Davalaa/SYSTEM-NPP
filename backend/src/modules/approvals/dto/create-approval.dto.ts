@@ -16,13 +16,9 @@ export class CreateApprovalDto {
   @IsString()
   referenceId: string;
 
-  @ApiPropertyOptional({
-    example: 'user-uuid-here',
-    description: 'ID user yang mengajukan approval',
-  })
-  @IsOptional()
-  @IsString()
-  requestedById?: string;
+  // `requestedById` SENGAJA tidak ada di sini — dulu diambil dari body
+  // (bisa dipalsukan jadi user manapun). Sekarang selalu diambil dari
+  // @CurrentUser() di controller.
 
   @ApiPropertyOptional({
     example: 'Approval percobaan untuk quotation',

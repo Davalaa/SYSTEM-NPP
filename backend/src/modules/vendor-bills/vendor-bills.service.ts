@@ -6,6 +6,7 @@ import {
 import { PurchaseOrderStatus, VendorBillStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
+import { VendorPaymentsService } from '../vendor-payments/vendor-payments.service';
 import { stockIn, stockOut } from '../inventory/stock.helper';
 import {
   getConversionFactor,
@@ -14,12 +15,15 @@ import {
 import { CreateVendorBillDto } from './dto/create-vendor-bill.dto';
 import { CreateVendorBillFromPurchaseOrderDto } from './dto/create-vendor-bill-from-purchase-order.dto';
 import { generateDocNo } from '../../common/doc-number.helper';
+import { AuditLogService } from '../audit-log/audit-log.service';
 
 @Injectable()
 export class VendorBillsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounting: AccountingService,
+    private readonly vendorPayments: VendorPaymentsService,
+    private readonly auditLog: AuditLogService,
   ) {}
 
   async findAll() {
@@ -239,22 +243,25 @@ export class VendorBillsService {
         });
       }
 
+      // Auto journal: Persediaan+PPN Masukan (D) vs Hutang Usaha (K) — di
+      // DALAM transaksi ini (pakai `tx`) supaya bill+stok+jurnal
+      // rollback bareng-bareng kalau ada yang gagal, bukan lagi jalan
+      // setelah transaksi commit.
+      await this.accounting.journalVendorBillCreated(
+        bill.id,
+        calculatedItems.map((item) => ({
+          subtotal: item.total,      // DPP per item (harga before PPN)
+          taxAmount: item.taxAmount, // PPN per item
+        })),
+        {
+          discount: Number(bill.discount),
+          createdById,
+          tx,
+        }
+      );
+
       return bill;
     });
-
-    // Auto journal: Persediaan+PPN Masukan (D) vs Hutang Usaha (K)
-    // calculatedItems sudah punya total (DPP) dan taxAmount terpisah.
-    await this.accounting.journalVendorBillCreated(
-      vendorBill.id,
-      calculatedItems.map((item) => ({
-        subtotal: item.total,      // DPP per item (harga before PPN)
-        taxAmount: item.taxAmount, // PPN per item
-      })),
-      {
-        discount: Number(vendorBill.discount),
-        createdById,
-      }
-    );
 
     return {
       message: 'Faktur vendor berhasil dicatat dan stok barang masuk ke gudang',
@@ -275,27 +282,6 @@ export class VendorBillsService {
     dto: CreateVendorBillFromPurchaseOrderDto,
     createdById: string,
   ) {
-    const purchaseOrder = await this.prisma.purchaseOrder.findUnique({
-      where: { id: purchaseOrderId },
-      include: {
-        vendor: true,
-        items: { include: { product: true } },
-      },
-    });
-
-    if (!purchaseOrder) {
-      throw new NotFoundException('Purchase order tidak ditemukan');
-    }
-
-    if (
-      purchaseOrder.status !== PurchaseOrderStatus.ORDERED &&
-      purchaseOrder.status !== PurchaseOrderStatus.PARTIALLY_RECEIVED
-    ) {
-      throw new BadRequestException(
-        'Vendor bill hanya bisa dibuat dari purchase order berstatus ORDERED atau PARTIALLY_RECEIVED',
-      );
-    }
-
     const warehouse = await this.prisma.warehouse.findUnique({
       where: { id: dto.warehouseId },
     });
@@ -303,96 +289,124 @@ export class VendorBillsService {
       throw new BadRequestException('Gudang tidak ditemukan');
     }
 
-    const poItemMap = new Map(purchaseOrder.items.map((i) => [i.id, i]));
-    for (const item of dto.items) {
-      if (!poItemMap.has(item.purchaseOrderItemId)) {
-        throw new BadRequestException(
-          `Item purchase order tidak ditemukan: ${item.purchaseOrderItemId}`,
-        );
-      }
-    }
-
-    // Sudah ditagih sebelumnya per baris PO (dari bill non-cancelled)
-    const previousBillItems = await this.prisma.vendorBillItem.findMany({
-      where: {
-        purchaseOrderItemId: {
-          in: purchaseOrder.items.map((i) => i.id),
-        },
-        vendorBill: { status: { not: VendorBillStatus.CANCELLED } },
-      },
-    });
-    const alreadyBilled = new Map<string, number>();
-    for (const bi of previousBillItems) {
-      if (!bi.purchaseOrderItemId) continue;
-      alreadyBilled.set(
-        bi.purchaseOrderItemId,
-        (alreadyBilled.get(bi.purchaseOrderItemId) ?? 0) +
-          (bi.baseQuantity || bi.quantity),
-      );
-    }
-
-    const calculatedItems = await Promise.all(
-      dto.items.map(async (item) => {
-        const poItem = poItemMap.get(item.purchaseOrderItemId)!;
-        const product = poItem.product;
-        const unit = item.unit || poItem.unit || product.unit;
-        const discountPct = item.discount ?? 0;
-        const lineTotal = item.quantity * item.price * (1 - discountPct / 100);
-        const taxRate = item.taxRate ?? 0;
-        const taxAmount = lineTotal * (taxRate / 100);
-        const factor = await getConversionFactor(
-          this.prisma,
-          poItem.productId,
-          unit,
-          product.name,
-        );
-        const baseQuantity = await resolveBaseQuantity(
-          this.prisma,
-          poItem.productId,
-          unit,
-          item.quantity,
-          product.name,
-        );
-
-        const alreadyQty = alreadyBilled.get(item.purchaseOrderItemId) ?? 0;
-        const remaining = (poItem.baseQuantity || poItem.quantity) - alreadyQty;
-        if (baseQuantity > remaining) {
-          throw new BadRequestException(
-            `Qty untuk ${product.name} melebihi sisa yang belum ditagih. Sisa: ${remaining}, diminta: ${baseQuantity}`,
-          );
-        }
-
-        return {
-          purchaseOrderItemId: item.purchaseOrderItemId,
-          productId: poItem.productId,
-          unit,
-          quantity: item.quantity,
-          baseQuantity,
-          basePrice: item.price / factor,
-          baseUnit: product.unit,
-          price: item.price,
-          discount: discountPct,
-          taxRate,
-          taxAmount,
-          expiryDate: new Date(item.expiryDate),
-          batchNumber: item.batchNumber.trim(),
-          total: lineTotal,
-        };
-      }),
-    );
-
-    const subtotal = calculatedItems.reduce((sum, i) => sum + i.total, 0);
-    const totalItemTax = calculatedItems.reduce(
-      (sum, i) => sum + i.taxAmount,
-      0,
-    );
-    const grandTotal = subtotal + totalItemTax;
-
     // Format: {seq}/VB/{MMYY} — contoh: 0012/VB/0726
     // Kode 'VB' = Vendor Bill dari PO, urut reset setiap bulan.
     const billDateFromPo = dto.billDate ? new Date(dto.billDate) : new Date();
 
     const vendorBill = await this.prisma.$transaction(async (tx) => {
+      // Kunci baris PO ini dulu (FOR UPDATE) SEBELUM baca "sudah ditagih
+      // berapa" — supaya dua vendor bill dari PO yang sama yang dibuat
+      // nyaris bersamaan gak dua-duanya baca sisa qty yang sama dan
+      // sama-sama lolos validasi (over-receipt melebihi PO aslinya).
+      await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${purchaseOrderId} FOR UPDATE`;
+
+      const purchaseOrder = await tx.purchaseOrder.findUnique({
+        where: { id: purchaseOrderId },
+        include: {
+          vendor: true,
+          items: { include: { product: true } },
+        },
+      });
+
+      if (!purchaseOrder) {
+        throw new NotFoundException('Purchase order tidak ditemukan');
+      }
+
+      if (
+        purchaseOrder.status !== PurchaseOrderStatus.ORDERED &&
+        purchaseOrder.status !== PurchaseOrderStatus.PARTIALLY_RECEIVED
+      ) {
+        throw new BadRequestException(
+          'Vendor bill hanya bisa dibuat dari purchase order berstatus ORDERED atau PARTIALLY_RECEIVED',
+        );
+      }
+
+      const poItemMap = new Map(purchaseOrder.items.map((i) => [i.id, i]));
+      for (const item of dto.items) {
+        if (!poItemMap.has(item.purchaseOrderItemId)) {
+          throw new BadRequestException(
+            `Item purchase order tidak ditemukan: ${item.purchaseOrderItemId}`,
+          );
+        }
+      }
+
+      // Sudah ditagih sebelumnya per baris PO (dari bill non-cancelled) —
+      // dibaca SETELAH lock, jadi angkanya gak basi.
+      const previousBillItems = await tx.vendorBillItem.findMany({
+        where: {
+          purchaseOrderItemId: {
+            in: purchaseOrder.items.map((i) => i.id),
+          },
+          vendorBill: { status: { not: VendorBillStatus.CANCELLED } },
+        },
+      });
+      const alreadyBilled = new Map<string, number>();
+      for (const bi of previousBillItems) {
+        if (!bi.purchaseOrderItemId) continue;
+        alreadyBilled.set(
+          bi.purchaseOrderItemId,
+          (alreadyBilled.get(bi.purchaseOrderItemId) ?? 0) +
+            (bi.baseQuantity || bi.quantity),
+        );
+      }
+
+      const calculatedItems = await Promise.all(
+        dto.items.map(async (item) => {
+          const poItem = poItemMap.get(item.purchaseOrderItemId)!;
+          const product = poItem.product;
+          const unit = item.unit || poItem.unit || product.unit;
+          const discountPct = item.discount ?? 0;
+          const lineTotal = item.quantity * item.price * (1 - discountPct / 100);
+          const taxRate = item.taxRate ?? 0;
+          const taxAmount = lineTotal * (taxRate / 100);
+          const factor = await getConversionFactor(
+            this.prisma,
+            poItem.productId,
+            unit,
+            product.name,
+          );
+          const baseQuantity = await resolveBaseQuantity(
+            this.prisma,
+            poItem.productId,
+            unit,
+            item.quantity,
+            product.name,
+          );
+
+          const alreadyQty = alreadyBilled.get(item.purchaseOrderItemId) ?? 0;
+          const remaining = (poItem.baseQuantity || poItem.quantity) - alreadyQty;
+          if (baseQuantity > remaining) {
+            throw new BadRequestException(
+              `Qty untuk ${product.name} melebihi sisa yang belum ditagih. Sisa: ${remaining}, diminta: ${baseQuantity}`,
+            );
+          }
+
+          return {
+            purchaseOrderItemId: item.purchaseOrderItemId,
+            productId: poItem.productId,
+            unit,
+            quantity: item.quantity,
+            baseQuantity,
+            basePrice: item.price / factor,
+            baseUnit: product.unit,
+            price: item.price,
+            discount: discountPct,
+            taxRate,
+            taxAmount,
+            expiryDate: new Date(item.expiryDate),
+            batchNumber: item.batchNumber.trim(),
+            total: lineTotal,
+          };
+        }),
+      );
+
+      const subtotal = calculatedItems.reduce((sum, i) => sum + i.total, 0);
+      const totalItemTax = calculatedItems.reduce(
+        (sum, i) => sum + i.taxAmount,
+        0,
+      );
+      const grandTotal = subtotal + totalItemTax;
+
       const vendorBillNo = await generateDocNo({
         prisma: tx,
         docCode: 'VB',
@@ -472,22 +486,23 @@ export class VendorBillsService {
         },
       });
 
+      // Auto journal: Persediaan+PPN Masukan (D) vs Hutang Usaha (K) — di
+      // DALAM transaksi ini (pakai `tx`), sama alasannya kayak di create().
+      await this.accounting.journalVendorBillCreated(
+        bill.id,
+        bill.items.map((item) => ({
+          subtotal: Number(item.total),      // DPP per item
+          taxAmount: Number(item.taxAmount), // PPN per item
+        })),
+        {
+          discount: Number(bill.discount),
+          createdById,
+          tx,
+        }
+      );
+
       return bill;
     });
-
-    // Auto journal: Persediaan+PPN Masukan (D) vs Hutang Usaha (K)
-    // vendorBill.items sudah punya total (DPP) dan taxAmount terpisah.
-    await this.accounting.journalVendorBillCreated(
-      vendorBill.id,
-      vendorBill.items.map((item) => ({
-        subtotal: Number(item.total),      // DPP per item
-        taxAmount: Number(item.taxAmount), // PPN per item
-      })),
-      {
-        discount: Number(vendorBill.discount),
-        createdById,
-      }
-    );
 
     return {
       message: 'Faktur vendor berhasil dicatat dan stok barang masuk ke gudang',
@@ -495,45 +510,22 @@ export class VendorBillsService {
     };
   }
 
-  async markPaid(id: string) {
-    const vendorBill = await this.findOne(id);
-
-    if (vendorBill.status !== VendorBillStatus.UNPAID) {
-      throw new BadRequestException(
-        'Hanya vendor bill dengan status UNPAID yang bisa ditandai PAID',
-      );
-    }
-
-    const updatedVendorBill = await this.prisma.vendorBill.update({
-      where: {
-        id,
-      },
-      data: {
-        status: VendorBillStatus.PAID,
-        paidAt: new Date(),
-      },
-      include: {
-        vendor: true,
-        createdBy: true,
-        purchaseOrder: {
-          include: {
-            items: {
-              include: {
-                product: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    return {
-      message: 'Vendor bill berhasil ditandai sebagai PAID',
-      vendorBill: updatedVendorBill,
-    };
+  /**
+   * "Tandai Lunas" — dulu ini cuma flip status ke PAID langsung tanpa bikin
+   * VendorPayment maupun jurnal sama sekali (Utang Supplier tetap nangkring
+   * di GL padahal bill ngaku lunas, dan begitu PAID, cancel() menolak
+   * membatalkannya — jadi utangnya "hilang" dari laporan tanpa jejak, tanpa
+   * ada uang yang beneran keluar). Sekarang didelegasikan ke
+   * VendorPaymentsService.createFromVendorBill dengan amount kosong
+   * (default: lunasi penuh sisa tagihan) — tetap satu klik, tapi beneran
+   * bikin VendorPayment + jurnal Bank/Utang Supplier, dan ikut proteksi
+   * race-condition yang sama.
+   */
+  async markPaid(id: string, createdById: string) {
+    return this.vendorPayments.createFromVendorBill(id, {}, createdById);
   }
 
-  async cancel(id: string) {
+  async cancel(id: string, actingUser?: { id: string; name: string }) {
     const vendorBill = await this.findOne(id);
 
     if (
@@ -633,6 +625,33 @@ export class VendorBillsService {
           });
         }
       }
+
+      // Balikin jurnal Persediaan/PPN Masukan vs Utang Supplier yang
+      // kebentuk pas vendor bill dibuat — di DALAM transaksi ini (pakai
+      // `tx`) supaya update status + reversal jurnal rollback bareng-bareng
+      // kalau ada yang gagal, bukan lagi jalan setelah transaksi commit.
+      await this.accounting.reverseJournalsByRef(
+        'VENDOR_BILL',
+        id,
+        `Vendor bill ${vendorBill.vendorBillNo} dibatalkan`,
+        actingUser?.id,
+        tx,
+      );
+
+      await this.auditLog.log({
+        entityType: 'VENDOR_BILL',
+        entityId: id,
+        action: 'CANCEL',
+        userId: actingUser?.id,
+        userName: actingUser?.name,
+        summary: `Membatalkan vendor bill ${vendorBill.vendorBillNo} (total ${Number(vendorBill.grandTotal).toLocaleString('id-ID')}) — jurnal Persediaan/Utang dibalik, stok dikembalikan`,
+        metadata: {
+          vendorBillNo: vendorBill.vendorBillNo,
+          grandTotal: Number(vendorBill.grandTotal),
+          statusSebelum: vendorBill.status,
+        },
+        tx,
+      });
 
       return updated;
     });

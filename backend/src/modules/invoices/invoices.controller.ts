@@ -126,13 +126,13 @@ export class InvoicesController {
   }
 
   @Post(':id/mark-paid')
-  markPaid(@Param('id') id: string) {
-    return this.invoicesService.markPaid(id);
+  markPaid(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.invoicesService.markPaid(id, user.id);
   }
 
   @Post(':id/cancel')
-  cancel(@Param('id') id: string) {
-    return this.invoicesService.cancel(id);
+  cancel(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.invoicesService.cancel(id, user);
   }
 
   @Patch(':id/close-with-adjustment')

@@ -111,16 +111,28 @@ export class ApprovalsService {
   }
 
   async approve(id: string, approverId?: string, note?: string) {
-    const approval = await this.findOne(id);
-
-    if (approval.status !== ApprovalStatus.PENDING) {
-      throw new BadRequestException('Approval ini sudah diproses');
-    }
+    // findOne() cuma buat mastiin ID-nya valid (404 kalau nggak ada) —
+    // status PENDING divalidasi ULANG di dalam transaksi di bawah (setelah
+    // lock), bukan dipercaya dari sini, supaya approve+reject yang ditembak
+    // bersamaan gak dua-duanya lolos.
+    await this.findOne(id);
 
     return this.prisma.$transaction(async (tx) => {
+      // Kunci baris ini dulu (FOR UPDATE) — approve/reject lain yang
+      // nembak ID yang sama harus antre nunggu transaksi ini kelar.
+      await tx.$queryRaw`SELECT id FROM approval_requests WHERE id = ${id} FOR UPDATE`;
+
+      const current = await tx.approvalRequest.findUnique({ where: { id } });
+      if (!current) {
+        throw new NotFoundException('Approval request tidak ditemukan');
+      }
+      if (current.status !== ApprovalStatus.PENDING) {
+        throw new BadRequestException('Approval ini sudah diproses');
+      }
+
       const updatedApproval = await tx.approvalRequest.update({
         where: {
-          id: approval.id,
+          id,
         },
         data: {
           status: ApprovalStatus.APPROVED,
@@ -129,7 +141,7 @@ export class ApprovalsService {
 
       await tx.approvalLog.create({
         data: {
-          approvalRequestId: approval.id,
+          approvalRequestId: id,
           approverId: this.toOptionalStringId(approverId),
           action: ApprovalAction.APPROVE,
           note: note ?? null,
@@ -141,16 +153,22 @@ export class ApprovalsService {
   }
 
   async reject(id: string, approverId?: string, note?: string) {
-    const approval = await this.findOne(id);
-
-    if (approval.status !== ApprovalStatus.PENDING) {
-      throw new BadRequestException('Approval ini sudah diproses');
-    }
+    await this.findOne(id);
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM approval_requests WHERE id = ${id} FOR UPDATE`;
+
+      const current = await tx.approvalRequest.findUnique({ where: { id } });
+      if (!current) {
+        throw new NotFoundException('Approval request tidak ditemukan');
+      }
+      if (current.status !== ApprovalStatus.PENDING) {
+        throw new BadRequestException('Approval ini sudah diproses');
+      }
+
       const updatedApproval = await tx.approvalRequest.update({
         where: {
-          id: approval.id,
+          id,
         },
         data: {
           status: ApprovalStatus.REJECTED,
@@ -159,7 +177,7 @@ export class ApprovalsService {
 
       await tx.approvalLog.create({
         data: {
-          approvalRequestId: approval.id,
+          approvalRequestId: id,
           approverId: this.toOptionalStringId(approverId),
           action: ApprovalAction.REJECT,
           note: note ?? null,

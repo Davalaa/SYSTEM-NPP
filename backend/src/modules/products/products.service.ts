@@ -178,24 +178,35 @@ export class ProductsService {
         const clash = await tx.productUnitConversion.findUnique({
           where: { productId_unitName: { productId: id, unitName: dto.unit } },
         });
+
         if (clash && !clash.isBase) {
-          throw new BadRequestException(
-            `Satuan "${dto.unit}" sudah terdaftar sebagai satuan konversi lain untuk produk ini`,
-          );
+          // Kita harus menghapus clash (satuan lama) karena satuan tersebut
+          // akan dijadikan satuan dasar (base) yang baru. Jika tidak dihapus,
+          // saat baseUnit diupdate ke nama ini, akan terjadi error P2002 Unique Constraint.
+          await tx.productUnitConversion.delete({ where: { id: clash.id } });
         }
 
-        await tx.productUnitConversion.upsert({
-          where: {
-            productId_unitName: { productId: id, unitName: current.unit },
-          },
-          update: { unitName: dto.unit },
-          create: {
-            productId: id,
-            unitName: dto.unit,
-            conversionFactor: 1,
-            isBase: true,
-          },
+        const baseUnit = await tx.productUnitConversion.findFirst({
+          where: { productId: id, isBase: true },
         });
+
+        if (baseUnit) {
+          // Update existing base unit
+          await tx.productUnitConversion.update({
+            where: { id: baseUnit.id },
+            data: { unitName: dto.unit },
+          });
+        } else {
+          // If the DB was inconsistent and didn't have a base unit, create one.
+          await tx.productUnitConversion.create({
+            data: {
+              productId: id,
+              unitName: dto.unit,
+              conversionFactor: 1,
+              isBase: true,
+            },
+          });
+        }
       }
 
       return tx.product.findUniqueOrThrow({

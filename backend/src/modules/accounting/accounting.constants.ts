@@ -270,6 +270,10 @@ export const ACC = {
   UTANG_SUPPLIER: '21010000',
   UANG_MUKA_PELANGGAN: '21020000',
   PPN_KELUARAN: '22062000',
+  // Kurang bayar hasil settlement PPN masuk sini dulu (bukan langsung ke
+  // Bank) — baru dibayar belakangan lewat Pengeluaran Manual, sama pola
+  // akrual→bayar seperti PPh 21/23/25/4(2)/PBB.
+  UTANG_PPN: '22060000',
 
   // Pendapatan
   PENJUALAN_MEDIS: '41010000',

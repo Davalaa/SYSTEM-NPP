@@ -1,6 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CreateQuotationDto } from './dto/create-quotation.dto';
 import { UpdateQuotationDto } from './dto/update-quotation.dto';
 import { QuotationsService } from './quotations.service';
@@ -12,16 +11,6 @@ import { PdfService } from '../pdf/pdf.service';
 import { buildQuotationPdf } from '../pdf/templates/quotation-template';
 import { CompanySettingsService } from '../company-settings/company-settings.service';
 import { RequireModule } from '../auth/decorators/require-module.decorator';
-
-class SubmitQuotationApprovalDto {
-  @ApiProperty({
-    example: 'user-uuid-here',
-    description: 'User yang meminta (requester). Wajib diisi.',
-  })
-  @IsNotEmpty({ message: 'Diminta Oleh wajib dipilih' })
-  @IsString()
-  requestedById: string;
-}
 
 @ApiTags('Quotations')
 @ApiBearerAuth()
@@ -55,11 +44,8 @@ export class QuotationsController {
   }
 
   @Post(':id/submit-approval')
-  submitApproval(
-    @Param('id') id: string,
-    @Body() body: SubmitQuotationApprovalDto,
-  ) {
-    return this.quotationsService.submitApproval(id, body.requestedById);
+  submitApproval(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.quotationsService.submitApproval(id, user.id);
   }
 
   @Post(':id/approve')
@@ -68,8 +54,8 @@ export class QuotationsController {
   }
 
   @Post(':id/reject')
-  reject(@Param('id') id: string) {
-    return this.quotationsService.reject(id);
+  reject(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.quotationsService.reject(id, user.id);
   }
 
   @Get(':id/pdf')

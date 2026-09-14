@@ -2,12 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { CreateManualIncomeDto } from './dto/create-manual-income.dto';
+import { AuditLogService } from '../audit-log/audit-log.service';
 
 @Injectable()
 export class ManualIncomeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounting: AccountingService,
+    private readonly auditLog: AuditLogService,
   ) {}
 
   async findAll() {
@@ -58,18 +60,34 @@ export class ManualIncomeService {
     };
   }
 
-  async remove(id: string) {
+  async remove(id: string, actingUser: { id: string; name: string }) {
     const i = await this.prisma.manualIncome.findUnique({ where: { id } });
     if (!i) throw new NotFoundException('Data pemasukan tidak ditemukan');
 
-    const journals = await this.prisma.journalEntry.findMany({
-      where: { refType: 'MANUAL_INCOME', refId: id },
+    // Dibungkus $transaction — lihat catatan sama di ManualExpensesService.remove().
+    await this.prisma.$transaction(async (tx) => {
+      await tx.journalEntry.deleteMany({
+        where: { refType: 'MANUAL_INCOME', refId: id },
+      });
+      await tx.manualIncome.delete({ where: { id } });
+      await this.auditLog.log({
+        entityType: 'MANUAL_INCOME',
+        entityId: id,
+        action: 'DELETE',
+        userId: actingUser.id,
+        userName: actingUser.name,
+        summary: `Menghapus pemasukan "${i.description}" sebesar ${Number(i.amount).toLocaleString('id-ID')} (akun ${i.accountCode})`,
+        metadata: {
+          date: i.date,
+          description: i.description,
+          accountCode: i.accountCode,
+          accountName: i.accountName,
+          amount: Number(i.amount),
+        },
+        tx,
+      });
     });
-    for (const j of journals) {
-      await this.prisma.journalEntry.delete({ where: { id: j.id } });
-    }
 
-    await this.prisma.manualIncome.delete({ where: { id } });
     return { message: 'Pemasukan dihapus beserta jurnalnya' };
   }
 }
