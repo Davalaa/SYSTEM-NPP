@@ -30,6 +30,8 @@ export default function CreateInvoiceModal({ order, onDone, onCancel }: Props) {
   );
   const [recipientName, setRecipientName] = useState('');
   const [subject, setSubject] = useState('');
+  const [introText, setIntroText] = useState(`Bersama ini kami PT NUSA PHARMA PERSADA menyampaikan tagihan pembayaran atas pengiriman barang sesuai Sales Order No. ${order.salesOrderNo} kepada ${order.customer.name}. Rincian tagihan sebagaimana terlampir.`);
+  const [paymentConditions, setPaymentConditions] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -46,6 +48,8 @@ export default function CreateInvoiceModal({ order, onDone, onCancel }: Props) {
         recipientName: recipientName || undefined,
         subject: subject || undefined,
         note: note || undefined,
+        introText: introText || undefined,
+        paymentConditions: paymentConditions || undefined,
       });
       onDone();
       router.push('/dashboard/invoices');
@@ -181,7 +185,33 @@ export default function CreateInvoiceModal({ order, onDone, onCancel }: Props) {
               onChange={(e) => setNote(e.target.value)}
               placeholder="Catatan invoice (opsional)"
               rows={2}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+              className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Teks Pengantar Surat
+            </label>
+            <textarea
+              value={introText}
+              onChange={(e) => setIntroText(e.target.value)}
+              placeholder="Default: Bersama ini kami PT NUSA PHARMA PERSADA menyampaikan tagihan..."
+              rows={2}
+              className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Kondisi Pembayaran
+            </label>
+            <textarea
+              value={paymentConditions}
+              onChange={(e) => setPaymentConditions(e.target.value)}
+              placeholder={`Kosongkan untuk pakai format default sistem:\n1. Pembayaran ditunggu paling lambat...\n2. Pembayaran melalui transfer Bank...\n3. Total tagihan: ${formatRupiah(order.grandTotal)}`}
+              rows={3}
+              className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>

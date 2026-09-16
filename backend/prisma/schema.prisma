@@ -430,6 +430,8 @@ model Quotation {
   tax           Decimal         @default(0) @db.Decimal(18, 2)
   grandTotal    Decimal         @default(0) @db.Decimal(18, 2)
   note          String?         @db.Text
+  introText     String?         @db.Text
+  offerConditions String?       @db.Text
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
@@ -581,6 +583,7 @@ model OotOrder {
   letterDate DateTime @default(now())
   vendorId   String
   note       String?  @db.Text
+  introText  String?  @db.Text
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -663,6 +666,8 @@ model Invoice {
   adjustmentNote  String?     @db.Text
   closedByUserId  String?
   closedAt        DateTime?
+  introText     String?       @db.Text
+  paymentConditions String?   @db.Text
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -970,6 +975,9 @@ model CompanySetting {
   bankAccountName String?
   bankAccountNo   String?
   logoBase64      String?  @db.LongText // data URL logo untuk kop surat PDF
+  stampBase64     String?  @db.LongText
+  signatureSphBase64     String?  @db.LongText
+  signatureInvoiceBase64 String?  @db.LongText
   city            String?  // kota penutup surat, mis. "Bekasi, 25 Juni 2026"
   signatoryName   String?  // nama penandatangan surat (Hormat Kami)
   signatoryTitle  String?  // jabatan penandatangan, mis. "General Manager"

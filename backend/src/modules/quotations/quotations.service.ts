@@ -114,6 +114,8 @@ export class QuotationsService {
           subtotal,
           grandTotal,
           note: dto.note,
+          introText: dto.introText,
+          offerConditions: dto.offerConditions,
           status: QuotationStatus.DRAFT,
           createdById,
           items: {
@@ -240,6 +242,8 @@ export class QuotationsService {
             subtotal,
             grandTotal,
             note: dto.note,
+            introText: dto.introText,
+            offerConditions: dto.offerConditions,
             items: {
               create: calculatedItems.map((item) => ({
                 productId: item.productId,
@@ -280,6 +284,8 @@ export class QuotationsService {
         discount: dto.discount,
         tax: dto.tax,
         note: dto.note,
+        introText: dto.introText,
+        offerConditions: dto.offerConditions,
       },
       include: {
         customer: true,

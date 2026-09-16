@@ -11,6 +11,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ConfirmSalesOrderDto } from './dto/confirm-sales-order.dto';
+import { CancelSalesOrderDto } from './dto/cancel-sales-order.dto';
 import { CreateSalesOrderDto } from './dto/create-sales-order.dto';
 import { UpdateSalesOrderDto } from './dto/update-sales-order.dto';
 import { SalesOrdersService } from './sales-orders.service';
@@ -150,7 +151,7 @@ export class SalesOrdersController {
   }
 
   @Post(':id/cancel')
-  cancel(@Param('id') id: string, @Body() body: ConfirmSalesOrderDto) {
+  cancel(@Param('id') id: string, @Body() body: CancelSalesOrderDto) {
     return this.salesOrdersService.cancel(id, body.note);
   }
 

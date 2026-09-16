@@ -60,6 +60,10 @@ export class CreateOotOrderDto {
   @IsString()
   note?: string;
 
+  @IsOptional()
+  @IsString()
+  introText?: string;
+
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })

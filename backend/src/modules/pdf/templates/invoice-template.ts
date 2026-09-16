@@ -52,6 +52,8 @@ interface InvoiceData {
   shippingCost?: number;
   grandTotal: number;
   note: string | null;
+  introText?: string | null;
+  paymentConditions?: string | null;
 }
 
 function formatNum(value: number): string {
@@ -138,7 +140,9 @@ export function buildInvoicePdf(
 
     { text: 'Dengan Hormat,', fontSize: PDF_FONT.note, lineHeight: 1.5, margin: [0, 10, 0, 3] },
     {
-      text: `Bersama ini kami ${info.companyName} menyampaikan tagihan pembayaran atas pengiriman barang sesuai Sales Order No. ${invoice.salesOrder.salesOrderNo} kepada ${invoice.customer.name}. Rincian tagihan sebagaimana terlampir.`,
+      text: invoice.introText && invoice.introText.trim() !== ''
+        ? invoice.introText
+        : `Bersama ini kami ${info.companyName} menyampaikan tagihan pembayaran atas pengiriman barang sesuai Sales Order No. ${invoice.salesOrder.salesOrderNo} kepada ${invoice.customer.name}. Rincian tagihan sebagaimana terlampir.`,
       alignment: 'justify',
       fontSize: PDF_FONT.note,
       lineHeight: 1.5,
@@ -146,20 +150,27 @@ export function buildInvoicePdf(
     },
 
     { text: 'Kondisi Pembayaran :', bold: true, fontSize: PDF_FONT.note, lineHeight: 1.5, margin: [0, 0, 0, 3] },
-    {
-      ol: [
-        invoice.dueDate
-          ? `Pembayaran ditunggu paling lambat tanggal ${formatDateLong(invoice.dueDate)}.`
-          : 'Pembayaran ditunggu segera setelah tagihan ini diterima.',
-        info.bankName && info.bankAccountNo
-          ? `Pembayaran melalui transfer Bank ${info.bankName} No. Rek ${info.bankAccountNo} an. ${info.bankAccountName ?? info.companyName}.`
-          : 'Pembayaran melalui transfer bank sesuai rekening yang tercantum pada lampiran.',
-        `Total tagihan: ${formatNum(Number(invoice.grandTotal))} (${terbilang(Number(invoice.grandTotal))}).`,
-      ],
-      fontSize: PDF_FONT.note,
-      lineHeight: 1.5,
-      margin: [0, 0, 0, 8],
-    },
+    invoice.paymentConditions && invoice.paymentConditions.trim() !== ''
+      ? {
+          text: invoice.paymentConditions,
+          fontSize: PDF_FONT.note,
+          lineHeight: 1.5,
+          margin: [0, 0, 0, 8],
+        }
+      : {
+          ol: [
+            invoice.dueDate
+              ? `Pembayaran ditunggu paling lambat tanggal ${formatDateLong(invoice.dueDate)}.`
+              : 'Pembayaran ditunggu segera setelah tagihan ini diterima.',
+            info.bankName && info.bankAccountNo
+              ? `Pembayaran melalui transfer Bank ${info.bankName} No. Rek ${info.bankAccountNo} an. ${info.bankAccountName ?? info.companyName}.`
+              : 'Pembayaran melalui transfer bank sesuai rekening yang tercantum pada lampiran.',
+            `Total tagihan: ${formatNum(Number(invoice.grandTotal))} (${terbilang(Number(invoice.grandTotal))}).`,
+          ],
+          fontSize: PDF_FONT.note,
+          lineHeight: 1.5,
+          margin: [0, 0, 0, 8],
+        },
 
     {
       text: 'Demikian surat pengantar tagihan ini kami sampaikan, atas perhatian dan kerjasamanya kami ucapkan terima kasih.',
@@ -171,27 +182,56 @@ export function buildInvoicePdf(
 
     { text: 'Hormat Kami,', fontSize: PDF_FONT.note, margin: [0, 0, 0, 2] },
     { text: cityDate, fontSize: PDF_FONT.note, margin: [0, 0, 0, 2] },
-    { text: info.companyName, bold: true, fontSize: PDF_FONT.note, margin: [0, 0, 0, 60] },
-    ...(info.signatoryName
+    { text: info.companyName, bold: true, fontSize: PDF_FONT.note, margin: [0, 0, 0, 80] },
+    ...(info.signatureInvoiceBase64 || info.stampBase64
       ? [
-        {
-          text: info.signatoryName,
-          bold: true,
-          fontSize: PDF_FONT.note,
-          decoration: 'underline' as const,
-        },
-        ...(info.signatoryTitle
-          ? [
-            {
-              text: info.signatoryTitle,
-              bold: true,
-              fontSize: PDF_FONT.note,
-              margin: [0, 3, 0, 0] as [number, number, number, number],
-            },
-          ]
-          : []),
-      ]
-      : [{ text: '(________________________)', fontSize: PDF_FONT.note }]),
+          {
+            margin: [0, -70, 0, 0] as [number, number, number, number],
+            stack: [
+              ...(info.stampBase64
+                ? [{ image: info.stampBase64, width: 130, margin: [0, 0, 0, 0] as [number, number, number, number] }]
+                : []),
+              ...(info.signatureInvoiceBase64
+                ? [{ image: info.signatureInvoiceBase64, width: 160, margin: info.stampBase64 ? [-15, -75, 0, 0] as [number, number, number, number] : [0, 10, 0, 0] as [number, number, number, number] }]
+                : []),
+            ],
+          },
+          {
+            text: info.signatoryName || '',
+            bold: true,
+            fontSize: PDF_FONT.note,
+            decoration: 'underline' as const,
+            margin: [0, 5, 0, 0] as [number, number, number, number],
+          },
+          ...(info.signatoryTitle
+            ? [
+                {
+                  text: info.signatoryTitle,
+                  bold: true,
+                  fontSize: PDF_FONT.note,
+                  margin: [0, 3, 0, 0] as [number, number, number, number],
+                },
+              ]
+            : []),
+        ]
+      : [
+          {
+            text: info.signatoryName || '(________________________)',
+            fontSize: PDF_FONT.note,
+            bold: true,
+            decoration: info.signatoryName ? 'underline' as const : undefined,
+          },
+          ...(info.signatoryTitle
+            ? [
+                {
+                  text: info.signatoryTitle,
+                  bold: true,
+                  fontSize: PDF_FONT.note,
+                  margin: [0, 3, 0, 0] as [number, number, number, number],
+                },
+              ]
+            : []),
+        ]),
   ];
 
   const letterPage: Content[] = [...letterBody];
@@ -245,6 +285,7 @@ export function buildInvoicePdf(
         text: item.batchNumber || '-',
         alignment: 'center',
         fontSize: PDF_FONT.tableCell,
+        margin: vCenter,
       },
     ];
   });
@@ -395,34 +436,69 @@ export function buildInvoicePdf(
         {
           width: '*',
           stack: [
-            { text: 'Hormat Kami,', alignment: 'center', fontSize: PDF_FONT.signature, margin: [0, 0, 0, 50] },
-            ...(info.signatoryName
+            { text: 'Hormat Kami,', alignment: 'center', fontSize: PDF_FONT.signature, margin: [0, 0, 0, (info.signatureInvoiceBase64 || info.stampBase64) ? 0 : 50] },
+            ...(info.signatureInvoiceBase64 || info.stampBase64
               ? [
-                {
-                  text: info.signatoryName,
-                  alignment: 'center' as const,
-                  fontSize: PDF_FONT.signature,
-                  bold: true,
-                  decoration: 'underline' as const,
-                },
-                ...(info.signatoryTitle
-                  ? [
-                    {
-                      text: info.signatoryTitle,
-                      alignment: 'center' as const,
-                      fontSize: PDF_FONT.companyInfo,
-                      margin: [0, 3, 0, 0] as [number, number, number, number],
-                    },
-                  ]
-                  : []),
-              ]
+                  {
+                    margin: [0, 10, 0, 0] as [number, number, number, number],
+                    stack: [
+                      ...(info.stampBase64
+                        ? [{ image: info.stampBase64, width: 130, alignment: 'center' as const, margin: [0, 0, 0, 0] as [number, number, number, number] }]
+                        : []),
+                      ...(info.signatureInvoiceBase64
+                        ? [{ image: info.signatureInvoiceBase64, width: 160, alignment: 'center' as const, margin: info.stampBase64 ? [-15, -75, 0, 0] as [number, number, number, number] : [0, 10, 0, 0] as [number, number, number, number] }]
+                        : []),
+                    ],
+                  },
+                  {
+                    text: info.signatoryName || '',
+                    alignment: 'center' as const,
+                    fontSize: PDF_FONT.signature,
+                    bold: true,
+                    decoration: 'underline' as const,
+                    margin: [0, 5, 0, 0] as [number, number, number, number],
+                  },
+                  ...(info.signatoryTitle
+                    ? [
+                        {
+                          text: info.signatoryTitle,
+                          alignment: 'center' as const,
+                          fontSize: PDF_FONT.companyInfo,
+                          margin: [0, 3, 0, 0] as [number, number, number, number],
+                        },
+                      ]
+                    : []),
+                ]
               : [
-                {
-                  text: '(________________________)',
-                  alignment: 'center' as const,
-                  fontSize: PDF_FONT.signature,
-                },
-              ]),
+                  ...(info.signatoryName
+                    ? [
+                        {
+                          text: info.signatoryName,
+                          alignment: 'center' as const,
+                          fontSize: PDF_FONT.signature,
+                          bold: true,
+                          decoration: 'underline' as const,
+                        },
+                        ...(info.signatoryTitle
+                          ? [
+                              {
+                                text: info.signatoryTitle,
+                                alignment: 'center' as const,
+                                fontSize: PDF_FONT.companyInfo,
+                                margin: [0, 3, 0, 0] as [number, number, number, number],
+                              },
+                            ]
+                          : []),
+                      ]
+                    : [
+                        {
+                          text: '(________________________)',
+                          alignment: 'center' as const,
+                          fontSize: PDF_FONT.signature,
+                        },
+                      ]),
+                ]
+            ),
           ],
         },
         { width: '30%', text: '' },

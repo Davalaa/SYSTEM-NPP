@@ -200,6 +200,8 @@ export class InvoicesService {
               cogsAmount: totalCogs,
               grandTotal,
               note: dto.note,
+              introText: dto.introText,
+              paymentConditions: dto.paymentConditions,
               createdById,
               items: {
                 create: salesOrder.items.map((item, idx) => {

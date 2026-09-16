@@ -140,6 +140,9 @@ export interface CompanySetting {
   signatoryTitle: string | null;
   sphSignatoryName: string | null;
   sphSignatoryTitle: string | null;
+  stampBase64: string | null;
+  signatureSphBase64: string | null;
+  signatureInvoiceBase64: string | null;
   // Tarif PPN default untuk produk baru
   defaultVatRate: number;
   vatEffectiveDate: string | null;
@@ -234,6 +237,8 @@ export interface Quotation {
   discount: number;
   tax: number;
   grandTotal: number;
+  introText?: string | null;
+  offerConditions?: string | null;
   items: QuotationItem[];
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;
@@ -328,6 +333,8 @@ export interface Invoice {
   cogsAmount?: number;
   grandTotal: number;
   note: string | null;
+  introText?: string | null;
+  paymentConditions?: string | null;
   // Nomor Seri Faktur Pajak dari e-Faktur DJP — diisi setelah invoice terbit
   nsfp: string | null;
   nsfpDate: string | null;
@@ -420,6 +427,7 @@ export interface OotOrder {
   vendorId: string;
   vendor: Pick<Vendor, 'id' | 'code' | 'name' | 'address' | 'phone'>;
   note: string | null;
+  introText?: string | null;
   items: OotOrderItem[];
   createdAt: string;
   createdBy: Pick<User, 'id' | 'name'> | null;

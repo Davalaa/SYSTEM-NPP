@@ -64,6 +64,23 @@ export class UpdateCompanySettingDto {
   @IsOptional()
   @IsString()
   sphSignatoryTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  logoBase64?: string;
+
+  @IsOptional()
+  @IsString()
+  stampBase64?: string;
+
+  @IsOptional()
+  @IsString()
+  signatureSphBase64?: string;
+
+  @IsOptional()
+  @IsString()
+  signatureInvoiceBase64?: string;
+
   // ── Tarif PPN Default ──────────────────────────────────────────────────────
   // Nilai dalam persen (mis. 11 untuk 11%). Minimal 0.
   // Perubahan ini berlaku untuk produk baru yang dibuat setelahnya —

@@ -46,6 +46,9 @@ export interface CompanyInfo {
   signatoryTitle?: string | null;
   sphSignatoryName?: string | null;
   sphSignatoryTitle?: string | null;
+  stampBase64?: string | null;
+  signatureSphBase64?: string | null;
+  signatureInvoiceBase64?: string | null;
 }
 
 export const FALLBACK_COMPANY: CompanyInfo = {

@@ -34,6 +34,9 @@ export default function SettingsPage() {
     vatEffectiveDate: '',
     sphSignatoryName: '',
     sphSignatoryTitle: '',
+    stampBase64: '',
+    signatureSphBase64: '',
+    signatureInvoiceBase64: '',
   });
 
   useEffect(() => {
@@ -62,6 +65,9 @@ export default function SettingsPage() {
           vatEffectiveDate: res.data.vatEffectiveDate
             ? new Date(res.data.vatEffectiveDate).toISOString().split('T')[0]
             : '',
+          stampBase64: res.data.stampBase64 ?? '',
+          signatureSphBase64: res.data.signatureSphBase64 ?? '',
+          signatureInvoiceBase64: res.data.signatureInvoiceBase64 ?? '',
         });
       })
       .finally(() => setLoading(false));
@@ -108,6 +114,22 @@ export default function SettingsPage() {
     } finally {
       setUploading(false);
     }
+  };
+
+  const handleRemoveBase64 = (field: 'stampBase64' | 'signatureSphBase64' | 'signatureInvoiceBase64') => {
+    setSetting((p) => (p ? { ...p, [field]: '' } : null));
+    setForm((p) => ({ ...p, [field]: '' }));
+  };
+
+  const handleBase64Upload = (field: 'stampBase64' | 'signatureSphBase64' | 'signatureInvoiceBase64', file: File | null) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target?.result as string;
+      setSetting((p) => (p ? { ...p, [field]: base64 } : null));
+      setForm((p) => ({ ...p, [field]: base64 }));
+    };
+    reader.readAsDataURL(file);
   };
 
   const inputCls =
@@ -378,35 +400,142 @@ export default function SettingsPage() {
               </div>
             </form>
 
-            <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
-              <p className="mb-3 text-sm font-semibold text-gray-800">
-                Logo Perusahaan
-              </p>
-              <div className="mb-4 flex h-40 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50">
-                {setting?.logoBase64 ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={setting.logoBase64}
-                    alt="Logo perusahaan"
-                    className="max-h-32 max-w-full object-contain"
-                  />
-                ) : (
-                  <p className="text-sm text-gray-400">
-                    Belum ada logo (memakai logo bawaan)
-                  </p>
-                )}
+            <div className="flex flex-col gap-6">
+              <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+                <p className="mb-3 text-sm font-semibold text-gray-800">
+                  Logo Perusahaan
+                </p>
+                <div className="mb-4 flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50">
+                  {setting?.logoBase64 ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={setting.logoBase64}
+                      alt="Logo perusahaan"
+                      className="max-h-24 max-w-full object-contain"
+                    />
+                  ) : (
+                    <p className="text-sm text-gray-400">Belum ada logo</p>
+                  )}
+                </div>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => handleLogoUpload(e.target.files?.[0] ?? null)}
+                  disabled={uploading}
+                  className="w-full text-xs text-gray-600 file:mr-2 file:rounded-lg file:border-0 file:bg-blue-50 file:px-2 file:py-1 file:text-xs file:font-medium file:text-blue-700 hover:file:bg-blue-100"
+                />
               </div>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => handleLogoUpload(e.target.files?.[0] ?? null)}
-                disabled={uploading}
-                className="w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100"
-              />
-              <p className="mt-2 text-xs text-gray-400">
-                PNG/JPG/WebP, maksimal 1 MB. Logo tampil di kop surat SPH dan
-                Invoice.
-              </p>
+
+              <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                  <p className="mb-3 text-sm font-semibold text-gray-800">
+                    Cap Perusahaan (Universal)
+                  </p>
+                  <div className="mb-4 flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 overflow-hidden relative">
+                    {setting?.stampBase64 ? (
+                      <>
+                        <img
+                          src={setting.stampBase64}
+                          alt="Cap perusahaan"
+                          className="max-h-24 max-w-full object-contain"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveBase64('stampBase64')}
+                          className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded hover:bg-red-600 text-xs"
+                        >
+                          Hapus
+                        </button>
+                      </>
+                    ) : (
+                      <p className="text-sm text-gray-400">Belum ada cap</p>
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => {
+                    handleBase64Upload('stampBase64', e.target.files?.[0] ?? null);
+                    e.target.value = '';
+                  }}
+                  className="w-full text-xs text-gray-600 file:mr-2 file:rounded-lg file:border-0 file:bg-blue-50 file:px-2 file:py-1 file:text-xs file:font-medium file:text-blue-700 hover:file:bg-blue-100"
+                />
+              </div>
+
+              <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                  <p className="mb-3 text-sm font-semibold text-gray-800">
+                    Tanda Tangan SPH
+                  </p>
+                  <div className="mb-4 flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 overflow-hidden relative">
+                    {setting?.signatureSphBase64 ? (
+                      <>
+                        <img
+                          src={setting.signatureSphBase64}
+                          alt="Ttd SPH"
+                          className="max-h-24 max-w-full object-contain"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveBase64('signatureSphBase64')}
+                          className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded hover:bg-red-600 text-xs"
+                        >
+                          Hapus
+                        </button>
+                      </>
+                    ) : (
+                      <p className="text-sm text-gray-400">Belum ada ttd</p>
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => {
+                    handleBase64Upload('signatureSphBase64', e.target.files?.[0] ?? null);
+                    e.target.value = '';
+                  }}
+                  className="w-full text-xs text-gray-600 file:mr-2 file:rounded-lg file:border-0 file:bg-blue-50 file:px-2 file:py-1 file:text-xs file:font-medium file:text-blue-700 hover:file:bg-blue-100"
+                />
+              </div>
+
+              <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                  <p className="mb-3 text-sm font-semibold text-gray-800">
+                    Tanda Tangan Invoice
+                  </p>
+                  <div className="mb-4 flex h-32 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 overflow-hidden relative">
+                    {setting?.signatureInvoiceBase64 ? (
+                      <>
+                        <img
+                          src={setting.signatureInvoiceBase64}
+                          alt="Ttd Invoice"
+                          className="max-h-24 max-w-full object-contain"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveBase64('signatureInvoiceBase64')}
+                          className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded hover:bg-red-600 text-xs"
+                        >
+                          Hapus
+                        </button>
+                      </>
+                    ) : (
+                      <p className="text-sm text-gray-400">Belum ada ttd</p>
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => {
+                    handleBase64Upload('signatureInvoiceBase64', e.target.files?.[0] ?? null);
+                    e.target.value = '';
+                  }}
+                  className="w-full text-xs text-gray-600 file:mr-2 file:rounded-lg file:border-0 file:bg-blue-50 file:px-2 file:py-1 file:text-xs file:font-medium file:text-blue-700 hover:file:bg-blue-100"
+                />
+              </div>
             </div>
           </div>
         )}

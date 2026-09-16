@@ -56,4 +56,18 @@ export class CreateInvoiceFromSalesOrderDto {
   @IsOptional()
   @IsString()
   note?: string;
+
+  @ApiPropertyOptional({
+    description: 'Teks pengantar di awal surat',
+  })
+  @IsOptional()
+  @IsString()
+  introText?: string;
+
+  @ApiPropertyOptional({
+    description: 'Kondisi Pembayaran',
+  })
+  @IsOptional()
+  @IsString()
+  paymentConditions?: string;
 }

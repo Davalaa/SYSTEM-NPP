@@ -54,6 +54,8 @@ interface QuotationData {
   tax: number;
   grandTotal: number;
   note: string | null;
+  introText?: string | null;
+  offerConditions?: string | null;
 }
 
 function formatRupiah(value: number): string {
@@ -131,25 +133,37 @@ export function buildQuotationPdf(
 
     { text: 'Dengan Hormat,', lineHeight: 1.5, margin: [0, 16, 0, 4] },
     {
-      text: `Bersama ini kami ${info.companyName} selaku Penyedia Produk Alat Kesehatan, Obat-Obatan, Linen, Gorden Rumah Sakit dan Jasa Kalibrasi Alat Kesehatan, ingin mengajukan penawaran harga untuk pemenuhan kebutuhan Bapak/Ibu di ${quotation.customer.name}. Terlampir penawaran harga produk dari kami :`,
+      text: quotation.introText && quotation.introText.trim() !== ''
+        ? quotation.introText
+        : `Bersama ini kami ${info.companyName} selaku Penyedia Produk Alat Kesehatan, Obat-Obatan, Linen, Gorden Rumah Sakit dan Jasa Kalibrasi Alat Kesehatan, ingin mengajukan penawaran harga untuk pemenuhan kebutuhan Bapak/Ibu di ${quotation.customer.name}. Terlampir penawaran harga produk dari kami :`,
       alignment: 'justify',
       lineHeight: 1.5,
       margin: [0, 0, 0, 12],
     },
 
     { text: 'Kondisi Penawaran :', bold: true, lineHeight: 1.5, margin: [0, 0, 0, 4] },
-    {
-      ol: [
-        `Harga sudah termasuk PPN ${Number(quotation.tax) > 0 ? Number(quotation.tax) : 11
-        }%.`,
-        info.bankName && info.bankAccountNo
-          ? `Pembayaran melalui transfer Bank ${info.bankName} No. Rek ${info.bankAccountNo} an. ${info.bankAccountName ?? info.companyName}.`
-          : 'Pembayaran melalui transfer bank sesuai rekening yang tercantum pada invoice.',
-        'Seluruh harga yang tercantum dapat berubah sewaktu-waktu.',
-      ],
-      lineHeight: 1.5,
-      margin: [0, 0, 0, 12],
-    },
+    ...(quotation.offerConditions && quotation.offerConditions.trim() !== ''
+      ? [
+          {
+            text: quotation.offerConditions,
+            lineHeight: 1.5,
+            margin: [0, 0, 0, 12] as [number, number, number, number],
+          },
+        ]
+      : [
+          {
+            ol: [
+              `Harga sudah termasuk PPN ${Number(quotation.tax) > 0 ? Number(quotation.tax) : 11
+              }%.`,
+              info.bankName && info.bankAccountNo
+                ? `Pembayaran melalui transfer Bank ${info.bankName} No. Rek ${info.bankAccountNo} an. ${info.bankAccountName ?? info.companyName}.`
+                : 'Pembayaran melalui transfer bank sesuai rekening yang tercantum pada invoice.',
+              'Seluruh harga yang tercantum dapat berubah sewaktu-waktu.',
+            ],
+            lineHeight: 1.5,
+            margin: [0, 0, 0, 12] as [number, number, number, number],
+          },
+        ]),
 
     {
       text: 'Demikian surat penawaran harga kami sampaikan, atas perhatian, dukungan dan kerjasamanya, kami ucapkan terima kasih.',
@@ -160,25 +174,54 @@ export function buildQuotationPdf(
 
     { text: 'Hormat Kami,', margin: [0, 0, 0, 2] },
     { text: cityDate, margin: [0, 0, 0, 2] },
-    { text: info.companyName, bold: true, margin: [0, 0, 0, 60] },
-    ...(info.sphSignatoryName || info.signatoryName
+    { text: info.companyName, bold: true, margin: [0, 0, 0, 80] },
+
+    ...(info.signatureSphBase64 || info.stampBase64
       ? [
-        {
-          text: info.sphSignatoryName || info.signatoryName || '',
-          bold: true,
-          decoration: 'underline' as const,
-        },
-        ...(info.sphSignatoryTitle || info.signatoryTitle
-          ? [
-            {
-              text: info.sphSignatoryTitle || info.signatoryTitle || '',
-              bold: true,
-              margin: [0, 3, 0, 0] as [number, number, number, number],
-            },
-          ]
-          : []),
-      ]
-      : [{ text: '(________________________)' }]),
+          {
+            // Pindahkan posisi gambar ke atas sedikit (menimpa area kosong)
+            margin: [0, -70, 0, 0] as [number, number, number, number],
+            stack: [
+              ...(info.stampBase64
+                ? [{ image: info.stampBase64, width: 130, margin: [0, 0, 0, 0] as [number, number, number, number] }]
+                : []),
+              ...(info.signatureSphBase64
+                ? [{ image: info.signatureSphBase64, width: 160, margin: info.stampBase64 ? [-15, -75, 0, 0] as [number, number, number, number] : [0, 10, 0, 0] as [number, number, number, number] }]
+                : []),
+            ],
+          },
+          {
+            text: info.sphSignatoryName || info.signatoryName || '',
+            bold: true,
+            decoration: 'underline' as const,
+            margin: [0, 5, 0, 0] as [number, number, number, number],
+          },
+          ...(info.sphSignatoryTitle || info.signatoryTitle
+            ? [
+                {
+                  text: info.sphSignatoryTitle || info.signatoryTitle || '',
+                  bold: true,
+                  margin: [0, 3, 0, 0] as [number, number, number, number],
+                },
+              ]
+            : []),
+        ]
+      : [
+          {
+            text: info.sphSignatoryName || info.signatoryName || '(________________________)',
+            bold: true,
+            decoration: (info.sphSignatoryName || info.signatoryName) ? 'underline' as const : undefined,
+          },
+          ...(info.sphSignatoryTitle || info.signatoryTitle
+            ? [
+                {
+                  text: info.sphSignatoryTitle || info.signatoryTitle || '',
+                  bold: true,
+                  margin: [0, 3, 0, 0] as [number, number, number, number],
+                },
+              ]
+            : []),
+        ]),
   ];
 
   // ─── Halaman 2: Lampiran (tabel item) ──────────────────────────────

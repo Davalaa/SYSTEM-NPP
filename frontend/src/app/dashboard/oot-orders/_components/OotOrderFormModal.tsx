@@ -47,6 +47,7 @@ export default function OotOrderFormModal({ onDone, onCancel }: Props) {
   const [docCode, setDocCode] = useState<string>(DOC_PRESETS[0].code);
   const [docTitle, setDocTitle] = useState<string>(DOC_PRESETS[0].title);
   const [note, setNote] = useState('');
+  const [introText, setIntroText] = useState('Mengajukan pesanan obat mengandung Obat-Obat Tertentu kepada :');
   const [items, setItems] = useState<ItemRow[]>([emptyRow()]);
 
   const [loading, setLoading] = useState(false);
@@ -128,6 +129,7 @@ export default function OotOrderFormModal({ onDone, onCancel }: Props) {
       docCode: docCode.trim(),
       docTitle: docTitle.trim(),
       note: note || undefined,
+      introText: introText || undefined,
       items: validItems.map((it) => ({
         productId: it.productId || undefined,
         namaObat: it.namaObat.trim(),
@@ -350,6 +352,19 @@ export default function OotOrderFormModal({ onDone, onCancel }: Props) {
             onChange={(e) => setNote(e.target.value)}
             rows={2}
             placeholder="Catatan (opsional)"
+            className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+          />
+        </div>
+
+        <div className="mt-4">
+          <label className="mb-1 block text-sm font-medium text-gray-700">
+            Teks Pengantar Surat
+          </label>
+          <textarea
+            value={introText}
+            onChange={(e) => setIntroText(e.target.value)}
+            rows={2}
+            placeholder="Default: Mengajukan pesanan obat mengandung Obat-Obat Tertentu kepada :"
             className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
           />
         </div>

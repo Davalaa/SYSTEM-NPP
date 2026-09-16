@@ -26,6 +26,7 @@ interface OotOrderData {
   vendor: { name: string; address: string | null; phone: string | null };
   items: OotOrderItem[];
   note?: string | null;
+  introText?: string | null;
 }
 
 function formatDate(date: Date | string | null | undefined): string {
@@ -89,7 +90,9 @@ export function buildOotOrderPdf(
     labelRow('Jabatan', 'Apoteker Penanggung Jawab (APJ)'),
 
     {
-      text: 'Mengajukan pesanan obat mengandung Obat-Obat Tertentu kepada :',
+      text: order.introText && order.introText.trim() !== ''
+        ? order.introText
+        : 'Mengajukan pesanan obat mengandung Obat-Obat Tertentu kepada :',
       fontSize: PDF_FONT.note,
       margin: [0, 14, 0, 6],
     },

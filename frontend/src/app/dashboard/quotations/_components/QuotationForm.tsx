@@ -62,6 +62,8 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
     tax: initial ? Number(initial.tax) : 11,
     discount: initial ? Number(initial.discount) : 0,
     note: initial?.note ?? '',
+    introText: initial?.introText ?? 'Bersama ini kami PT NUSA PHARMA PERSADA selaku Penyedia Produk Alat Kesehatan, Obat-Obatan, Linen, Gorden Rumah Sakit dan Jasa Kalibrasi Alat Kesehatan, ingin mengajukan penawaran harga untuk pemenuhan kebutuhan Bapak/Ibu. Terlampir penawaran harga produk dari kami :',
+    offerConditions: initial?.offerConditions ?? '1. Harga sudah termasuk PPN 11%.\n2. Pembayaran melalui transfer bank sesuai rekening yang tercantum pada invoice.\n3. Seluruh harga yang tercantum dapat berubah sewaktu-waktu.',
   });
 
   const [items, setItems] = useState<LineItem[]>(
@@ -221,6 +223,8 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
       tax: Number(form.tax || 0),
       discount: Number(form.discount || 0),
       note: form.note || undefined,
+      introText: form.introText || undefined,
+      offerConditions: form.offerConditions || undefined,
       items: items.map((item) => ({
         productId: item.productId,
         unit: item.unit || '',
@@ -358,6 +362,32 @@ export default function QuotationForm({ initial, onSubmit, onCancel }: Props) {
               value={form.discount}
               onChange={(v) => setForm_('discount', Number(v))}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="col-span-2">
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Teks Pengantar Surat
+            </label>
+            <textarea
+              value={form.introText}
+              onChange={(e) => setForm_('introText', e.target.value)}
+              placeholder="Default: Bersama ini kami PT NUSA PHARMA PERSADA selaku Penyedia Produk Alat Kesehatan..."
+              rows={2}
+              className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="col-span-2">
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Kondisi Penawaran
+            </label>
+            <textarea
+              value={form.offerConditions}
+              onChange={(e) => setForm_('offerConditions', e.target.value)}
+              placeholder="1. Harga sudah termasuk PPN 11%..."
+              rows={3}
+              className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>

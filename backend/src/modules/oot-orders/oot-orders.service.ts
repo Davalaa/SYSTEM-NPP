@@ -80,6 +80,7 @@ export class OotOrdersService {
           letterDate,
           vendorId: dto.vendorId,
           note: dto.note,
+          introText: dto.introText,
           createdById,
           items: {
             create: dto.items.map((item) => ({

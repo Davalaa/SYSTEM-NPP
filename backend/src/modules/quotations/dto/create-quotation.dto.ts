@@ -117,6 +117,22 @@ export class CreateQuotationDto {
   @IsString()
   note?: string;
 
+  @ApiPropertyOptional({
+    example: 'Bersama ini kami PT NUSA PHARMA PERSADA...',
+    description: 'Teks pengantar di awal surat',
+  })
+  @IsOptional()
+  @IsString()
+  introText?: string;
+
+  @ApiPropertyOptional({
+    example: '1. Harga sudah termasuk PPN 11%.\n2. Seluruh harga dapat berubah sewaktu-waktu.',
+    description: 'Kondisi penawaran',
+  })
+  @IsOptional()
+  @IsString()
+  offerConditions?: string;
+
   @ApiProperty({
     type: [CreateQuotationItemDto],
     example: [
