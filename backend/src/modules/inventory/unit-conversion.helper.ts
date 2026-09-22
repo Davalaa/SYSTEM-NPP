@@ -14,11 +14,23 @@ export async function getConversionFactor(
   unitName: string,
   productName?: string,
 ): Promise<number> {
-  const conversion = await client.productUnitConversion.findUnique({
-    where: {
-      productId_unitName: { productId, unitName },
-    },
+  // Cek satuan dasar produk dulu
+  const product = await (client as any).product.findUnique({
+    where: { id: productId },
+    select: { unit: true },
   });
+
+  // Kalau unit yang diinput == satuan dasar, tidak perlu konversi
+  if (product && product.unit.toLowerCase() === unitName.toLowerCase()) {
+    return 1;
+  }
+
+  const conversions = await client.productUnitConversion.findMany({
+    where: { productId },
+  });
+  const conversion = conversions.find(
+    (c) => c.unitName.toLowerCase() === unitName.toLowerCase(),
+  );
 
   if (!conversion) {
     throw new BadRequestException(

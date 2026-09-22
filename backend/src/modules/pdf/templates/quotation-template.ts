@@ -179,14 +179,13 @@ export function buildQuotationPdf(
     ...(info.signatureSphBase64 || info.stampBase64
       ? [
           {
-            // Pindahkan posisi gambar ke atas sedikit (menimpa area kosong)
             margin: [0, -70, 0, 0] as [number, number, number, number],
             stack: [
               ...(info.stampBase64
                 ? [{ image: info.stampBase64, width: 130, margin: [0, 0, 0, 0] as [number, number, number, number] }]
                 : []),
               ...(info.signatureSphBase64
-                ? [{ image: info.signatureSphBase64, width: 160, margin: info.stampBase64 ? [-15, -75, 0, 0] as [number, number, number, number] : [0, 10, 0, 0] as [number, number, number, number] }]
+                ? [{ image: info.signatureSphBase64, width: 80, margin: info.stampBase64 ? [-15, -55, 0, 0] as [number, number, number, number] : [0, 10, 0, 0] as [number, number, number, number] }]
                 : []),
             ],
           },

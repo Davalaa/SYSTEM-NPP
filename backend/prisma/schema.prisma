@@ -1136,3 +1136,17 @@ model FixedAsset {
 
   @@map("fixed_assets")
 }
+
+model ProspectCustomer {
+  id          String   @id @default(uuid())
+  name        String
+  type        String
+  address     String?
+  city        String?
+  picName     String?
+  phone       String?
+  status      String   @default("BELUM_DIHUBUNGI")
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

@@ -38,6 +38,7 @@ import { IncomingOotLettersModule } from './modules/incoming-oot-letters/incomin
 import { OpeningBalanceModule } from './modules/opening-balance/opening-balance.module';
 import { OpeningBalanceItemsModule } from './modules/opening-balance-items/opening-balance-items.module';
 import { AuditLogModule } from './modules/audit-log/audit-log.module';
+import { ProspectCustomersModule } from './modules/prospect-customers/prospect-customers.module';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { AuditLogModule } from './modules/audit-log/audit-log.module';
     OpeningBalanceModule,
     OpeningBalanceItemsModule,
     AuditLogModule,
+    ProspectCustomersModule,
   ],
   controllers: [],
   providers: [

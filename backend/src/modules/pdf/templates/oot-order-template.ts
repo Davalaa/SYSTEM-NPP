@@ -38,9 +38,6 @@ function formatDate(date: Date | string | null | undefined): string {
   });
 }
 
-// Terbilang untuk kolom JUMLAH di tabel obat — bukan nominal uang, jadi
-// akhiran " rupiah" dari terbilang() dibuang dan tiap kata dikapital
-// (mengikuti gaya "Seratus Dua Puluh" di formulir OOT BPOM).
 function terbilangQty(value: number): string {
   const words = terbilang(value).replace(/ rupiah$/, '');
   return words.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -156,34 +153,57 @@ export function buildOotOrderPdf(
         {
           width: 220,
           stack: [
-            { text: cityDate, alignment: 'center', fontSize: PDF_FONT.note, margin: [0, 0, 0, 55] },
+            {
+              text: cityDate,
+              alignment: 'center',
+              fontSize: PDF_FONT.note,
+              margin: [0, 0, 0, (info.signatureInvoiceBase64 || info.stampBase64) ? 0 : 55],
+            },
+
+            ...(info.signatureInvoiceBase64 || info.stampBase64
+              ? [
+                  {
+                    margin: [0, 10, 0, 0] as [number, number, number, number],
+                    stack: [
+                      ...(info.stampBase64
+                        ? [{ image: info.stampBase64, width: 130, alignment: 'center' as const, margin: [0, 0, 0, 0] as [number, number, number, number] }]
+                        : []),
+                      ...(info.signatureInvoiceBase64
+                        ? [{ image: info.signatureInvoiceBase64, width: 160, alignment: 'center' as const, margin: info.stampBase64 ? [-15, -75, 0, 0] as [number, number, number, number] : [0, 10, 0, 0] as [number, number, number, number] }]
+                        : []),
+                    ],
+                  },
+                ]
+              : [{ text: '', margin: [0, 0, 0, 55] as [number, number, number, number] }]),
 
             ...(info.signatoryName
               ? [
-                {
-                  text: info.signatoryName,
-                  alignment: 'center' as const,
-                  fontSize: PDF_FONT.signature,
-                  bold: true,
-                  decoration: 'underline' as const,
-                },
-              ]
+                  {
+                    text: info.signatoryName,
+                    alignment: 'center' as const,
+                    fontSize: PDF_FONT.signature,
+                    bold: true,
+                    decoration: 'underline' as const,
+                    margin: [0, 5, 0, 0] as [number, number, number, number],
+                  },
+                ]
               : [
-                {
-                  text: '(________________________)',
-                  alignment: 'center' as const,
-                  fontSize: PDF_FONT.signature,
-                },
-              ]),
+                  {
+                    text: '(________________________)',
+                    alignment: 'center' as const,
+                    fontSize: PDF_FONT.signature,
+                  },
+                ]),
+
             ...(info.signatoryTitle
               ? [
-                {
-                  text: `Sipa : ${info.signatoryTitle}`,
-                  alignment: 'center' as const,
-                  fontSize: PDF_FONT.caption,
-                  margin: [0, 3, 0, 0] as [number, number, number, number],
-                },
-              ]
+                  {
+                    text: `Sipa : ${info.signatoryTitle}`,
+                    alignment: 'center' as const,
+                    fontSize: PDF_FONT.caption,
+                    margin: [0, 3, 0, 0] as [number, number, number, number],
+                  },
+                ]
               : []),
           ],
         },
